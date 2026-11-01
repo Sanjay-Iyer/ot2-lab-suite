@@ -6,7 +6,7 @@ to lay that family's positions out. The agent discovers what it can build by
 querying this registry — it is never told in a prompt, so it cannot claim to
 support a family that has not been implemented.
 
-Adding a family (see docs/custom_labware_generation.md for the full procedure):
+Adding a family (see skills/ot2-labware/SKILL.md for the full procedure):
 
     1. subclass ``CommonLabwareSpec`` in schemas.py with only the new fields
     2. write its geometry generator in geometry.py (or a new module)

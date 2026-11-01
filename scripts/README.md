@@ -18,10 +18,11 @@ Only daily-use launchers remain at the top level:
 | `manual/` (15 Python files) | Shared builders/validator/runner, standard/clover manual workflows, smoke/alignment/camera/one-well/waste checks |
 | `experiments/` (8) | Optional general/V11/printing/SERS launchers and specialized layering/droplet/experiment runners |
 | `maintenance/` (8) | Discovery, SSH/connectivity, deploy/sync, image transfer and labware generation |
-| `developer/` (11) | Red-team/SOP checks, audits, simulation matrices, reproducibility exports and runner template |
+| `developer/` (10) | Red-team/SOP checks, simulation matrices, reproducibility exports and runner template |
 
 The same implementations and physical settings are retained. Paths changed;
 there are no duplicate compatibility implementations. `deploy` and `sync_robot`
 retain module-only invocation, for example `python -m scripts.maintenance.sync_robot`.
 A dry-run label in an older instrument utility can still involve physical robot
-communication or motion: use only documented offline modes on HOME.
+communication or motion: use only documented offline modes on HOME. See the known
+robot behaviour in [commands](../docs/COMMANDS.md#known-robot-behaviour-work-validation-pending).

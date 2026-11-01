@@ -1,7 +1,7 @@
 # Workflow 01 — LLM Guide (start here)
 
-You are working on **Workflow 01: Vial Dilution → Paper Print**, the single active
-production workflow. Everything in this family shares the `01_` number.
+You are working on **Workflow 01: Vial Dilution → Paper Print**, an optional
+older workflow; Agent NanoDrop is the primary application. Everything in this family shares the `01_` number.
 
 ## Which file do I edit?
 | Goal | Edit this |

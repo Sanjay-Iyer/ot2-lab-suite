@@ -24,11 +24,15 @@ older agent tool libraries remain available for their original workflows.
 | **ot2-labware** | [`ot2-labware/`](ot2-labware/SKILL.md) | Create, derive, and validate custom Opentrons labware definitions (YAML config or structured params → validated JSON) via the agent tools or the CLI generator |
 | **ot2-protocols** | [`ot2-protocols/`](ot2-protocols/SKILL.md) | Build, validate, generate, and simulate OT-2 workflow protocols (dilution, printing) |
 | **ot2-robot-control** | [`ot2-robot-control/`](ot2-robot-control/SKILL.md) | Interact with the live OT-2 from the lab laptop: connectivity checks, SCP deploy, SSH, and running workflows with `opentrons_execute` |
-| **vial-dilution-print** | [`vial-dilution-print/`](vial-dilution-print/SKILL.md) | The flagship 20 mL vial → 96-well dilution → 8-channel paper-print demo: build/validate/simulate/CV tools, protocol mechanics, and the full `vial_dilution_print.yaml` parameter dictionary |
-| **printing_workflow** | [`printing_workflow/`](printing_workflow/SKILL.md) | The active production printing workflow in the **unified config-driven schema**: P20 (single-spot) + P300 (8-up) selection, materials/vials, dilution/mixing, build/validate/simulate, begin/end imaging, and hardware/safety constraints. Start here for the current printing work. |
+| **vial-dilution-print** | [`vial-dilution-print/`](vial-dilution-print/SKILL.md) | The older 20 mL vial → 96-well dilution → 8-channel paper-print demo: build/validate/simulate/CV tools, protocol mechanics, and the full `vial_dilution_print.yaml` parameter dictionary |
+| **printing_workflow** | [`printing_workflow/`](printing_workflow/SKILL.md) | An older printing workflow in the **unified config-driven schema**: P20 (single-spot) + P300 (8-up) selection, materials/vials, dilution/mixing, build/validate/simulate, begin/end imaging, and hardware/safety constraints. |
 | **standard-paper-printing** | [`standard-paper-printing/`](standard-paper-printing/SKILL.md) | Runtime procedure for registered exact-well standard printing workflows. |
 | **design-paper-printing** | [`design-paper-printing/`](design-paper-printing/SKILL.md) | Runtime procedure for registered continuous-coordinate design workflows. |
 | **four-clover-printing** | [`four-clover-printing/`](four-clover-printing/SKILL.md) | Runtime specialization selected after the design registry resolves `four_clover`. |
+| **standard-printing-experiment** | [`standard-printing-experiment/`](standard-printing-experiment/SKILL.md) | Build reviewed standard printing experiment YAML; loaded by the optional printing agent. |
+| **four-clover-experiment** | [`four-clover-experiment/`](four-clover-experiment/SKILL.md) | Build reviewed four-clover experiment YAML; loaded by the optional printing agent. |
+| **96-well-labware** | [`96-well-labware/`](96-well-labware/SKILL.md) | Create a regular 8 x 12 custom plate definition; used by the optional labware agent. |
+| **ot2-robot-profile** | [`ot2-robot-profile/`](ot2-robot-profile/SKILL.md) | The hardware and software profile of this lab's OT-2, and the rules protocols follow to match it. |
 | **nanodrop-edit-semantics** | [`nanodrop-edit-semantics/`](nanodrop-edit-semantics/SKILL.md) | Agent NanoDrop router: question vs change, scopes, and ADD / MODIFY / REPLACE edit modes (incl. the startup default selection). |
 | **nanodrop-printing** | [`nanodrop-printing/`](nanodrop-printing/SKILL.md) | Agent NanoDrop router: logical print sources, per-source print intents, one-group edits, plan-wide print settings. |
 | **nanodrop-dilutions** | [`nanodrop-dilutions/`](nanodrop-dilutions/SKILL.md) | Agent NanoDrop router: dilution factors and series edits, percentage mixtures, what cannot be made. |
@@ -41,7 +45,7 @@ the router reads messages; Python still executes the edit modes and every physic
 
 ## How these relate to the AI agent
 
-The agent in [`src/agents/optional/main.py`](../src/agents/optional/main.py) exposes 18 LangChain
+The optional agent in [`src/agents/optional/main.py`](../src/agents/optional/main.py) exposes 18 LangChain
 tools that already orchestrate most of these steps conversationally. These skill
 files document **both** paths:
 
@@ -51,5 +55,5 @@ files document **both** paths:
 
 ## Related docs
 
-- [docs/AI_Agent_Overview.md](../docs/AI_Agent_Overview.md) — full file/tool map
+- [src/agents/README.md](../src/agents/README.md) — current and optional agents
 - [docs/SOP_AI_Agent_Lab_Laptop.md](../docs/SOP_AI_Agent_Lab_Laptop.md) — operator SOP

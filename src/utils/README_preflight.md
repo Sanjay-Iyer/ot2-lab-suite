@@ -8,13 +8,10 @@ Run the tool from the project root:
 
 ```bash
 # Check a single file
-python -m src.utils.preflight src/printing/protocols/dilution_protocol.py
+python -m src.utils.preflight src/protocols/dilution.py
 
 # Check a whole directory
 python -m src.utils.preflight src/printing/
-
-# Behavioral check (runs the Opentrons simulator)
-python -m src.utils.preflight src/printing/protocols/dilution_protocol.py --simulate
 
 # Strict mode (warnings become errors, exit code 1)
 python -m src.utils.preflight src/printing/ --strict

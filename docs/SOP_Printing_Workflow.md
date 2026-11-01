@@ -1,5 +1,8 @@
 # SOP: Automated Printing Workflow on OT-2
 
+> Optional older agent workflow. Agent NanoDrop is the primary application; start with
+> the [project README](../README.md).
+
 This document provides the standard operating procedure for running the **Nanoparticle Printing Workflow** using the AI Automation Agent.
 
 ## 1. Prerequisites

@@ -46,7 +46,6 @@ No robot connection required — runs on the dev laptop or the lab laptop.
 | YAML configs (inputs) | `configs/labware/*.yaml` |
 | Generated JSON (outputs) | `labware/<load_name>.json` |
 | Config template | `configs/labware/_template.yaml` |
-| Full docs | [`docs/custom_labware_generation.md`](../../docs/custom_labware_generation.md) |
 
 ## Labware families
 
@@ -230,7 +229,7 @@ and the regression baselines — do not overwrite them.
 
 The agent, the tools and the validation layers need no changes — they read the
 registry. Full procedure in
-[`docs/custom_labware_generation.md`](../../docs/custom_labware_generation.md).
+`src/labware/families.py`.
 
 ## Verify before shipping
 

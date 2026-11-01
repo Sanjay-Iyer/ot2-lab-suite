@@ -68,7 +68,7 @@ the feature.
 
 | Protocol apiLevel | How to run on this robot |
 |-------------------|--------------------------|
-| ≤ 2.15 | `python scripts/manual/run_smoke_test.py --local-protocol <file> --remote-protocol /var/lib/opentrons/user_storage/ot2_runs/<file>` (SSH + `opentrons_execute`), or the App |
+| ≤ 2.15 | The HTTP-API runner pattern in `scripts/developer/run_robot_template.py` (see `docs/robot_runner_template_guide.md`), or the App |
 | ≥ 2.16 | **Opentrons App**: import the custom labware JSONs, import the `.py`, press Run |
 
 ## Custom labware — two separate installs
@@ -135,5 +135,5 @@ Verified-good layout for the vial-dilution-print demo: vial rack **slot 7**, pla
 ## Related
 
 - [ot2-robot-control](../ot2-robot-control/SKILL.md) — deploy/SSH/execute mechanics.
-- [vial-dilution-print](../vial-dilution-print/SKILL.md) — the flagship 2.28 partial-tip demo.
+- [vial-dilution-print](../vial-dilution-print/SKILL.md) — the older 2.28 partial-tip demo.
 - [ot2-protocols](../ot2-protocols/SKILL.md) — simulate-first workflow.

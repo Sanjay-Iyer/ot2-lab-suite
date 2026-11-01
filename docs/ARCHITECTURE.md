@@ -27,6 +27,7 @@ flowchart LR
 | Workflow | `model.py`, `plan.py`, `references.py`, `compiler.py` resolve dilution and print instructions into operations |
 | GUI | `gui/adapter.py` and `gui/app.py` reuse the terminal's `DemoSession` |
 | Instrument | `SubprocessExecutor` calls existing builders/runners; `src/lab/robot_connection.py` owns robot discovery/configuration |
+| Protocols | `src/printing/workflows/registry.py` maps builder IDs to `src/protocols/printing/`; NanoDrop is ID 19; builds write to `generated/protocols/current/` |
 
 The shared compiler is the same function object used by session and manual tools.
 The manual scripts call the existing `build_source` and simulator helpers and
@@ -51,5 +52,6 @@ Manual previews/builds are artifacts rather than successful physical-run records
 This is a description of the implemented architecture, not a hardware
 qualification claim. Serial well-to-well dilution is not implemented by
 NanoDrop; the older `src/protocols/dilution.py` is a fixed-transfer example.
-Other printing engines remain available through their original scripts.
+Other printing engines remain available through their original scripts, and
+older design records are in `archive/documentation/architecture/`.
 Raman remains independent under `raman/`.

@@ -1,6 +1,6 @@
 # Workflow 01 — Vial Dilution → Paper Print
 
-The active production workflow. This document is the human-facing entry point; the
+An optional older workflow (builder IDs 1 and 2); Agent NanoDrop is the primary application. This document is the human-facing entry point; the
 machine/LLM-facing guides are under `skills/printing_workflow/`.
 
 ```

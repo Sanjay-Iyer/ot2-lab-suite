@@ -23,11 +23,11 @@ file.
 
 | Skill | Read it when you… |
 |-------|-------------------|
-| [`skills/vial-dilution-print/`](skills/vial-dilution-print/SKILL.md) | Touch the vial-dilution-print pipeline — the YAML, the protocol, the build/validate/vision scripts, or any of its parameters. Start here for this project's flagship workflow. |
+| [`skills/vial-dilution-print/`](skills/vial-dilution-print/SKILL.md) | Touch the vial-dilution-print pipeline — the YAML, the protocol, the build/validate/vision scripts, or any of its parameters. This is the older manual vial workflow. |
 | [`skills/ot2-protocols/`](skills/ot2-protocols/SKILL.md) | Build, validate, generate, or simulate any OT-2 workflow protocol. |
 | [`skills/ot2-labware/`](skills/ot2-labware/SKILL.md) | Create or modify custom labware definitions (plates, racks, reservoirs). |
 | [`skills/ot2-robot-control/`](skills/ot2-robot-control/SKILL.md) | Deploy to or run on the physical robot. **Lab laptop only.** |
-| [`skills/nanodrop-*/`](skills/nanodrop-edit-semantics/SKILL.md) | Change how Agent NanoDrop (the dye demo, `src/agents/dye_demo/`) reads a message: edit semantics, printing, dilutions, plan settings. These four are loaded into the router's prompt at runtime. |
+| [`skills/nanodrop-*/`](skills/nanodrop-edit-semantics/SKILL.md) | **Primary application.** Change how Agent NanoDrop (the dye demo, `src/agents/dye_demo/`) reads a message: edit semantics, printing, dilutions, plan settings. These four are loaded into the router's prompt at runtime. |
 
 Sub-references inside `skills/vial-dilution-print/`:
 [TOOLS.md](skills/vial-dilution-print/TOOLS.md) (CLI utilities),
@@ -40,7 +40,7 @@ skill that lies is worse than no skill.
 ### Rule 2 — Map every parameter back to the validated dictionary. Never go out of bounds.
 
 Each workflow has a parameter dictionary defining each key's **type, units,
-physical deck impact, and safe operational boundaries** (for the flagship pipeline:
+physical deck impact, and safe operational boundaries** (for the vial-dilution pipeline:
 [PARAMETERS.md](skills/vial-dilution-print/PARAMETERS.md)). Before you write or
 change a value:
 
@@ -121,7 +121,7 @@ and edits a *user* YAML copy — the rules below still apply in full. See
   (the robot runs Linux, the laptops run Windows). No hardcoded `C:\…` or rigid
   `/home/…` paths in shared logic. The only absolute path allowed is the robot-side
   `camera.robot_image_dir` — a config-driven POSIX path used solely on the robot,
-  behind an `is_simulating()` guard. `scripts/developer/audit_paths.py` enforces this.
+  behind an `is_simulating()` guard.
 - **Zero magic values in execution logic.** Well names, row letters, volumes, and
   operational constants come from config or are derived from loaded labware — never
   hardcoded in the motion code.

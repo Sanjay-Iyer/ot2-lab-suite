@@ -1,7 +1,7 @@
 # Guide: Custom 3D-Printed 8 × 20 mL Vial Rack — **v2**
 
 The custom OT-2 tube rack that holds **eight 20 mL scintillation vials**, version 2.
-v2 is a re-print of [v1](../labware/tuberack_3dprint_20ml_8vials_v1.json) with a
+v2 is a re-print of [v1](../archive/tuberack_3dprint_20ml_8vials_v1/labware/tuberack_3dprint_20ml_8vials_v1.json) with a
 slightly **smaller outer rectangle**; the vial cavities are unchanged.
 
 - Definition: [`labware/tuberack_3dprint_20ml_8vials_v2.json`](../labware/tuberack_3dprint_20ml_8vials_v2.json)
@@ -118,6 +118,6 @@ The vials are **tall (60 mm)** and **widely spaced** (34 mm rows, 31 mm cols) vs
 
 ## Related
 - [vial_dilution_print_demo.md](vial_dilution_print_demo.md) — the demo that uses this rack
-- [verify_tuberack.md](verify_tuberack.md) — the v1 centering/depth diagnostic (same geometry family)
+- [verify_tuberack.md](../archive/tuberack_3dprint_20ml_8vials_v1/docs/verify_tuberack.md) — the v1 centering/depth diagnostic (same geometry family)
 - [skills/ot2-labware/SKILL.md](../skills/ot2-labware/SKILL.md) — making/regenerating labware
 - [SOP_Robot_Deployment.md](SOP_Robot_Deployment.md) — connectivity, deploy, execute

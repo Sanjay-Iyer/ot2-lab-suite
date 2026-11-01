@@ -1,5 +1,8 @@
 # OT-2 Printing Architecture and Operating Guide
 
+> Optional printing engine. Agent NanoDrop is the primary application; start with the
+> [project README](../README.md).
+
 This guide covers the modern paper-printing architecture on the simulation laptop
 and the later, explicitly manual OT-2 handoff on the instrument-connected work
 laptop. It does not replace a physical deck check or prove liquid-handling quality.

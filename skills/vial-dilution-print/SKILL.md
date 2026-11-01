@@ -5,7 +5,7 @@ description: Build, validate, simulate, deploy, and CV-verify the 20 mL vial →
 
 # Vial Dilution → Single-Tip Paper Print
 
-The flagship demo pipeline: draw water + food colouring from two **20 mL
+The older vial demo pipeline: draw water + food colouring from two **20 mL
 scintillation vials** in the custom v2 tube rack (slot 7), build an 8-step
 dilution series down **one column** of a 96-well plate (slot 4), then use
 SINGLE-nozzle mode to pick up **one tip at a time** and print those wells onto

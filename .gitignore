@@ -19,6 +19,7 @@ archive/*
 !archive/README.md
 !archive/legacy_agents/
 !archive/documentation/
+!archive/legacy_scripts/
 runs/
 # per-user experiment memory (experiment_memory.py): lives on the laptop that ran the experiments
 experiment_history/

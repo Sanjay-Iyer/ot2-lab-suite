@@ -5,7 +5,7 @@ description: The active OT-2 production workflow — aspirate materials from 20 
 
 # Printing Workflow (vial → dilution → paper print)
 
-This is the single active production workflow in this repository. An LLM agent should
+This is an optional workflow in this repository; Agent NanoDrop is the primary application. An LLM agent should
 treat the files below as tools.
 
 ## 1. Repository structure & entry points

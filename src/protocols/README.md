@@ -11,6 +11,12 @@
 - **Generated artifacts:** `generated/protocols/current/` at the repository root;
   historical artifacts are preserved in the external cleanup archive.
 
-Legacy protocols/config headers can contain original paths as historical comments.
+`src/printing/workflows/registry.py` is the authoritative map from builder ID to
+protocol and output name. `src/core/workflows/registry.py` serves only the optional
+general agent, and `src/agents/optional/robot_protocol_registry.py` only its runners.
+Snapshots in `generated/protocols/current/` hold their last build, not the current
+YAML; ID 17 has none until it is built.
+
+Protocol headers can contain original paths as historical comments.
 Use the current registry and [commands](../../docs/COMMANDS.md) rather than copying
 old header commands. Presence here does not establish current WORK qualification.
