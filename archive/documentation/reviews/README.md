@@ -1,3 +1,6 @@
+> Historical record, moved here from `docs/reviews/`. This process and its task list are
+> superseded; see the [cleanup record](../../../docs/cleanup/README.md). Nothing here is active.
+
 # OT-2 redesign implementation records
 
 The [master plan](master_implementation_plan.md) applies the operator's

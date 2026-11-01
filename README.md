@@ -45,12 +45,13 @@ The current NanoDrop series is not a serial well-to-well transfer chain.
 | [archive/](archive/README.md) | Historical agent implementations and documentation |
 
 **Operating guide:** [commands](docs/COMMANDS.md), [architecture](docs/ARCHITECTURE.md),
-[configuration](configs/README.md), [reorganization checks](docs/REORGANIZATION.md).
+[configuration](configs/README.md), [all documents](docs/README.md), [cleanup record](docs/cleanup/README.md).
+Coding agents also read [AI_AGENTS_SKILLS_OVERVIEW.md](AI_AGENTS_SKILLS_OVERVIEW.md).
 
 WORK uses `conda activate llm` and the existing Vertex AI / gcloud ADC setup.
 Robot identity remains in `configs/robot.yaml`; machine profiles, labware and
 credential references retain their existing paths. Physical execution is WORK
 only and requires explicit operator confirmation of robot readiness.
 
-The older large redesign/review plan is historical; this practical organization
-does not resume its approval process or activate its experimental patches.
+Earlier redesign plans and reviews are in
+[archive/documentation/](archive/README.md); their experimental patches are not active.

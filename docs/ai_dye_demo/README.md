@@ -14,8 +14,8 @@ conversation package `src/agents/dye_demo/`, and protocol v19.
 | [skipped_dilution_investigation.md](skipped_dilution_investigation.md) | Why a dilution step could be skipped and reappear, and what fixes it |
 | [liquid_handling_parameters.md](liquid_handling_parameters.md) | Every aspirate, dispense, mix, air gap, blow-out and tip setting, with provenance |
 | [robustness_audit.md](robustness_audit.md) | Likely LLM/OT-2 failure modes and the deterministic safeguard for each |
-| [visualization_options.md](visualization_options.md) | ASCII vs Rich vs GUI vs generated figures: recommendation only |
-| [memory_skills_architecture.md](memory_skills_architecture.md) | Users, memory, skills, session logs and experiment history: design only |
+| [visualization_options.md](../../archive/documentation/plans_and_audits/visualization_options.md) | Archived proposal: ASCII vs Rich vs GUI vs generated figures |
+| [memory_skills_architecture.md](../../archive/documentation/plans_and_audits/memory_skills_architecture.md) | Archived proposal: users, memory, skills, session logs and experiment history |
 | [experiment_combinatorics.md](experiment_combinatorics.md) | Standalone: why every experiment cannot be hand-coded |
 | [user_testing/](user_testing/README.md) | Five progressive user-test SOPs, the User Guide, the administrator answer key and expected states |
 

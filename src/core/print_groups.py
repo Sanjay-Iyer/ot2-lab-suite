@@ -6,7 +6,7 @@ The unified pipette-group schema + resolver/validator for the printing workflow.
 A *print group* is one homogeneous batch of droplets that share a volume, a pipette,
 a source, and a destination pattern. Modelling printing as a list of groups is what
 lets a single experiment mix a single-channel P20 (small volumes, one spot at a time)
-and an 8-channel P300 (larger volumes, 8-up) — see docs/REFACTOR_PIPETTE_SELECTION_PLAN.md.
+and an 8-channel P300 (larger volumes, 8-up) — see archive/documentation/plans_and_audits/REFACTOR_PIPETTE_SELECTION_PLAN.md.
 
 This module:
   * defines the Pydantic schema (`MountedPipetteConfig`, `PrintGroup`, ...),

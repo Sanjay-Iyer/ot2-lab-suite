@@ -95,6 +95,30 @@ use one `base_config`; section mappings merge, lists replace. See
 from stock, not serial well-to-well transfers. The printing-only example assumes
 its declared sample wells are already filled.
 
+## Specialized printing methods
+
+Each method is a YAML under `configs/experiments/specialized/`. Its header names the
+build and robot commands. Build and simulate offline with, for example:
+
+```powershell
+python scripts/manual/build_print_from_vial.py --config configs/experiments/specialized/30_a11_paper5_column12_height_sweep.yaml
+python scripts/experiments/run_sers_experiment.py --config configs/experiments/sers/sers_exp1_np_cv.yaml --plan
+```
+
+`scripts/experiments/run_printing_experiment_robot.py` selects these by workflow name
+and contacts the robot: WORK only, see the known behaviour below.
+
+Four-clover builds and offline layout plots (v12 shown; v13 is `four_clover_spacing_v13.yaml`):
+
+```powershell
+python scripts/manual/build_vial_dilution_print.py --config configs/printing/four_clover_v12.yaml --simulator-python .venv/ot2-api-2.15-py310/python.exe
+python scripts/developer/plot_four_clover_layout.py --config configs/printing/four_clover_v12.yaml
+```
+
+The coordinate model is in `src/protocols/printing/12_four_clover_paper_print.py` and packing
+in `configs/printing/four_clover_grid_locations.yaml`. Deck slots are in each YAML; for
+`four_clover_v12.yaml`, source 7, paper 5 and P20 tips 9.
+
 ## Instrument and one-well checks
 
 Both commands are offline and checked on HOME:
@@ -134,3 +158,30 @@ It retains its `LIVE` prompt before connection. For full experiments, use the
 established GUI run controls or existing runner procedure in
 [the demo guide](ai_dye_demo/README.md). No physical runner or deployment switch
 is replaced. Raman commands remain in [raman/README.md](../raman/README.md).
+
+## Known robot behaviour (WORK VALIDATION PENDING)
+
+These predate the cleanup and are recorded, not changed. Read them before a WORK run.
+
+- `run_printing_experiment_robot.py` refuses to start without `--live` only for a fixed
+  list of workflows. Others, including height sweeps and nanoparticle layering, **start
+  a real run without `--live`**. `--no-start` still uploads and creates a run on the
+  robot; it only skips pressing play.
+- `run_vial_print_robot.py --skip-build`: API 2.15 protocols bake their run mode at build
+  time, so the printed mode can be wrong in both directions. With a v19 `--config` and no
+  `--live` it prints "DRY RUN", but the NanoDrop snapshot has `DEFAULT_DRY_RUN = False`, so
+  **liquid moves**. With `--live` on a snapshot baked dry, it prints "LIVE" and runs dry.
+  Without `--config`, ID 1 takes the mode at run time and honours it.
+- The AGENTS.md live command runs deprecated ID 1, which declares API 2.28, while
+  `configs/robot.yaml` records a maximum of 2.15. NanoDrop uses ID 19.
+- Files in `generated/protocols/current/` hold their last build, not the current YAML.
+- Reprinting a position already printed in the session only warns. Printed positions
+  are held in memory, so after a restart there is no warning at all.
+- Paper dispense height differs by method: 1.1 mm in the standard profile (including
+  layering 13 and 16) and NanoDrop, with 0.5 mm last physically confirmed; 0.5 mm in the
+  clover, plate and SERS profiles; 1.0 mm for ID 1; `z_mm: 4.0` in v9 and v10a; 0.8–1.5 mm
+  in sweep 30. The standard and NanoDrop value needs a WORK decision.
+- `run_column1_layers_then_dye.py` plays configs 16 then 17. Its text says E1/F1 while
+  the YAML targets E2/F2, and config 16 already overprints CV dye after 7,200 s before 17
+  repeats it. Config 17 calls tip E1 clean, yet it appears to be the CV tip 16 returned.
+  The intended method is the operator's decision: review before running.

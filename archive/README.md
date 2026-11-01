@@ -1,19 +1,24 @@
 # Archive
 
-Historical source is preserved for reference, outside the active Python modules.
+Historical material kept for reference. It does not describe the current
+implementation, and archived programs are not recommended operating commands.
 
-- `legacy_agents/`: four dated agent/stress-test implementations formerly in
-  `src/agents/archive/`. No active Python/YAML references were found; the old
-  documentation tree is preserved in the documentation archive. Bytes are unchanged.
-- `documentation/README.before-agent-reorganization.md`: the former documentation
-  landing page, preserved before replacing it with a concise index.
-- `documentation/AI_Agent_Overview.before-agent-reorganization.md`: the older
-  LangChain/vial-agent overview; its former URL now points to the primary demo.
-- `agent_nanodrop_strict_rules_20260929/`: existing historical snapshot, retained.
+| Location | Contents |
+| --- | --- |
+| `documentation/superseded/` | Guides replaced by the current README, commands and architecture documents, including `ACTIVE_WORKFLOWS.md` |
+| `documentation/plans_and_audits/` | Completed plans, proposals and audit reports |
+| `documentation/architecture/` | Stage design records for the optional printing engine |
+| `documentation/reviews/` | The earlier redesign plan, Task 0.x records and baseline test evidence. Its patches were never activated and its unfinished tasks did not pass |
+| `documentation/*.before-agent-reorganization.md` | The former documentation index and agent overview |
+| `legacy_agents/` | Four dated agent and stress-test programs from `src/agents/archive/` |
+| `legacy_scripts/` | `audit_paths.py`, which targets paths the project no longer uses |
+| `agent_nanodrop_strict_rules_20260929/` | Earlier NanoDrop strict-rules snapshot |
+| Other folders | Earlier printing-workflow archive; see `ARCHIVE_MANIFEST.md` |
 
-Archived programs are reference material, not recommended operating commands.
-Old protocol families remain at their existing paths because current registries
-and experimental configurations still reference them. Earlier redesign reviews,
-inactive patches and uncommitted recovery work remain in `docs/reviews/`.
-The current reorganization supersedes that review process; it does not claim its
-unfinished tasks passed.
+Links inside archived documents can point to their former locations. The test baseline
+that later runs compare with is `documentation/reviews/task-0.4/evidence/full_r2/`.
+
+Generated protocols, removed harnesses and pre-cleanup snapshots are outside the
+repository, in the private archive described in
+[the cleanup record](../docs/cleanup/README.md). Old protocol families that the registry
+still uses are under `src/protocols/printing/legacy/`, not here.

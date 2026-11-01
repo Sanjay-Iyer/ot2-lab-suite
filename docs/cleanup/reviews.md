@@ -249,3 +249,28 @@ Python and laboratory reviewers each required the same correction: keep the form
 output folder ignored so WORK's dated builds stay local. Python also required ignored
 science roots in the runner's check; laboratory the `generated/README.md` wording. Both
 then **PASS**. No YAML value, labware or protocol method changed.
+
+## C1–C3 remainder and C5 (PASS/PASS)
+
+Moved `configs/sers_cv_titration_demo.yaml` to `configs/experiments/sers/`; repointed
+stale comment paths in 31 YAML files, 32 parsing equal to HEAD; left WORK-owned robot,
+machine, labware and constraint YAML untouched. Older workflows are labelled optional, and
+the skills index now lists all 16. Archived superseded guides, plans, audits, design records
+and earlier reviews under `archive/documentation/`, and `audit_paths.py` under
+`archive/legacy_scripts/`. `docs/` Markdown 94 → 43; root Markdown 5 → 3. Removed the
+`docs/AI_Agent_Overview.md` stub, recoverable from Git.
+
+Evidence: full guarded suite on a clean export (`eb9955e`): **2339 passed, 28 failed, 5
+skipped**, 8,739 protected files unchanged: 25 baseline failures, the flaky GUI dialog test,
+two golden assertions. 33 documented commands and builds exit 0 from that export, including
+IDs 1, 2, 3, 4, 6, 7, 8, 9, 10, 12, 15, 19 with `SIMULATION OK`. Corrected tree `8cad461`:
+162 passed and 3 baseline failures on focused modules; `docs/recovery` tests 6 passed; no
+broken links in current documents.
+
+Both reviewers required corrections. Archiving broke the WORK backup: `preserve.py` found
+its root by depth, so it would have backed up only `archive/`, and the procedure's commands
+were stale. Restored to `docs/recovery/` with its root and commands fixed. Python: claims
+about scripts and agents overstated; `audit_paths.py` obsolete; stale flags in a skill and
+the preflight README. Laboratory: robot-behaviour wording, height values by method, configs
+16 and 17, missing open items and WORK pull steps. Both then **PASS**, after final corrections
+to a count, a deck reference and the WORK folder path. No physical value changed.

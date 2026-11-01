@@ -289,6 +289,6 @@ Each log contains full conversation history + LangGraph debug traces. Useful for
 
 ## Reference
 
-- [AI_Agent_Overview.md](AI_Agent_Overview.md) — Full file map, tool specs, architecture
-- [LangChain_ot2_agent_guide.md](LangChain_ot2_agent_guide.md) — Deep-dive architecture doc
+- [Agents](../src/agents/README.md) — Current and optional agents
+- [Original LangChain guide](../archive/documentation/superseded/LangChain_ot2_agent_guide.md) — Historical
 - [SOP_Robot_Deployment.md](SOP_Robot_Deployment.md) — Manual deployment (no agent)

@@ -6,7 +6,7 @@ deployment promotion, cloud calls or credential changes occurred on HOME.
 1. Stop application writers and record current commit, branch, status and local
    refs. Make a **private full-state backup outside the checkout**, including Git
    history and readable tracked, untracked and ignored project files. Follow
-   [Task 0.2 recovery](../task-0.2/recovery.md); verify full archive hashes, an
+   [recovery](recovery.md); verify full archive hashes, an
    extracted restore and Git bundle recovery. A Git tag alone is insufficient.
    Investigate read failures instead of treating them as empty directories. The
    HOME scratch allowlist is not an allowlist for unknown WORK files.
@@ -35,7 +35,7 @@ deployment promotion, cloud calls or credential changes occurred on HOME.
 
 ```powershell
 conda activate llm
-python -B docs\reviews\task-0.3\settings_evidence.py collect --role WORK --root C:\code\opentrons_home\ot2-lab-suite --output C:\private-backup\work-before.json
+python -B docs\recovery\settings_evidence.py collect --role WORK --root C:\code\opentrons_home\ot2-lab-suite --output C:\private-backup\work-before.json
 ```
 
 Use the actual WORK checkout/private-backup paths. Create the private folder
@@ -52,7 +52,7 @@ with restricted access first. The report refuses an existing output file.
    declared role**, then compare:
 
 ```powershell
-python -B docs\reviews\task-0.3\settings_evidence.py compare C:\private-backup\work-before.json C:\private-backup\work-after.json
+python -B docs\recovery\settings_evidence.py compare C:\private-backup\work-before.json C:\private-backup\work-after.json
 ```
 
 Exit 1 means drift or inspection issues require review; it does not perform
@@ -63,7 +63,7 @@ never be placed in these maintained public settings roots.
 
 7. Obtain dated operator evidence of robot serial, pipettes, tips, deck, labware,
    offsets/calibrations and existing method qualification. Later WORK checks may
-   use `python scripts\find_robot.py --check` for read-only discovery diagnostics;
+   use `python scripts\maintenance\find_robot.py --check` for read-only discovery diagnostics;
    no discovery or robot request was made here. Resolve identity from
    `configs/robot.yaml`, not an old IP in a guide/skill.
 

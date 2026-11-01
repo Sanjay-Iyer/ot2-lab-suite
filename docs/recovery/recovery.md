@@ -21,7 +21,7 @@ Folder access is restricted to the current Windows account, SYSTEM and administr
 To recheck the archive without touching the project:
 
 ```powershell
-python -B docs/reviews/task-0.2/preserve.py verify C:\code\opentrons_home\ot2-lab-suite-preservation\20261030_task02_v2
+python -B docs/recovery/preserve.py verify C:\code\opentrons_home\ot2-lab-suite-preservation\20261030_task02_v2
 ```
 
 Actual recovery must start in a NEW private destination, never by overwriting the
