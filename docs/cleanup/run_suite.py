@@ -14,9 +14,11 @@ import subprocess
 import sys
 import tarfile
 from uuid import uuid4
+from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[2]
 GUARD = Path(__file__).with_name("offline_guard")
+BASELINE = ROOT / "archive/documentation/reviews/task-0.4/evidence/full_r2/junit.xml"
 SIMULATOR = ".venv/ot2-api-2.15-py310"
 SCRUBBED = ("PROXY", "GOOGLE", "GEMINI", "VERTEX", "GCP_", "ROBOT_", "OT2_ROBOT", "LLM_", "CLOUDSDK", "APPROVAL_KEY")
 PROTECTED_ROOTS = ("configs/workflows/user", "robot_data", "experiment_history", "raman", "runs",
@@ -37,6 +39,28 @@ def protected_state():
             paths.extend(Path(current) / name for name in files)
     return {path.relative_to(ROOT).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
             for path in paths if path.is_file()}
+
+
+def outcomes(junit):
+    """Test name to passed, failed or skipped."""
+    found = {}
+    for case in ElementTree.parse(junit).getroot().iter("testcase"):
+        tags = {child.tag for child in case}
+        found[f"{case.get('classname')}::{case.get('name')}"] = (
+            "failed" if tags & {"failure", "error"} else "skipped" if "skipped" in tags else "passed")
+    return found
+
+
+def compare_with_baseline(junit):
+    """A full run by test name against the recorded 2227 passed, 25 failed, 5 skipped."""
+    base, now = outcomes(BASELINE), outcomes(junit)
+    return {"counts": {state: sum(value == state for value in now.values()) for state in ("passed", "failed", "skipped")},
+            "baseline_tests_missing": sorted(set(base) - set(now)),
+            "baseline_failures_still_failing": sum(base[name] == "failed" == now.get(name) for name in base),
+            "passed_at_baseline_failed_now": sorted(name for name in base if base[name] == "passed" and now.get(name) == "failed"),
+            "failed_at_baseline_passed_now": sorted(name for name in base if base[name] == "failed" and now.get(name) == "passed"),
+            "new_tests": sum(name not in base for name in now),
+            "new_tests_failing": sorted(name for name in now if name not in base and now[name] == "failed")}
 
 
 def export(rev, repo):
@@ -89,6 +113,9 @@ def main():
                "simulator": not args.no_simulator, "protected_files": len(before), "protected_changed": changed,
                "git_status_changed": status_changed,
                "guards": [json.loads(path.read_text()) for path in run.glob("guard-*.json")]}
+    if args.targets == ["tests"]:
+        summary["baseline_comparison"] = compare_with_baseline(run / "junit.xml")
+        print(json.dumps(summary["baseline_comparison"], indent=1))
     (run / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"run": str(run), "exit_code": result.returncode, "protected_files": len(before),
                       "protected_changed": changed, "git_status_changed": status_changed}))

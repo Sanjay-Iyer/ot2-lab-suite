@@ -21,11 +21,29 @@ members to a new directory and verify hashes before use.
 | C3 protocols/configs | PASS/PASS; 7 legacy templates and 47 YAMLs grouped with values unchanged |
 | C4 generated artifacts | PASS/PASS; 430 → 0 in source; 32 snapshots tracked in `generated/protocols/current/`, 3 checks in `src/protocols/checks/`, 395 archived |
 | C5 documentation | PASS/PASS; `docs/` Markdown 94 → 43; superseded guides, plans, audits and reviews archived; WORK recovery tools kept in `docs/recovery/` |
-| C6 worktrees and temporary files | Pending |
+| C6 worktrees and temporary files | 11 → 1 worktree; 13 branches kept; 104 `.test_tmp` entries moved to the archive; 52 cache folders cleared; 76 permission-locked scratch folders left in place |
 | C7 final audit | Pending |
 
-`run_suite.py` runs the guarded test suite on a `git archive` export, with no worktree;
-`checks.py` is the quick offline check. Physical validity is not established by either.
+`run_suite.py` runs the guarded test suite on a `git archive` export, with no worktree, and
+compares a full run with the recorded baseline. `run_commands.py` runs the documented offline
+commands in that export, and `checks.py` is the quick offline check. None of them establishes
+physical validity.
+
+## Retired, recoverable and locked
+
+Retired items were moved, not deleted. In the external archive:
+
+- `C6-retired-worktrees/`: eight `b04-*` baseline worktrees and `ot2-wt-1-2`, as they were.
+- `C6-worktree-preservation/`: each worktree's HEAD, status, patch, changed and untracked
+  files with hashes, plus the ignored `experiment_history` of `ot2-wt-phase1`.
+- `C6-test-tmp/`: former `.test_tmp` content. **The `.test_tmp/C*` and `cleanup-checks-*` paths
+  cited in `reviews.md` are now here.**
+
+`ot2-wt-phase1` was clean and was removed with `git worktree remove`. Its commit `1838b3a`
+remains on `codex/task-1-1-deterministic-approval` and `codex/task-1-2-run-gate`.
+
+**Deferred:** 76 scratch folders in `.test_tmp/` and six in `raman/results/` deny access to
+this account. They were not forced. Git ignores them, and they do not affect the application.
 
 ## Deliberately kept
 
