@@ -181,7 +181,19 @@ standard/clover fingerprints match. Corrected two relative paths in the current
 config index and included that file in the scoped commit. No required cleanup
 corrections remain; the two pre-existing method failures are retained explicitly.
 
-## C4a — generated artifacts outside source (review pending)
+## Corrections to the records above (2026-10-31 audit)
+
+- C1b's "Only source roots, imports, command/resource paths and prose changed" is
+  wrong: `94d6894` rewrote `test_single_dilution_c12.py` from constants to YAML and
+  added options. Both current reviewers confirmed the YAML values equal the constants.
+- `58565da` and `59a0ea3` also carried earlier non-path work: GUI `--temperature`,
+  `dye_demo/manual.py`, `tools.py`, `artifacts.py` lazy wrappers and test setup edits.
+- C3a's "No corrections remain" is wrong: `900b3b3` broke `tests/test_printing_tools.py`.
+- Focused test counts C1a–C4 have no surviving console output. Only `cleanup-checks-*`
+  and the runs below have logs. The PASS verdicts were written by the coordinator; the
+  Codex reviewers were forks inheriting its conversation.
+
+## C4a — generated artifacts outside source (PASS/PASS, see repair below)
 
 Starting commit `3663cfa`. Preserved all 430 originals in external
 `C4-generated-protocols` with SHA/CRC, per-file relocation classification and
@@ -210,3 +222,30 @@ baseline helper all seven checks PASS, evidence `.test_tmp/cleanup-checks-994ed9
 `C4-verification.json`: all 35 retained bytes match originals and standard fallback
 root resolves correctly. New output runs ignored; compatibility snapshots remain
 tracked explicitly for fresh-checkout/manual artifact availability.
+
+## Repair and C4 completion (PASS/PASS)
+
+Operator commit `f8882f7` (pushed) tracked the NanoDrop packages, launchers and
+configs, and recorded 33 generated deletions with no replacement because `generated/`
+was ignored. Fixed forward, no history rewrite: `52da013` (ignore rule, 32 snapshots,
+README, three NiceGUI photos), `3286f2d` (test regression), `71bbc3a` (path fixes),
+`5edde56` (`run_suite.py`: guarded run on a `git archive` export, no worktree).
+
+Evidence: C4 archive re-hashed, 430 members, 0 bad. 32 snapshots are exact renames of
+`3663cfa` blobs. Registry IDs all resolve; ID 17 has no snapshot, also absent at baseline.
+Protocol chosen for robot execution: `run_vial_print_robot.py` default is ID 1
+`vial_dilution_print_latest.py`; NanoDrop rebuilds ID 19.
+
+Full guarded suite on a clean export (tree `2fd4335`): **2337 passed, 30 failed, 5
+skipped**. Against the 2227/25/5 baseline, by test name: 0 missing, all 25 still fail,
+none newly pass, 115 new. Non-baseline failures: two guard blocks, fixed and rerun (27
+passed on `97cbdc0`, 8,740 protected files unchanged); the documented flaky GUI dialog
+test, whose partner fails in shifting combinations at `0129290` as well; two golden
+assertions on stored data, recorded as open items in the README. Running `3663cfa`
+gives a collection error, which confirms the audit's HEAD finding. From the clean
+export, with no `.env`: NanoDrop imports, `checks.py` 7/7, previews exit 0.
+
+Python and laboratory reviewers each required the same correction: keep the former
+output folder ignored so WORK's dated builds stay local. Python also required ignored
+science roots in the runner's check; laboratory the `generated/README.md` wording. Both
+then **PASS**. No YAML value, labware or protocol method changed.

@@ -26,7 +26,7 @@ Earlier verified preservation snapshots remain independently available under
 | C1 scripts | PASS/PASS; 48 → 6 top-level scripts; 42 grouped, callers repaired |
 | C2 agent families | PASS/PASS; 13 optional modules grouped, 2 historical harnesses archived |
 | C3 protocols/configs | PASS/PASS; 7 legacy templates and 46 YAMLs grouped byte-identically |
-| C4 generated artifacts/caches | Pending |
+| C4 generated artifacts | PASS/PASS; 430 → 0 in source; 32 snapshots tracked in `generated/protocols/current/`, 3 checks in `src/protocols/checks/`, 395 archived |
 | C5 documentation | Pending |
 | C6 old worktrees | Pending |
 | C7 final audit | Pending |
