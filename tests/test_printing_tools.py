@@ -142,5 +142,5 @@ def test_tracked_legacy_workflow_defaults_and_latest_artifacts_are_plan_only():
         "01_vial_dilution_paper_print.py",
         "02_vial_dilution_paper_print_p20_dilution.py",
     ):
-        source = (root / "src/protocols/printing" / name).read_text(encoding="utf-8")
+        source = (root / "src/protocols/printing/legacy" / name).read_text(encoding="utf-8")
         assert "DEFAULT_DRY_RUN     = True" in source
