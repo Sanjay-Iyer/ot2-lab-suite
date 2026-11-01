@@ -1,7 +1,7 @@
 """Reviewed-code offline baseline guard, not an OS egress sandbox.
 
 Loaded before pytest and inherited by approved Python children. This directory
-is put on PYTHONPATH only by run_baseline.py; normal application use is untouched.
+is put on PYTHONPATH only by docs/cleanup/run_suite.py; normal application use is untouched.
 """
 import atexit
 import ipaddress
@@ -68,12 +68,14 @@ def check_child(command, environment=None, executable=None):
         allowed = code in {
             "import importlib.metadata; print(importlib.metadata.version('opentrons'))",
             "import numpy as np; np.trapz = getattr(np, 'trapezoid', np.trapz if hasattr(np, 'trapz') else None); from opentrons.simulate import main; main()",
-            "import sys; from src.agents.printing_tools import StandardExperimentApprovalSealV1, _verify_standard_approval; a=StandardExperimentApprovalSealV1.model_validate_json(sys.argv[1]); _verify_standard_approval(sys.argv[2], a)",
+            "import sys; from src.agents.optional.printing_tools import StandardExperimentApprovalSealV1, _verify_standard_approval; a=StandardExperimentApprovalSealV1.model_validate_json(sys.argv[1]); _verify_standard_approval(sys.argv[2], a)",
         }
     elif len(words) > 1:
-        script = Path(words[1]).resolve()
-        allowed = script in {ROOT / "scripts/build_vial_dilution_print.py",
-                             ROOT / "scripts/validate_vial_print.py"}
+        script = Path(words[2] if words[1] == "-B" and len(words) > 2 else words[1]).resolve()
+        allowed = script in {ROOT / "scripts/manual/build_vial_dilution_print.py",
+                             ROOT / "scripts/manual/validate_vial_print.py",
+                             ROOT / "scripts/run_dilution.py",
+                             ROOT / "scripts/run_paper_printing.py"}
         allowed = allowed or (script == ROOT / "vision_tests/scripts/verify_print_droplets.py" and "--mock" in words)
     if not allowed:
         blocked("unreviewed-python-child", words)
