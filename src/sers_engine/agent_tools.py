@@ -478,7 +478,7 @@ ALL_TOOLS = CONFIG_TOOLS + ROBOT_TOOLS
 # Legacy direct-config interface
 #
 # These predate the intent/resolver split and operate on a hand-written
-# ExperimentConfig. They are kept so configs/sers_cv_titration_demo.yaml and its
+# ExperimentConfig. They are kept so configs/experiments/sers/sers_cv_titration_demo.yaml and its
 # tests keep working without the agent layer.
 # ---------------------------------------------------------------------------
 

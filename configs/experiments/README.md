@@ -8,9 +8,9 @@
 | `sers/` | Existing SERS intent experiments; `scripts/experiments/run_sers_experiment.py` |
 | `proposals/` | Existing experimental proposal records |
 
-The 46 formerly flat YAML files were moved byte-for-byte. Historical header
-commands and saved scientific provenance retain their original paths; the cleanup
-manifest records current destinations. Current commands are in
+The 46 formerly flat YAML files were moved with their values unchanged, and their
+header comments now name current paths. Saved scientific records keep their original
+paths; the cleanup manifest records the destinations. Current commands are in
 [COMMANDS.md](../../docs/COMMANDS.md). Referenced machine profiles, labware and
 NanoDrop's shared base configuration retain their established locations.
 

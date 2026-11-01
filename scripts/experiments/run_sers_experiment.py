@@ -7,7 +7,7 @@ both config formats.
   sers-experiment-intent/v1   the experiment contract the agent also writes
                               (configs/experiments/sers/*.yaml) - resolved here
   sers-experiment/v1          a hand-written low-level execution config
-                              (configs/sers_cv_titration_demo.yaml)
+                              (configs/experiments/sers/sers_cv_titration_demo.yaml)
 
     python scripts/experiments/run_sers_experiment.py --config configs/experiments/sers/sers_exp1_np_cv.yaml
     python scripts/experiments/run_sers_experiment.py --config <path> --plan       # review only

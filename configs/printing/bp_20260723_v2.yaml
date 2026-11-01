@@ -19,7 +19,7 @@
 # Build + simulate:
 #   python scripts/manual/build_vial_dilution_print.py --config configs/printing/bp_20260723_v2.yaml
 
-protocol_version: 2           # -> src/protocols/printing/02_vial_dilution_paper_print_p20_dilution.py
+protocol_version: 2           # -> src/protocols/printing/legacy/02_vial_dilution_paper_print_p20_dilution.py
 
 deck:
   tiprack_p300: {slot: 8}     # 300 uL tips  (P300 multi)

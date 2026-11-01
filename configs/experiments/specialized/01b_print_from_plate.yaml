@@ -4,7 +4,7 @@
 # paper target -> dispense. No dilution, no intermediate plate, one tip for
 # the whole run, same source well reused for every target.
 #
-#   configs/experiments/01b_print_from_plate.yaml   <- edit this
+#   configs/experiments/specialized/01b_print_from_plate.yaml   <- edit this
 #        |  build (validate + flatten with the referenced machine profile)
 #        v
 #   src/protocols/printing/01b_print_from_plate.py  <- regenerated, then simulated

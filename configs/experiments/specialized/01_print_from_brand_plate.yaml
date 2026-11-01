@@ -3,10 +3,10 @@
 # source liquid -> aspirate -> air gap -> paper target -> dispense.
 # No dilution, no intermediate plate preparation.
 #
-#   configs/experiments/01_print_from_brand_plate.yaml   <- edit this
+#   configs/experiments/specialized/01_print_from_brand_plate.yaml   <- edit this
 #        |  build (validate + flatten with the referenced machine profile)
 #        v
-#   src/protocols/generated/01_print_from_vial_latest.py  <- uploaded to the OT-2
+#   generated/protocols/current/01_print_from_vial_latest.py  <- uploaded to the OT-2
 #
 # Real run (rebuilds fresh from this file, then uploads + plays):
 #   python scripts/experiments/run_printing_experiment_robot.py print-from-brand-plate

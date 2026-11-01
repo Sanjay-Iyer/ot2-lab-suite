@@ -25,7 +25,7 @@
 #
 # SIMULATION LAPTOP (local build + simulation only; no robot contact):
 #   conda activate ai
-#   python scripts/manual/build_print_from_vial.py --config configs/experiments/27_dye_column11_over_np_paper5_11_columns1_2.yaml
+#   python scripts/manual/build_print_from_vial.py --config configs/experiments/specialized/27_dye_column11_over_np_paper5_11_columns1_2.yaml
 #
 # REAL ROBOT LAPTOP (after review, commit/push, and pull):
 #   conda activate llm

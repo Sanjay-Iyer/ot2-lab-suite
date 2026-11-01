@@ -3,7 +3,7 @@
 # =============================================================================
 # EDIT THIS FILE, NOT THE PYTHON.
 #
-#   configs/experiments/02_printing_four_clover.yaml   <- you edit this
+#   configs/experiments/paper_printing/02_printing_four_clover.yaml   <- you edit this
 #        |  validation + coordinate resolution
 #        v
 #   src/protocols/printing/02_printing_four_clover.py  <- regenerated, then simulated

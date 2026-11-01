@@ -2,10 +2,10 @@
 #
 #   5x dye dilution in the BRAND plate, then print from the diluted well.
 #
-#   configs/experiments/03_dye_dilution_print_demo.yaml   <- edit this
+#   configs/experiments/specialized/03_dye_dilution_print_demo.yaml   <- edit this
 #        |  build (validate + flatten with the referenced machine profile)
 #        v
-#   src/protocols/generated/03_dye_dilution_print_demo_latest.py  <- uploaded
+#   generated/protocols/current/03_dye_dilution_print_demo_latest.py  <- uploaded
 #
 # Real run (rebuilds fresh from this file, then uploads + plays):
 #   python scripts/experiments/run_printing_experiment_robot.py dye-demo

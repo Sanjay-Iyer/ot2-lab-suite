@@ -12,6 +12,10 @@
 | `experiments/paper_printing/02_printing_four_clover.yaml` | `scripts/manual/run_printing_workflow.py four-clover --config ...` |
 | `machines/`, `labware/`, `constraints/`, root `labware/*.json` | Existing shared laboratory profiles, geometry and physical bounds |
 | Other `experiments/`, `workflows/defaults/` | Existing specialized builders/runners; preserved at their current paths |
+| `printing/` | Examples for builder-registered methods (`protocol_version` selects the protocol); `INDEX.md` lists them |
+| `generated/` | YAML written by the optional agents and resolvers; tracked as a record of what they produced |
+| `templates/`, `tests/` | Starting templates for those agents; inputs to their developer test scripts |
+| `workflows/user/` | Per-session YAML written by NanoDrop; ignored by Git |
 
 The two new NanoDrop examples use **one optional `base_config` reference**, then
 ordinary section overrides. It resolves from the repository root on either

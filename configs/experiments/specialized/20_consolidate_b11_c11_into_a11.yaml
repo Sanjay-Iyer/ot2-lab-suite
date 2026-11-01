@@ -38,7 +38,7 @@
 # (OT2CEP20220929R02.local) -> cached -> discovery, which tracks the robot's
 # actual address. Do NOT paste a 169.254.x.x literal in here -- it is
 # link-local and renegotiated per boot, and the repo already carries two
-# conflicting ones (see docs/architecture/STAGE0_BASELINE.md).
+# conflicting ones (see archive/documentation/architecture/STAGE0_BASELINE.md).
 #
 # BEFORE RUNNING:
 #   * A11 must be at 150 uL or LESS. It receives up to 200 uL, the BRAND well

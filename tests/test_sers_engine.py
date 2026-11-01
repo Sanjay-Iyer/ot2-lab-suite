@@ -14,7 +14,7 @@ from src.sers_engine.schema import (
 
 
 REPO = Path(__file__).resolve().parents[1]
-DEMO = REPO / "configs" / "sers_cv_titration_demo.yaml"
+DEMO = REPO / "configs" / "experiments" / "sers" / "sers_cv_titration_demo.yaml"
 
 
 def test_p20_chunks_leave_no_subminimum_remainder() -> None:

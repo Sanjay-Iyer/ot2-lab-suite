@@ -34,7 +34,7 @@
 #
 # SIMULATION LAPTOP (local build + simulation only; no robot contact):
 #   conda activate ai
-#   python scripts/manual/build_print_from_vial.py --config configs/experiments/28_dye_e11_redo_paper5_e1.yaml
+#   python scripts/manual/build_print_from_vial.py --config configs/experiments/specialized/28_dye_e11_redo_paper5_e1.yaml
 #
 # REAL ROBOT LAPTOP (after review, commit/push, and pull):
 #   conda activate llm

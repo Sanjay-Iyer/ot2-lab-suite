@@ -59,7 +59,7 @@
 #
 # SIMULATION LAPTOP (local build + simulation only; no robot contact):
 #   conda activate ai
-#   python scripts/manual/build_print_from_vial.py --config configs/experiments/30_a11_paper5_column12_height_sweep.yaml
+#   python scripts/manual/build_print_from_vial.py --config configs/experiments/specialized/30_a11_paper5_column12_height_sweep.yaml
 #
 # REAL ROBOT LAPTOP (after review, commit/push, and pull):
 #   conda activate llm

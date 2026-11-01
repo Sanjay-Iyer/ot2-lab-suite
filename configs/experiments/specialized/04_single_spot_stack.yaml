@@ -3,10 +3,10 @@
 #   BRAND plate B11 (diluted dye) -> paper D3, five 5 uL droplets stacked,
 #   one minute of drying between each.
 #
-#   configs/experiments/04_single_spot_stack.yaml   <- edit this
+#   configs/experiments/specialized/04_single_spot_stack.yaml   <- edit this
 #        |  build (validate + flatten with the referenced machine profile)
 #        v
-#   src/protocols/generated/01_print_from_vial_latest.py  <- uploaded
+#   generated/protocols/current/01_print_from_vial_latest.py  <- uploaded
 #
 # Real run (rebuilds fresh from this file, then uploads + plays):
 #   python scripts/experiments/run_printing_experiment_robot.py single-spot

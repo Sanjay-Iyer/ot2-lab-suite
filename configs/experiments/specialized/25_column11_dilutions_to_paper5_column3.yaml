@@ -16,7 +16,7 @@
 #
 # SIMULATION LAPTOP (build + local simulation only):
 #   conda activate ai
-#   python scripts/manual/build_print_from_vial.py --config configs/experiments/25_column11_dilutions_to_paper5_column3.yaml
+#   python scripts/manual/build_print_from_vial.py --config configs/experiments/specialized/25_column11_dilutions_to_paper5_column3.yaml
 #
 # REAL ROBOT LAPTOP (after review, commit/push, and pull):
 #   conda activate llm
