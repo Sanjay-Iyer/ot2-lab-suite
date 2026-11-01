@@ -215,7 +215,7 @@ Runner preflight/simulation is not a substitute for architecture validation.
 # WORK LAPTOP ONLY — phase 1: validate, build/simulate/upload, but DO NOT press play.
 python -m src.printing.cli validate --family standard --workflow complementary_bp_v10a
 python scripts\manual\run_vial_print_robot.py --config configs\printing\complementary_bp_print_v10a.yaml --live --no-start --no-pull-images
-Get-FileHash generated\protocols\complementary_bp_print_v10a_latest.py -Algorithm SHA256
+Get-FileHash generated\protocols\current\complementary_bp_print_v10a_latest.py -Algorithm SHA256
 
 # Compare the exact hash, complete the physical checklist, and explicitly confirm.
 # Phase 2 starts live liquid motion without changing that artifact.
@@ -224,7 +224,7 @@ python scripts\manual\run_vial_print_robot.py --config configs\printing\compleme
 # Four-clover equivalent, also WORK LAPTOP ONLY.
 python -m src.printing.cli validate --family design --workflow four_clover_spacing --design four_clover
 python scripts\manual\run_vial_print_robot.py --config configs\printing\four_clover_spacing_v13.yaml --live --no-start --no-pull-images
-Get-FileHash generated\protocols\four_clover_spacing_v13_latest.py -Algorithm SHA256
+Get-FileHash generated\protocols\current\four_clover_spacing_v13_latest.py -Algorithm SHA256
 # After hash review and explicit physical confirmation:
 python scripts\manual\run_vial_print_robot.py --config configs\printing\four_clover_spacing_v13.yaml --live --skip-build --skip-validate
 ```

@@ -11,7 +11,7 @@
 #   src/protocols/printing/11_general_dilution.py (CONFIG block substituted)
 #        |  src/printing/v11/dilution_builder.py
 #        v
-#   src/protocols/generated/11_general_dilution_latest.py   <- uploaded
+#   generated/protocols/current/11_general_dilution_latest.py   <- uploaded
 #
 # Dilution ONLY: this workflow never prints and never touches the paper.
 #

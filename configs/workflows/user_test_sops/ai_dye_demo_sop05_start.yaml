@@ -12,7 +12,7 @@
 #   configs/workflows/user/ai_dye_demo_<timestamp>.yaml
 #        |  scripts/manual/build_vial_dilution_print.py (embeds YAML, simulates)
 #        v
-#   src/protocols/generated/ai_agent_dilution_print_demo_latest.py  <- uploaded
+#   generated/protocols/current/ai_agent_dilution_print_demo_latest.py  <- uploaded
 #
 # Conversation may change: deck slots (or OFF_DECK), vials and material names,
 # the dilution series, mixing, the print plan (drops per position included), the

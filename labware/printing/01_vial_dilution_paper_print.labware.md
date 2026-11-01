@@ -19,8 +19,8 @@ Standard Opentrons tip racks (built-in, loaded by name — **not** files in `lab
 
 ## Rules
 - **Do not rename** the custom JSONs to add numeric prefixes — it would break Opentrons
-  loading and `scripts/build_vial_dilution_print.py` (which resolves `labware/<loadName>.json`).
+  loading and `scripts/manual/build_vial_dilution_print.py` (which resolves `labware/<loadName>.json`).
 - Configs reference these by `load_name` in their `labware:` section; the simulator
   resolves them via `-L labware`.
 - To regenerate a definition, edit its source YAML under `configs/labware/` and run
-  `scripts/generate_labware.py` (the JSON filename stays == loadName).
+  `scripts/maintenance/generate_labware.py` (the JSON filename stays == loadName).
