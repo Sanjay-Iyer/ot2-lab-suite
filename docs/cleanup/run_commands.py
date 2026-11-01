@@ -10,6 +10,8 @@ import subprocess
 import sys
 
 repo = Path(sys.argv[1]).resolve()
+if not (repo / ".ot2-disposable-baseline").exists():
+    raise SystemExit("Give the export folder made by run_suite.py: these builds rewrite tracked snapshots.")
 SCRUBBED = ("PROXY", "GOOGLE", "GEMINI", "VERTEX", "GCP_", "ROBOT_", "OT2_ROBOT", "LLM_", "CLOUDSDK", "APPROVAL_KEY")
 ENV = {key: value for key, value in os.environ.items() if not any(word in key.upper() for word in SCRUBBED)}
 ENV.update(PYTHON_DOTENV_DISABLED="1", PYTHONDONTWRITEBYTECODE="1", PYTHONIOENCODING="utf-8", PYTHONPATH="")
@@ -47,7 +49,7 @@ COMMANDS = [
     ("clover layout plot", ["scripts/developer/plot_four_clover_layout.py", "--config", "configs/printing/four_clover_v12.yaml"], None, None),
     ("preflight", ["-m", "src.utils.preflight", "src/protocols/dilution.py"], None, None),
     ("recovery tool tests", ["-m", "pytest", "docs/recovery/test_settings_evidence.py", "-q", "-p", "no:cacheprovider", "--noconftest"], None, None),
-    ("Raman tests", ["-m", "pytest", "tests", "-q", "-p", "no:cacheprovider", "--noconftest"], None, "raman"),
+    ("Raman tests", ["-m", "pytest", "raman/tests", "-q", "-p", "no:cacheprovider"], None, None),
     ("Raman offline analysis", ["src/process_raman.py", "--config", "peaks_1080", "--input", "raw/Randomized_Scan_00649.csv", "--output", "results/cleanup_check"], None, "raman"),
 ]
 for label, config, pinned in (

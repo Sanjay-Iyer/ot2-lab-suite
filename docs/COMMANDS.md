@@ -177,6 +177,8 @@ These predate the cleanup and are recorded, not changed. Read them before a WORK
 - Files in `generated/protocols/current/` hold their last build, not the current YAML.
 - Reprinting a position already printed in the session only warns. Printed positions
   are held in memory, so after a restart there is no warning at all.
+- NanoDrop applies a waiting proposal when the model labels a message as approval, which is
+  broader than the explicit approval words in `ai_dye_demo/known_limitations.md`.
 - Paper dispense height differs by method: 1.1 mm in the standard profile (including
   layering 13 and 16) and NanoDrop, with 0.5 mm last physically confirmed; 0.5 mm in the
   clover, plate and SERS profiles; 1.0 mm for ID 1; `z_mm: 4.0` in v9 and v10a; 0.8–1.5 mm

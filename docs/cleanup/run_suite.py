@@ -59,6 +59,7 @@ def compare_with_baseline(junit):
             "baseline_failures_still_failing": sum(base[name] == "failed" == now.get(name) for name in base),
             "passed_at_baseline_failed_now": sorted(name for name in base if base[name] == "passed" and now.get(name) == "failed"),
             "failed_at_baseline_passed_now": sorted(name for name in base if base[name] == "failed" and now.get(name) == "passed"),
+            "passed_at_baseline_skipped_now": sorted(name for name in base if base[name] == "passed" and now.get(name) == "skipped"),
             "new_tests": sum(name not in base for name in now),
             "new_tests_failing": sorted(name for name in now if name not in base and now[name] == "failed")}
 

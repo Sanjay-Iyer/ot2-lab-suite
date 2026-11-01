@@ -50,8 +50,8 @@ scripts/validate_vial_print.py,ACTIVE,configs/printing/README.md; scripts/manual
 docs/reviews,HISTORICAL,Prior redesign/recovery references,Archived,archive/documentation/reviews,Low,git rename; no code consumer; links in archive left as historical
 "src/protocols/printing legacy IDs 1,2,3,4,6,7,8",OPTIONAL,Registry; historical configs; validators,Move,src/protocols/printing/legacy,Medium,"Byte hashes, focused regression and independent reviews"
 src/protocols/generated,GENERATED,"Builders, runners, tests; historical scientific records",Moved,generated/protocols/current + external/C4,Medium,"Byte hashes, focused regression and independent reviews"
-.test_tmp/b04-*/repo,HISTORICAL,Git registrations; dirty fixtures/evidence,Defer,external/C6; retire only clean recoverable worktrees,Medium,"Byte hashes, focused regression and independent reviews"
-__pycache__ .pytest_cache .ruff_cache,DISPOSABLE,Interpreter/test/lint caches; skip locked,Defer,external/C4 if needed,Medium,"Byte hashes, focused regression and independent reviews"
+.test_tmp/b04-*/repo,HISTORICAL,Git registrations; dirty fixtures/evidence,Archived,external/C6-retired-worktrees; patches and files in external/C6-worktree-preservation,Low,"Patch hash rechecked before moving; registrations pruned; moved, not deleted"
+__pycache__ .pytest_cache .ruff_cache,DISPOSABLE,Interpreter/test/lint caches; skip locked,Removed,Regenerable,Low,52 cache folders holding only caches and .pyc; .venv untouched
 configs robot/machines/labware/workflows; labware; robot_data; experiment_history; Raman,ACTIVE,"Scientific configuration, records, calibration and analysis",Keep,Existing paths,Medium,"Byte hashes, focused regression and independent reviews"
 visualization .venv,ACTIVE,NiceGUI photos; pinned simulator,Keep,Existing paths,Medium,"Byte hashes, focused regression and independent reviews"
 src/agents/check_llm_auth.py,OPTIONAL,Existing optional agent/script/test consumers; absolute imports updated,Moved,src/agents/optional/check_llm_auth.py,Medium,12 imports; check_models AST only;46focusedtests;independentreviews
@@ -149,3 +149,8 @@ docs/REPO_ARCHITECTURE_FOR_LLM.md,HISTORICAL,No current document or code consume
 docs/requirements.txt,HISTORICAL,No current document or code consumer after link updates,Archived,archive/documentation/superseded/docs_requirements.txt,Low,git rename; current-document link scan
 configs/sers_cv_titration_demo.yaml,OPTIONAL,tests/test_sers_engine.py; run_sers_experiment.py docstring,Moved,configs/experiments/sers/sers_cv_titration_demo.yaml,Low,Values unchanged; test_sers_engine passes on export
 docs/AI_Agent_Overview.md,HISTORICAL,Stub redirecting to the agent README; links updated,Archived,removed; older version in archive/documentation,Low,Recoverable from Git history
+ot2-wt-1-2,HISTORICAL,Worktree of codex/task-1-2-run-gate; 15 modified and 2 untracked files,Archived,external/C6-retired-worktrees/ot2-wt-1-2,Low,"Patch hash rechecked; registration pruned; branch kept; moved, not deleted"
+ot2-wt-phase1,HISTORICAL,Clean worktree of codex/task-1-1-deterministic-approval,Removed,git worktree remove; ignored experiment_history in external/C6-worktree-preservation,Low,No tracked changes; photos identical to tracked; branch kept
+.test_tmp evidence and scratch,HISTORICAL,Cited by reviews.md; 94 entries moved; this session's 13 exports removed after keeping logs,Archived,external/C6-test-tmp,Low,"Evidence files confirmed present in the archive"
+.test_tmp locked folders,UNKNOWN,76 scratch folders denying access to this account,Defer,.test_tmp,Low,One move attempt each; contents unread; not forced; ignored by Git
+raman/results/.pytest_tmp_20260728_02..07,UNKNOWN,Six scratch folders denying access to this account,Defer,raman/results,Low,Contents unread; not forced; ignored by Git

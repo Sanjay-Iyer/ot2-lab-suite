@@ -21,7 +21,7 @@ members to a new directory and verify hashes before use.
 | C3 protocols/configs | PASS/PASS; 7 legacy templates and 47 YAMLs grouped with values unchanged |
 | C4 generated artifacts | PASS/PASS; 430 → 0 in source; 32 snapshots tracked in `generated/protocols/current/`, 3 checks in `src/protocols/checks/`, 395 archived |
 | C5 documentation | PASS/PASS; `docs/` Markdown 94 → 43; superseded guides, plans, audits and reviews archived; WORK recovery tools kept in `docs/recovery/` |
-| C6 worktrees and temporary files | 11 → 1 worktree; 13 branches kept; 104 `.test_tmp` entries moved to the archive; 52 cache folders cleared; 76 permission-locked scratch folders left in place |
+| C6 worktrees and temporary files | PASS/PASS; 11 → 1 worktree; 13 branches kept; 94 `.test_tmp` entries moved to the archive; 76 permission-locked scratch folders left in place |
 | C7 final audit | Pending |
 
 `run_suite.py` runs the guarded test suite on a `git archive` export, with no worktree, and
@@ -31,16 +31,20 @@ physical validity.
 
 ## Retired, recoverable and locked
 
-Retired items were moved, not deleted. In the external archive:
+Retired worktrees and scratch content were moved rather than deleted. In the external archive:
 
 - `C6-retired-worktrees/`: eight `b04-*` baseline worktrees and `ot2-wt-1-2`, as they were.
 - `C6-worktree-preservation/`: each worktree's HEAD, status, patch, changed and untracked
   files with hashes, plus the ignored `experiment_history` of `ot2-wt-phase1`.
-- `C6-test-tmp/`: former `.test_tmp` content. **The `.test_tmp/C*` and `cleanup-checks-*` paths
-  cited in `reviews.md` are now here.**
+- `C6-test-tmp/`: 94 former `.test_tmp` entries and `session-evidence/`, the logs of this
+  work's test exports. **The `.test_tmp/C*` and `cleanup-checks-*` paths cited in `reviews.md`
+  are now here.**
 
 `ot2-wt-phase1` was clean and was removed with `git worktree remove`. Its commit `1838b3a`
 remains on `codex/task-1-1-deterministic-approval` and `codex/task-1-2-run-gate`.
+
+Deleted, with nothing unique in them: 52 regenerable cache folders, this work's 13 disposable
+test exports, and the `ot2-wt-phase1` copies of the three tracked photos (hashes matched).
 
 **Deferred:** 76 scratch folders in `.test_tmp/` and six in `raman/results/` deny access to
 this account. They were not forced. Git ignores them, and they do not affect the application.
@@ -86,8 +90,13 @@ Each predates the cleanup, and none was changed. Current behaviour is listed in
   `drops_at` can add an extra print. See `task-0.4/baseline_report.md` in the archive.
 - Recorded motion details: blow-out at Opentrons' default 7.56 uL/s, not the configured
   3 uL/s; air gap at 5 mm above the well; a shared mixing tip returns to the stock vial.
-- Stop latency, tip and plate state after a stop, custom-labware upload, the new example
-  YAMLs, and the `llm` environment.
+- Approval path: `session.py` applies a waiting proposal when the model labels a message as
+  approval, while `known_limitations.md` says only explicit words approve. The deterministic
+  approval and run-gate candidates remain unmerged, in `reviews/task-R0/recovered/` in the archive.
+- Stop latency, tip and plate state after a stop, custom-labware upload, labware offsets and
+  calibration evidence, clover placement accuracy and dried-ring diameter, the new example
+  YAMLs, and the `llm` environment. See the
+  [physical validation checklist](../printing/WORK_LAPTOP_PHYSICAL_VALIDATION.md).
 
 ## Updating the WORK laptop
 

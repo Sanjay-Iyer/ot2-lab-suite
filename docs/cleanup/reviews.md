@@ -274,3 +274,20 @@ about scripts and agents overstated; `audit_paths.py` obsolete; stale flags in a
 the preflight README. Laboratory: robot-behaviour wording, height values by method, configs
 16 and 17, missing open items and WORK pull steps. Both then **PASS**, after final corrections
 to a count, a deck reference and the WORK folder path. No physical value changed.
+
+## C6 — worktrees and temporary files (PASS/PASS)
+
+Preserved each extra worktree first: HEAD, status, binary patch, changed and untracked files
+with hashes (`C6-worktree-preservation`). Rechecked each patch hash immediately before acting.
+Moved eight `b04-*` worktrees and `ot2-wt-1-2` whole to `C6-retired-worktrees`, then pruned their
+registrations; removed clean `ot2-wt-phase1` with non-forced `git worktree remove`. Moved 94
+`.test_tmp` entries to `C6-test-tmp`, removed this work's 13 disposable exports after keeping
+their logs, and cleared 52 cache folders. Log: `C6-retirement-log.json`. Result: 1 worktree,
+13 branches. 76 `.test_tmp` and six `raman/results` folders deny access; one move attempt each,
+not forced, contents unread.
+
+Python verified all 10 patch hashes, 70 preserved file hashes, and that `1838b3a` stays on two
+branches and the remote; `.test_tmp` is only created scratch. Laboratory found every file in
+`configs/workflows/user`, `experiment_history`, `runs`, `robot_data`, `labware`, `visualization`,
+`experiment_01`, `raman` and the instrument configs hash-equal to C0, 0 missing, except two
+path-only text edits; six newer files in `configs/workflows/user` are unexamined.
