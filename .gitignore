@@ -32,9 +32,12 @@ src/agents/logs/**
 !src/agents/logs/
 !src/agents/logs/.gitkeep
 src/printing/outputs/
-# Generated runs are separate from maintained source. Existing curated
-# compatibility snapshots remain tracked explicitly; new build outputs ignored.
-generated/
+# Build output lives outside maintained source. The *_latest snapshots and the
+# README stay tracked (AGENTS.md: a rebuilt artifact is committed and pulled onto
+# the WORK laptop); timestamped run artifacts stay local. The former output folder
+# stays ignored so older run artifacts on another laptop remain local after a pull.
+/generated/**/*_run_*.py
+/src/protocols/generated/
 
 # Image captures — keep raw photos out of git history
 *.jpg
@@ -44,3 +47,8 @@ generated/
 *.png
 
 *.jpg
+
+# Reference photos the NiceGUI page needs to start; these are not captures.
+!visualization/96_well_plate.jpg
+!visualization/paper.jpg
+!visualization/20ml_vial_rack.jpg
