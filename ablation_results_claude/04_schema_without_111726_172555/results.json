@@ -1,0 +1,129 @@
+{
+  "experiment": "04_schema",
+  "component": "schema",
+  "condition": "without",
+  "component_enabled": false,
+  "components": {
+    "schema": false,
+    "skills": true,
+    "tools": true,
+    "memory": true
+  },
+  "question": "Does a structured schema improve translating natural language into a complete, accurate plan?",
+  "request": "Prepare three independent dye dilutions from stock: 2×, 4×, and 8×. Make 150 µL of each in wells A11, B11, and C11, respectively. Print one 5 µL drop of each onto paper positions A1, B1, and C1, respectively. Simulate the protocol.",
+  "operator": "ablation_operator",
+  "model": "gemini-3.1-flash-lite",
+  "provider": "api-key",
+  "temperature": 0,
+  "simulator": "C:\\code\\opentrons_home\\ot2-lab-suite\\.venv\\ot2-api-2.15-py310\\python.exe",
+  "harness_version": "claude-1",
+  "key": "ad8c48c235c81bda",
+  "folder": "04_schema_without_111726_172555",
+  "timestamp": "111726_172555",
+  "started": "2026-11-17T17:25:55",
+  "finished": "2026-11-17T17:26:05",
+  "skill_sha256": {
+    "nanodrop-mini-print": "a6c5ba504998987b068aad7639053ba9027c29e3af3b8b8ec9997422c92a8561"
+  },
+  "prompt_fingerprint": "c3364a4c65168cc8",
+  "agent_memory": {
+    "enabled": true,
+    "records_shown": 0,
+    "copied_from": null,
+    "saved_record": null
+  },
+  "agent": {
+    "llm_calls": 2,
+    "repairs": 0,
+    "seconds": 10.0,
+    "error": "TypeError: Toolbox._call() got multiple values for argument 'name'",
+    "tool_calls": [
+      {
+        "step": 1,
+        "name": "calculate_dilution_volumes",
+        "args": {
+          "factors": [
+            2.0,
+            4.0,
+            8.0
+          ],
+          "total_volume_ul": 150.0
+        },
+        "result": {
+          "total_volume_ul": 150.0,
+          "air_gap_ul": 1.0,
+          "dilutions": [
+            {
+              "factor": 2.0,
+              "stock_ul": 75.0,
+              "diluent_ul": 75.0,
+              "p20_trips_ul": {
+                "diluent": [
+                  19.0,
+                  19.0,
+                  19.0,
+                  18.0
+                ],
+                "stock": [
+                  19.0,
+                  19.0,
+                  19.0,
+                  18.0
+                ]
+              }
+            },
+            {
+              "factor": 4.0,
+              "stock_ul": 37.5,
+              "diluent_ul": 112.5,
+              "p20_trips_ul": {
+                "diluent": [
+                  19.0,
+                  19.0,
+                  19.0,
+                  19.0,
+                  19.0,
+                  17.5
+                ],
+                "stock": [
+                  19.0,
+                  18.5
+                ]
+              }
+            },
+            {
+              "factor": 8.0,
+              "stock_ul": 18.75,
+              "diluent_ul": 131.25,
+              "p20_trips_ul": {
+                "diluent": [
+                  19.0,
+                  19.0,
+                  19.0,
+                  19.0,
+                  19.0,
+                  19.0,
+                  17.25
+                ],
+                "stock": [
+                  18.75
+                ]
+              }
+            }
+          ],
+          "note": "each P20 trip is at most 19 µL of liquid plus the 1 µL air gap"
+        },
+        "ok": true,
+        "seconds": 0.0
+      }
+    ]
+  },
+  "evaluation": {
+    "status": "incomplete",
+    "outcome": "INCOMPLETE",
+    "failure_class": "incomplete: TypeError: Toolbox._call() got multiple values for argument 'name'",
+    "llm_calls": 2,
+    "tool_calls": 1
+  },
+  "physical_status": "NOT RUN - simulation only; no command was sent to an OT-2"
+}

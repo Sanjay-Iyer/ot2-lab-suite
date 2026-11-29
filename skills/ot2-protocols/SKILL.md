@@ -114,5 +114,14 @@ into `configs/workflows/user/` for a one-off run, then simulate.
 
 ## Next step
 
+### NanoDrop component ablations (local simulation)
+
+`python scripts/experiments/run_agent_ablations.py` runs the isolated paired
+schema, procedure-skill, tool and memory demonstrations through the existing
+v19 compiler/generator and local Opentrons simulator. It has no physical mode.
+Results, resume checks and unchanged safety validation are documented in
+[`docs/ai_dye_demo/ablation_experiments.md`](../../docs/ai_dye_demo/ablation_experiments.md).
+`--offline` labels AI comparisons incomplete and runs only deterministic controls.
+
 Once a protocol has a passing simulation, deploy and run it on the live robot
 with [ot2-robot-control](../ot2-robot-control/SKILL.md) (lab laptop only).

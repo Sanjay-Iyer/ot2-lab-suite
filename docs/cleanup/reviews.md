@@ -291,3 +291,34 @@ branches and the remote; `.test_tmp` is only created scratch. Laboratory found e
 `configs/workflows/user`, `experiment_history`, `runs`, `robot_data`, `labware`, `visualization`,
 `experiment_01`, `raman` and the instrument configs hash-equal to C0, 0 missing, except two
 path-only text edits; six newer files in `configs/workflows/user` are unexamined.
+
+## C7 — final verification (PASS/PASS)
+
+All run on a clean `git archive` export of `73f0823`, with no `.env`; logs in `evidence/final/`.
+
+- **Full guarded suite: 2340 passed, 27 failed, 5 skipped.** By test name against the 2227/25/5
+  baseline: 0 baseline tests missing, 25 baseline failures unchanged, 0 passed-then-failed, 0
+  failed-then-passed, 0 passed-then-skipped, 115 new tests. 8,737 protected files unchanged.
+- **The 2 failures beyond the baseline** assert stored golden-trace data: a recorder conflict on
+  dry runs, and reused-paper behaviour that needs a decision. Neither has a recorded pass.
+- **Golden motion:** protocol 29/29, compiler 29/29, pinned analysis 2/2.
+- **40/40 documented commands:** NanoDrop imports, Skills and Memory, HOME and WORK launchers, YAML
+  dilution and printing, pinned simulations, instrument-check and one-well previews, labware names,
+  history path, height sweep, layering, print-from-plate, SERS plans, Raman tests (26 passed) and
+  Raman offline analysis, recovery tool tests. Builds of IDs 1, 2, 3, 4, 6, 7, 8, 9, 10, 12, 15,
+  18, 19 report `SIMULATION OK`.
+- **`checks.py` 7/7**, including NiceGUI loopback. Secret-pattern scan of the ten commits since
+  `f8882f7`: one hit, a test canary.
+
+The two GUI tests are flaky: the dialog test passed here but failed in three of five earlier
+runs on this branch and also at `0129290`; the discard test failed in this run and is on the
+baseline list.
+
+**Not exercised:** builds of IDs 11, 13, 14, 16, 17; the V11, general-dilution and waste-disposal
+build scripts through `run_commands.py`, beyond what the suite covers; `check_ot2 --check`; every
+model, robot and live path; the `llm` environment; a pull on WORK. Locked scratch folders were
+not read. **Simulation establishes no physical validity: WORK VALIDATION PENDING.**
+
+Reviews: the Python reviewer passed criteria 1–10, 12, 13, 17, 18 and required record corrections;
+the laboratory reviewer passed 14, 15, 16, 18 and required the approval gap, more physical checks
+and the same correction, all applied in `73f0823`.

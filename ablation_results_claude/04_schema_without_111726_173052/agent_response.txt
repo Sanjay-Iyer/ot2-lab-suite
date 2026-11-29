@@ -1,0 +1,16 @@
+The experiment has been planned and simulated successfully.
+
+### Summary of Plan
+*   **Dilutions:**
+    *   **2× (150 µL):** 75 µL stock + 75 µL water in well **A11**.
+    *   **4× (150 µL):** 37.5 µL stock + 112.5 µL water in well **B11**.
+    *   **8× (150 µL):** 18.75 µL stock + 131.25 µL water in well **C11**.
+*   **Printing:**
+    *   5 µL from **A11** to paper position **A1**.
+    *   5 µL from **B11** to paper position **B1**.
+    *   5 µL from **C11** to paper position **C1**.
+
+### Execution Details
+*   **Liquid Handling:** 1 µL air gap after vial aspiration, blow-out after plate dispenses, and 2 x 15 µL mixing after dye addition.
+*   **Pipette:** Single-channel P20 GEN2.
+*   **Simulation:** The protocol was simulated successfully with no errors.

@@ -22,7 +22,7 @@ members to a new directory and verify hashes before use.
 | C4 generated artifacts | PASS/PASS; 430 → 0 in source; 32 snapshots tracked in `generated/protocols/current/`, 3 checks in `src/protocols/checks/`, 395 archived |
 | C5 documentation | PASS/PASS; `docs/` Markdown 94 → 43; superseded guides, plans, audits and reviews archived; WORK recovery tools kept in `docs/recovery/` |
 | C6 worktrees and temporary files | PASS/PASS; 11 → 1 worktree; 13 branches kept; 94 `.test_tmp` entries moved to the archive; 76 permission-locked scratch folders left in place |
-| C7 final audit | Pending |
+| C7 final audit | PASS/PASS on `73f0823`: 2340 passed, 27 failed, 5 skipped, with no regression against the baseline; 40/40 documented commands; evidence in `evidence/final/` |
 
 `run_suite.py` runs the guarded test suite on a `git archive` export, with no worktree, and
 compares a full run with the recorded baseline. `run_commands.py` runs the documented offline

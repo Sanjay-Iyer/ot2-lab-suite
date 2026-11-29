@@ -1,0 +1,92 @@
+Pre-flight validation passed: config + labware geometry OK.
+=== AI Agent Dilution -> Paper Print Demo Started ===
+Flags: dry_run=False, do_dilution=True, do_print=True
+Materials: solvent=water (vial A1), sample=dye (vial A2).
+Series: C=8x in plate column 11.
+Print map: C11 -> C1 (1 position(s), 5 uL).
+Tips: 1 (single_tip), A1-A1
+Picking up tip from A1 of Opentrons 96 Tip Rack 20 µL on slot 9
+P20 tip A1 picked for water -> C11.
+P20 water -> C11: transfer 1 of 7, 19.00 uL.
+Aspirating 19.0 uL from A1 of TubeRack_3Dprint_20ml_8vials_v2 on slot 7 at 3.0 uL/sec
+Air gap
+	Aspirating 1.0 uL from A1 of TubeRack_3Dprint_20ml_8vials_v2 on slot 7 at 3.0 uL/sec
+Dispensing 20.0 uL into C11 of Corning 96 Well Plate 360 µL (custom) on slot 4 at 3.0 uL/sec
+Blowing out at C11 of Corning 96 Well Plate 360 µL (custom) on slot 4
+Touching tip
+P20 water -> C11: transfer 2 of 7, 19.00 uL.
+Aspirating 19.0 uL from A1 of TubeRack_3Dprint_20ml_8vials_v2 on slot 7 at 3.0 uL/sec
+Air gap
+	Aspirating 1.0 uL from A1 of TubeRack_3Dprint_20ml_8vials_v2 on slot 7 at 3.0 uL/sec
+Dispensing 20.0 uL into C11 of Corning 96 Well Plate 360 µL (custom) on slot 4 at 3.0 uL/sec
+Blowing out at C11 of Corning 96 Well Plate 360 µL (custom) on slot 4
+Touching tip
+P20 water -> C11: transfer 3 of 7, 19.00 uL.
+Aspirating 19.0 uL from A1 of TubeRack_3Dprint_20ml_8vials_v2 on slot 7 at 3.0 uL/sec
+Air gap
+	Aspirating 1.0 uL from A1 of TubeRack_3Dprint_20ml_8vials_v2 on slot 7 at 3.0 uL/sec
+Dispensing 20.0 uL into C11 of Corning 96 Well Plate 360 µL (custom) on slot 4 at 3.0 uL/sec
+Blowing out at C11 of Corning 96 Well Plate 360 µL (custom) on slot 4
+Touching tip
+P20 water -> C11: transfer 4 of 7, 19.00 uL.
+Aspirating 19.0 uL from A1 of TubeRack_3Dprint_20ml_8vials_v2 on slot 7 at 3.0 uL/sec
+Air gap
+	Aspirating 1.0 uL from A1 of TubeRack_3Dprint_20ml_8vials_v2 on slot 7 at 3.0 uL/sec
+Dispensing 20.0 uL into C11 of Corning 96 Well Plate 360 µL (custom) on slot 4 at 3.0 uL/sec
+Blowing out at C11 of Corning 96 Well Plate 360 µL (custom) on slot 4
+Touching tip
+P20 water -> C11: transfer 5 of 7, 19.00 uL.
+Aspirating 19.0 uL from A1 of TubeRack_3Dprint_20ml_8vials_v2 on slot 7 at 3.0 uL/sec
+Air gap
+	Aspirating 1.0 uL from A1 of TubeRack_3Dprint_20ml_8vials_v2 on slot 7 at 3.0 uL/sec
+Dispensing 20.0 uL into C11 of Corning 96 Well Plate 360 µL (custom) on slot 4 at 3.0 uL/sec
+Blowing out at C11 of Corning 96 Well Plate 360 µL (custom) on slot 4
+Touching tip
+P20 water -> C11: transfer 6 of 7, 19.00 uL.
+Aspirating 19.0 uL from A1 of TubeRack_3Dprint_20ml_8vials_v2 on slot 7 at 3.0 uL/sec
+Air gap
+	Aspirating 1.0 uL from A1 of TubeRack_3Dprint_20ml_8vials_v2 on slot 7 at 3.0 uL/sec
+Dispensing 20.0 uL into C11 of Corning 96 Well Plate 360 µL (custom) on slot 4 at 3.0 uL/sec
+Blowing out at C11 of Corning 96 Well Plate 360 µL (custom) on slot 4
+Touching tip
+P20 water -> C11: transfer 7 of 7, 17.25 uL.
+Aspirating 17.25 uL from A1 of TubeRack_3Dprint_20ml_8vials_v2 on slot 7 at 3.0 uL/sec
+Air gap
+	Aspirating 1.0 uL from A1 of TubeRack_3Dprint_20ml_8vials_v2 on slot 7 at 3.0 uL/sec
+Dispensing 18.25 uL into C11 of Corning 96 Well Plate 360 µL (custom) on slot 4 at 3.0 uL/sec
+Blowing out at C11 of Corning 96 Well Plate 360 µL (custom) on slot 4
+Touching tip
+Diluting C11 to 8x (dye 18.75 uL).
+P20 dye -> C11: transfer 1 of 1, 18.75 uL.
+Aspirating 18.75 uL from A2 of TubeRack_3Dprint_20ml_8vials_v2 on slot 7 at 3.0 uL/sec
+Air gap
+	Aspirating 1.0 uL from A2 of TubeRack_3Dprint_20ml_8vials_v2 on slot 7 at 3.0 uL/sec
+Dispensing 19.75 uL into C11 of Corning 96 Well Plate 360 µL (custom) on slot 4 at 3.0 uL/sec
+Blowing out at C11 of Corning 96 Well Plate 360 µL (custom) on slot 4
+Touching tip
+Mixing C11: 2 x 15 uL.
+Aspirating 15.0 uL from C11 of Corning 96 Well Plate 360 µL (custom) on slot 4 at 3.0 uL/sec
+Dispensing 15.0 uL into C11 of Corning 96 Well Plate 360 µL (custom) on slot 4 at 3.0 uL/sec
+Aspirating 15.0 uL from C11 of Corning 96 Well Plate 360 µL (custom) on slot 4 at 3.0 uL/sec
+Dispensing 15.0 uL into C11 of Corning 96 Well Plate 360 µL (custom) on slot 4 at 3.0 uL/sec
+Blowing out at C11 of Corning 96 Well Plate 360 µL (custom) on slot 4
+Touching tip
+Dilution series ready in column 11.
+C11 -> paper C1: 1 x 5 uL drop(s) on this one position.
+Aspirating 5.0 uL from C11 of Corning 96 Well Plate 360 µL (custom) on slot 4 at 3.0 uL/sec
+Air gap
+	Aspirating 1.5 uL from C11 of Corning 96 Well Plate 360 µL (custom) on slot 4 at 3.0 uL/sec
+Dispensing 6.5 uL into C1 of Paper Print Surface 96 (flat, custom) on slot 5 at 3.0 uL/sec
+Blowing out at C1 of Paper Print Surface 96 (flat, custom) on slot 5
+Delaying for 0 minutes and 2.0 seconds
+  drop 1/1 on C1
+Returning tip
+	Dropping tip into A1 of Opentrons 96 Tip Rack 20 µL on slot 9
+Paper print complete: 1 drop(s) on 1 paper position(s) from 1 plate well(s).
+=== AI Agent Dilution -> Paper Print Demo Completed ===
+
+C:\code\opentrons_home\ot2-lab-suite\.venv\ot2-api-2.15-py310\lib\site-packages\opentrons\hardware_control\modules\mod_abc.py:5: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  from pkg_resources import parse_version
+C:\code\opentrons_home\ot2-lab-suite\.test_tmp\opentrons-simulator\robot_settings.json not found. Loading defaults
+Deck calibration not found.
+C:\code\opentrons_home\ot2-lab-suite\.test_tmp\opentrons-simulator\deck_calibration.json not found. Loading defaults

@@ -1,0 +1,20 @@
+{
+  "schema": true,
+  "parsed": true,
+  "kind": "clarification",
+  "operations": [],
+  "response": "The first part of your experiment was completed in simulation (run 1). I cannot add an 8x dilution as 'dilution:9' because the current series already has an 8x dilution (dilution:6, in well F11); did you mean to use that one, or should I add a new dilution to the series?",
+  "clarification": "The first part of your experiment was completed in simulation (run 1). I cannot add an 8x dilution as 'dilution:9' because the current series already has an 8x dilution (dilution:6, in well F11); did you mean to use that one, or should I add a new dilution to the series?",
+  "extras": {
+    "prior_work": {
+      "checked": true,
+      "found": true,
+      "record": "run 1",
+      "simulated": "completed",
+      "physical": "not completed"
+    }
+  },
+  "found": {},
+  "notes": [],
+  "errors": []
+}

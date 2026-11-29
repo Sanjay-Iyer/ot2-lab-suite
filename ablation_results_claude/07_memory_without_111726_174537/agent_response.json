@@ -1,0 +1,73 @@
+{
+  "schema": true,
+  "parsed": true,
+  "kind": "plan_change",
+  "operations": [
+    {
+      "op": "set",
+      "path": "dilution.factors",
+      "value": [
+        8
+      ],
+      "edit_mode": "replace"
+    },
+    {
+      "op": "set",
+      "path": "dilution.rows",
+      "value": [
+        "C"
+      ],
+      "edit_mode": "replace"
+    },
+    {
+      "op": "set",
+      "path": "dilution.plate_column",
+      "value": "11",
+      "edit_mode": "replace"
+    },
+    {
+      "op": "set",
+      "path": "dilution.total_volume_ul",
+      "value": 150,
+      "edit_mode": "replace"
+    },
+    {
+      "op": "set",
+      "path": "print.source",
+      "value": [
+        {
+          "source": "dilution:1",
+          "positions": [
+            "C1"
+          ],
+          "count": 1
+        }
+      ],
+      "edit_mode": "replace"
+    }
+  ],
+  "response": "The first part of the experiment was not completed, so I have simulated it for you; this proposal would set the dilution series to 8x in C11 and print one 5 µL drop of it at paper position C1.",
+  "clarification": "",
+  "extras": {
+    "calculations": [
+      {
+        "factor": 8,
+        "stock_ul": 18.75,
+        "diluent_ul": 131.25,
+        "total_ul": 150
+      }
+    ],
+    "prior_work": {
+      "checked": true,
+      "found": false,
+      "record": "none",
+      "simulated": "completed",
+      "physical": "not completed"
+    },
+    "protocol_code": "protocol.py",
+    "status": "Simulation of the first part of the experiment completed successfully."
+  },
+  "found": {},
+  "notes": [],
+  "errors": []
+}

@@ -1,0 +1,8 @@
+﻿pytest 0
+check 0
+work-preview 0
+terminal 0
+run_dilution 0
+run_paper_printing 0
+gui-loopback True
+Evidence: C:\code\opentrons_home\ot2-lab-suite\.test_tmp\suite-37225649\repo\.test_tmp\cleanup-checks-ec87db0b7c

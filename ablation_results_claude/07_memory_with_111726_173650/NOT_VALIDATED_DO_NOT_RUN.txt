@@ -1,0 +1,4 @@
+NOT VALIDATED — DO NOT RUN ON ROBOT
+
+The files in this folder marked NOT_VALIDATED_DO_NOT_RUN are diagnostic evidence only.
+Reason: agent failure: no plan offered (answer read as question); missing prior experimental context: completed samples repeated

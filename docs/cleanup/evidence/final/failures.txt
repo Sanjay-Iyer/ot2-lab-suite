@@ -1,0 +1,32 @@
+Final full suite, commit 73f0823: 27 failed, 2340 passed, 5 skipped, 17 warnings in 371.95s (0:06:11)
+
+On the 2026-10-30 baseline failure list, unchanged by this cleanup:
+  tests/test_ai_dye_demo_conversation_regressions.py::test_conversation_regression[repeated_request_with_model_extra_001]
+  tests/test_ai_dye_demo_gui.py::test_discard_leaves_authoritative_state_unchanged
+  tests/test_ai_dye_demo_liquid_handling.py::test_drops_at_named_positions_keep_every_other_print_as_it_was
+  tests/test_ai_dye_demo_novice_validation.py::test_decision_routes_carry_no_changes
+  tests/test_ai_dye_demo_robot_abort.py::test_an_aborted_live_run_is_recorded_and_nothing_is_booked_as_done
+  tests/test_ai_dye_demo_user_test_sops.py::test_the_safeguards_happen_where_each_path_expects[4-confused-3-different drop counts per column need two runs]
+  tests/test_ai_dye_demo_user_test_sops.py::test_different_drop_counts_per_column_are_explained[Print 1 drop in paper columns 1 and 2 and 3 drops in paper columns 4 and 5.]
+  tests/test_ai_dye_demo_user_test_sops.py::test_different_drop_counts_per_column_are_explained[Print one drop in paper columns 1 and 2, then three stacked drops in columns 4 and 5.]
+  tests/test_experiment_01_config_ground_truth.py::test_config_ground_truth_matches_the_static_physical_trace
+  tests/test_experiment_01_config_ground_truth.py::test_the_validated_paper_geometry_is_used
+  tests/test_experiment_01_config_ground_truth.py::test_config_ground_truth_simulates_with_forced_motion
+  tests/test_generalized_printing_workflows.py::test_template_driven_job_matches_the_manual_ground_truth_physically
+  tests/test_manual_printing_workflows.py::test_standard_prints_at_the_validated_standoff
+  tests/test_manual_printing_workflows.py::test_clover_engine_is_frozen_from_the_validated_implementation
+  tests/test_printing_demo_config.py::test_overlap_validation_food_coloring_and_water
+  tests/test_robot_automation.py::TestRobotAutomation::test_check_robot_connection_fail
+  tests/test_robot_automation.py::TestRobotAutomation::test_check_robot_connection_missing_key
+  tests/test_robot_automation.py::TestRobotAutomation::test_check_robot_connection_success
+  tests/test_robot_automation.py::TestRobotAutomation::test_deploy_and_execute_missing_key
+  tests/test_robot_automation.py::TestRobotAutomation::test_deploy_protocol_creates_manifest
+  tests/test_robot_automation.py::TestRobotAutomation::test_execute_on_robot_blocks_failed_simulation
+  tests/test_robot_automation.py::TestRobotAutomation::test_execute_on_robot_blocks_unsimulated_hash
+  tests/test_robot_automation.py::TestRobotAutomation::test_execute_on_robot_success
+  tests/test_robot_connection.py::test_no_hardcoded_link_local_addresses_outside_authorized_fixtures
+  tests/test_standard_printing_resolver.py::test_a_vial_source_and_a_plate_source_use_their_own_calibrated_heights
+
+Tests added after that baseline; both assert stored golden-trace data. See the open questions in docs/cleanup/README.md:
+  tests/test_nanodrop_golden_traces.py::test_the_fake_robot_agrees_with_opentrons_analysis[dry_run_moves_nothing]
+  tests/test_nanodrop_golden_traces.py::test_other_physical_variations_change_the_trace

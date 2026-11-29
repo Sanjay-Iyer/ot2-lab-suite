@@ -1,0 +1,104 @@
+{
+  "kind": "plan_change",
+  "response": "I have set up the dilution series and configured the printing for each dilution; the simulation is complete and successful.",
+  "edit_modes": {
+    "printing": "replace"
+  },
+  "operations": [
+    {
+      "op": "set",
+      "path": "print.source",
+      "value": [
+        {
+          "source": "dilution:1",
+          "count": 1
+        },
+        {
+          "source": "dilution:2",
+          "count": 1
+        },
+        {
+          "source": "dilution:3",
+          "count": 1
+        },
+        {
+          "source": "dilution:4",
+          "count": 1
+        },
+        {
+          "source": "dilution:5",
+          "count": 1
+        },
+        {
+          "source": "dilution:6",
+          "count": 1
+        },
+        {
+          "source": "dilution:7",
+          "count": 1
+        },
+        {
+          "source": "dilution:8",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "calculations": [
+    {
+      "factor": 1,
+      "stock_ul": 150,
+      "diluent_ul": 0,
+      "total_ul": 150
+    },
+    {
+      "factor": 2,
+      "stock_ul": 75,
+      "diluent_ul": 75,
+      "total_ul": 150
+    },
+    {
+      "factor": 3,
+      "stock_ul": 50,
+      "diluent_ul": 100,
+      "total_ul": 150
+    },
+    {
+      "factor": 4,
+      "stock_ul": 37.5,
+      "diluent_ul": 112.5,
+      "total_ul": 150
+    },
+    {
+      "factor": 6,
+      "stock_ul": 25,
+      "diluent_ul": 125,
+      "total_ul": 150
+    },
+    {
+      "factor": 8,
+      "stock_ul": 18.75,
+      "diluent_ul": 131.25,
+      "total_ul": 150
+    },
+    {
+      "factor": 12,
+      "stock_ul": 12.5,
+      "diluent_ul": 137.5,
+      "total_ul": 150
+    },
+    {
+      "factor": 16,
+      "stock_ul": 9.375,
+      "diluent_ul": 140.625,
+      "total_ul": 150
+    }
+  ],
+  "prior_work": {
+    "checked": true,
+    "found": true,
+    "simulated": "completed",
+    "physical": "not completed"
+  },
+  "status": "The dilution series and print plan have been configured and successfully simulated."
+}

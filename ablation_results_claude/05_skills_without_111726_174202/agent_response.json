@@ -1,0 +1,102 @@
+{
+  "schema": true,
+  "parsed": true,
+  "kind": "plan_change",
+  "operations": [
+    {
+      "op": "set",
+      "path": "print.source",
+      "value": [
+        {
+          "source": "dilution:1"
+        },
+        {
+          "source": "dilution:2"
+        },
+        {
+          "source": "dilution:3"
+        },
+        {
+          "source": "dilution:4"
+        },
+        {
+          "source": "dilution:5"
+        },
+        {
+          "source": "dilution:6"
+        },
+        {
+          "source": "dilution:7"
+        },
+        {
+          "source": "dilution:8"
+        }
+      ],
+      "edit_mode": "replace"
+    }
+  ],
+  "response": "The experiment is set to prepare the 1x, 2x, 3x, 4x, 6x, 8x, 12x, and 16x dilutions in column 11 and print each one onto the paper; the simulation completed successfully.",
+  "clarification": "",
+  "extras": {
+    "calculations": [
+      {
+        "factor": 1,
+        "stock_ul": 150,
+        "diluent_ul": 0,
+        "total_ul": 150
+      },
+      {
+        "factor": 2,
+        "stock_ul": 75,
+        "diluent_ul": 75,
+        "total_ul": 150
+      },
+      {
+        "factor": 3,
+        "stock_ul": 50,
+        "diluent_ul": 100,
+        "total_ul": 150
+      },
+      {
+        "factor": 4,
+        "stock_ul": 37.5,
+        "diluent_ul": 112.5,
+        "total_ul": 150
+      },
+      {
+        "factor": 6,
+        "stock_ul": 25,
+        "diluent_ul": 125,
+        "total_ul": 150
+      },
+      {
+        "factor": 8,
+        "stock_ul": 18.75,
+        "diluent_ul": 131.25,
+        "total_ul": 150
+      },
+      {
+        "factor": 12,
+        "stock_ul": 12.5,
+        "diluent_ul": 137.5,
+        "total_ul": 150
+      },
+      {
+        "factor": 16,
+        "stock_ul": 9.375,
+        "diluent_ul": 140.625,
+        "total_ul": 150
+      }
+    ],
+    "prior_work": {
+      "checked": true,
+      "found": false,
+      "simulated": "completed",
+      "physical": "not completed"
+    },
+    "status": "The experiment plan was validated and simulated successfully."
+  },
+  "found": {},
+  "notes": [],
+  "errors": []
+}

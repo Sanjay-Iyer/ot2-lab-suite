@@ -1,0 +1,8 @@
+The experiment has been planned, built, and simulated successfully.
+
+**Summary of the Plan:**
+*   **Dilutions:** Prepared 150 µL each of 2×, 4×, and 8× dye dilutions in wells A11, B11, and C11, respectively.
+*   **Printing:** Printed one 5 µL drop from each dilution well (A11, B11, C11) onto paper positions A1, B1, and C1.
+*   **Simulation:** The protocol was simulated successfully with no errors.
+
+The protocol is ready for execution.

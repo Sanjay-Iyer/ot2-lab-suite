@@ -1,0 +1,36 @@
+{
+ "rev": "73f082324e1b37629f236cd0f785f1bdb2589ddf",
+ "exit_code": 1,
+ "simulator": true,
+ "protected_files": 8737,
+ "protected_changed": [],
+ "git_status_changed": [],
+ "baseline_comparison": {
+  "counts": {
+   "passed": 2340,
+   "failed": 27,
+   "skipped": 5
+  },
+  "baseline_tests_missing": [],
+  "baseline_failures_still_failing": 25,
+  "passed_at_baseline_failed_now": [],
+  "failed_at_baseline_passed_now": [],
+  "passed_at_baseline_skipped_now": [],
+  "new_tests": 115,
+  "new_tests_failing": [
+   "tests.test_nanodrop_golden_traces::test_other_physical_variations_change_the_trace",
+   "tests.test_nanodrop_golden_traces::test_the_fake_robot_agrees_with_opentrons_analysis[dry_run_moves_nothing]"
+  ]
+ },
+ "guard_blocked_calls": {
+  "shell-or-positional-process": 48,
+  "socket.gethostbyname": 20,
+  "socket.getaddrinfo": 2,
+  "external-process": 102,
+  "socket.connect": 1,
+  "socket.sendto": 1,
+  "socket.sendmsg": 1,
+  "unreviewed-python-child": 1,
+  "unguarded-python-child": 2
+ }
+}

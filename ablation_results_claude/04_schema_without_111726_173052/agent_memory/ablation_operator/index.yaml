@@ -1,0 +1,8 @@
+user: ablation_operator
+runs:
+- run: 1
+  saved_at: '2026-11-17T17:31:29-05:00'
+  mode: SIMULATION
+  summary: 3 dilutions (2×, 4×, 8×) in plate column 11; printed on 3 paper positions
+    (A1-C1), 1 total replicate, 3 drops; one tip for the whole run
+  file: run_0001.yaml

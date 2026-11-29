@@ -1,0 +1,16 @@
+PHYSICAL RUN INSTRUCTIONS - 07_memory_without_111726_175125
+Simulated only (local Opentrons simulator). It has NOT been run on the OT-2. Physical execution is OFF by default.
+
+Run these on the REAL ROBOT laptop only, after copying this folder there and reviewing config.yaml and protocol.py
+(protocol.py is rebuilt byte-for-byte from config.yaml; the experiment: 8x in C11 (18.75 uL dye + 131.25 uL water); prints C11 -> C1 (1 x 5 uL)).
+
+  conda activate llm
+  # 1. dry run: build, validate, simulate, upload and create the run WITHOUT starting it (no liquid motion)
+  python scripts\manual\run_vial_print_robot.py --config <path to this folder>\config.yaml --no-start
+  # 2. only after confirming the deck (water vial A1, dye vial A2, plate slot 4, paper slot 5, tips slot 9) is
+  #    physically ready - this starts REAL robot motion:
+  python scripts\manual\run_vial_print_robot.py --config <path to this folder>\config.yaml --live
+
+The OT-2 is resolved from configs/robot.yaml (python scripts/maintenance/find_robot.py --check if discovery fails).
+The simulator cannot prove transfer accuracy, tip behaviour, paper alignment or droplet deposition: check them on the
+first physical run.

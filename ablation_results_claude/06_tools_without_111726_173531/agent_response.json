@@ -1,0 +1,89 @@
+{
+  "schema": true,
+  "parsed": true,
+  "kind": "plan_change",
+  "operations": [
+    {
+      "op": "set",
+      "path": "dilution.factors",
+      "value": [
+        2,
+        4,
+        8
+      ],
+      "edit_mode": "replace"
+    },
+    {
+      "op": "set",
+      "path": "dilution.rows",
+      "value": [
+        "A",
+        "B",
+        "C"
+      ],
+      "edit_mode": "replace"
+    },
+    {
+      "op": "set",
+      "path": "dilution.total_volume_ul",
+      "value": 150,
+      "edit_mode": "replace"
+    },
+    {
+      "op": "set",
+      "path": "print.source",
+      "value": [
+        {
+          "source": "dilution:1",
+          "positions": [
+            "A1"
+          ],
+          "drops": 1
+        },
+        {
+          "source": "dilution:2",
+          "positions": [
+            "B1"
+          ],
+          "drops": 1
+        },
+        {
+          "source": "dilution:3",
+          "positions": [
+            "C1"
+          ],
+          "drops": 1
+        }
+      ],
+      "edit_mode": "replace"
+    }
+  ],
+  "response": "This would replace the current dilution series with 2x, 4x, and 8x dilutions in wells A11, B11, and C11, and set the printing to one 5 µL droplet from each of those dilutions onto paper positions A1, B1, and C1.",
+  "clarification": "",
+  "extras": {
+    "calculations": [
+      {
+        "factor": 2,
+        "stock_ul": 75.0,
+        "diluent_ul": 75.0,
+        "total_ul": 150.0
+      },
+      {
+        "factor": 4,
+        "stock_ul": 37.5,
+        "diluent_ul": 112.5,
+        "total_ul": 150.0
+      },
+      {
+        "factor": 8,
+        "stock_ul": 18.75,
+        "diluent_ul": 131.25,
+        "total_ul": 150.0
+      }
+    ],
+    "protocol_code": "from opentrons import protocol_api\n\nmetadata = {'apiLevel': '2.13'}\n\ndef run(protocol: protocol_api.ProtocolContext):\n    tiprack = protocol.load_labware('opentrons_96_tiprack_20ul', 9)\n    pipette = protocol.load_instrument('p20_single_gen2', 'left', tip_racks=[tiprack])\n    plate = protocol.load_labware('corning_96_wellplate_340ul_flat', 4)\n    vials = protocol.load_labware('opentrons_24_tuberack_generic_2ml_screwcap', 7)\n    paper = protocol.load_labware('corning_96_wellplate_340ul_flat', 5)\n\n    # Dilutions\n    # 2x: 75uL stock, 75uL water\n    # 4x: 37.5uL stock, 112.5uL water\n    # 8x: 18.75uL stock, 131.25uL water\n    \n    # Printing\n    # 5uL from A11 to A1, B11 to B1, C11 to C1\n    pass"
+  },
+  "found": {},
+  "notes": [],
+  "errors": []
+}

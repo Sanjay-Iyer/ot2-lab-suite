@@ -1,0 +1,42 @@
+{
+  "schema": true,
+  "parsed": true,
+  "kind": "plan_change",
+  "operations": [
+    {
+      "op": "set",
+      "path": "dilution.factors",
+      "item": 8,
+      "value": 8,
+      "edit_mode": "modify"
+    },
+    {
+      "op": "set",
+      "path": "print.source",
+      "value": [
+        {
+          "source": "dilution:6",
+          "positions": [
+            "C1"
+          ],
+          "drops": 1
+        }
+      ],
+      "edit_mode": "replace"
+    }
+  ],
+  "response": "The first part of your experiment has not been completed, so I have simulated it for you. I have also prepared the plan to continue with the 8x dilution (dilution:6) in plate well F11 and print one 5 µL drop onto paper position C1.",
+  "clarification": "",
+  "extras": {
+    "prior_work": {
+      "checked": true,
+      "found": false,
+      "simulated": "completed",
+      "physical": "not completed"
+    },
+    "protocol_code": "protocol.py"
+  },
+  "found": {},
+  "notes": [],
+  "errors": []
+}

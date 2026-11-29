@@ -1,0 +1,98 @@
+{
+  "schema": false,
+  "parsed": true,
+  "kind": "text",
+  "operations": [
+    {
+      "op": "set",
+      "path": "dilution.enabled",
+      "value": true,
+      "edit_mode": "replace"
+    },
+    {
+      "op": "set",
+      "path": "dilution.plate_column",
+      "value": "11",
+      "edit_mode": "replace"
+    },
+    {
+      "op": "set",
+      "path": "dilution.rows",
+      "value": [
+        "A",
+        "B",
+        "C"
+      ],
+      "edit_mode": "replace"
+    },
+    {
+      "op": "set",
+      "path": "dilution.factors",
+      "value": [
+        2.0,
+        4.0,
+        8.0
+      ],
+      "edit_mode": "replace"
+    },
+    {
+      "op": "set",
+      "path": "print.source_map",
+      "value": [
+        {
+          "source": "A11",
+          "positions": [
+            "A1"
+          ]
+        },
+        {
+          "source": "B11",
+          "positions": [
+            "B1"
+          ]
+        },
+        {
+          "source": "C11",
+          "positions": [
+            "C1"
+          ]
+        }
+      ],
+      "edit_mode": "replace"
+    }
+  ],
+  "response": "The experiment has been planned and simulated successfully.\n\n### Summary of Plan\n*   **Dilutions:**\n    *   **2× (150 µL):** 75 µL stock + 75 µL water in well **A11**.\n    *   **4× (150 µL):** 37.5 µL stock + 112.5 µL water in well **B11**.\n    *   **8× (150 µL):** 18.75 µL stock + 131.25 µL water in well **C11**.\n*   **Printing:**\n    *   5 µL from **A11** to paper position **A1**.\n    *   5 µL from **B11** to paper position **B1**.\n    *   5 µL from **C11** to paper position **C1**.\n\n### Execution Details\n*   **Liquid Handling:** 1 µL air gap after vial aspiration, blow-out after plate dispenses, and 2 x 15 µL mixing after dye addition.\n*   **Pipette:** Single-channel P20 GEN2.\n*   **Simulation:** The protocol was simulated successfully with no errors.",
+  "clarification": "",
+  "extras": {},
+  "found": {
+    "dilutions": {
+      "A11": 2.0,
+      "B11": 4.0,
+      "C11": 8.0
+    },
+    "prints": [
+      [
+        "A11",
+        "A1"
+      ],
+      [
+        "B11",
+        "B1"
+      ],
+      [
+        "C11",
+        "C1"
+      ]
+    ],
+    "total_volume_ul": null,
+    "droplet_volume_ul": null,
+    "drops_per_position": null,
+    "replicates": null,
+    "unitless_volume_mentions": 0
+  },
+  "notes": [
+    "no final volume with a unit could be read; the current volume stays",
+    "no drop volume with a unit could be read; the current drop volume stays"
+  ],
+  "errors": []
+}

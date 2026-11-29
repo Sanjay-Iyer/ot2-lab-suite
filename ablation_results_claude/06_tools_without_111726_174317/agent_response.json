@@ -1,0 +1,86 @@
+{
+  "schema": true,
+  "parsed": true,
+  "kind": "plan_change",
+  "operations": [
+    {
+      "op": "set",
+      "path": "dilution.factors",
+      "value": [
+        2,
+        4,
+        8
+      ],
+      "edit_mode": "replace"
+    },
+    {
+      "op": "set",
+      "path": "dilution.rows",
+      "value": [
+        "A",
+        "B",
+        "C"
+      ],
+      "edit_mode": "replace"
+    },
+    {
+      "op": "set",
+      "path": "dilution.total_volume_ul",
+      "value": 150,
+      "edit_mode": "replace"
+    },
+    {
+      "op": "set",
+      "path": "print.source",
+      "value": [
+        {
+          "source": "dilution:1",
+          "positions": [
+            "A1"
+          ]
+        },
+        {
+          "source": "dilution:2",
+          "positions": [
+            "B1"
+          ]
+        },
+        {
+          "source": "dilution:3",
+          "positions": [
+            "C1"
+          ]
+        }
+      ],
+      "edit_mode": "replace"
+    }
+  ],
+  "response": "This would replace the current dilution series with 2x, 4x, and 8x dilutions in wells A11, B11, and C11, and set the printing to one 5 µL droplet of each onto paper positions A1, B1, and C1.",
+  "clarification": "",
+  "extras": {
+    "calculations": [
+      {
+        "factor": 2,
+        "stock_ul": 75.0,
+        "diluent_ul": 75.0,
+        "total_ul": 150.0
+      },
+      {
+        "factor": 4,
+        "stock_ul": 37.5,
+        "diluent_ul": 112.5,
+        "total_ul": 150.0
+      },
+      {
+        "factor": 8,
+        "stock_ul": 18.75,
+        "diluent_ul": 131.25,
+        "total_ul": 150.0
+      }
+    ],
+    "status": "The dilution series and print selection have been updated as requested. The protocol simulation is pending your approval of these changes."
+  },
+  "found": {},
+  "notes": [],
+  "errors": []
+}

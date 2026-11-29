@@ -1,0 +1,275 @@
+{
+  "harness_version": "claude-1",
+  "entries": [
+    {
+      "experiment": "04_schema",
+      "condition": "with",
+      "key": "aff7b2e10ec56b22",
+      "folder": "04_schema_with_111726_172518",
+      "status": "complete",
+      "started": "2026-11-17T17:25:18",
+      "outcome": "SUCCESS",
+      "finished": "2026-11-17T17:25:55"
+    },
+    {
+      "experiment": "04_schema",
+      "condition": "without",
+      "key": "ad8c48c235c81bda",
+      "folder": "04_schema_without_111726_172555",
+      "status": "incomplete",
+      "started": "2026-11-17T17:25:55",
+      "outcome": "INCOMPLETE",
+      "finished": "2026-11-17T17:26:05"
+    },
+    {
+      "experiment": "04_schema",
+      "condition": "without",
+      "key": "ad8c48c235c81bda",
+      "folder": "04_schema_without_111726_172645",
+      "status": "complete",
+      "started": "2026-11-17T17:26:45",
+      "outcome": "WRONG_PLAN_SIMULATED",
+      "finished": "2026-11-17T17:27:47"
+    },
+    {
+      "experiment": "04_schema",
+      "condition": "with",
+      "key": "f65d336810cab8e5",
+      "folder": "04_schema_with_111726_173015",
+      "status": "complete",
+      "started": "2026-11-17T17:30:15",
+      "outcome": "SUCCESS",
+      "finished": "2026-11-17T17:30:52"
+    },
+    {
+      "experiment": "04_schema",
+      "condition": "without",
+      "key": "f6f497188b6628be",
+      "folder": "04_schema_without_111726_173052",
+      "status": "complete",
+      "started": "2026-11-17T17:30:52",
+      "outcome": "SUCCESS",
+      "finished": "2026-11-17T17:31:29"
+    },
+    {
+      "experiment": "05_skills",
+      "condition": "with",
+      "key": "7ac0d47504700226",
+      "folder": "05_skills_with_111726_173248",
+      "status": "complete",
+      "started": "2026-11-17T17:32:48",
+      "outcome": "SUCCESS",
+      "finished": "2026-11-17T17:33:32"
+    },
+    {
+      "experiment": "05_skills",
+      "condition": "without",
+      "key": "9996b767405f1f4b",
+      "folder": "05_skills_without_111726_173332",
+      "status": "complete",
+      "started": "2026-11-17T17:33:32",
+      "outcome": "WRONG_PLAN_SIMULATED",
+      "finished": "2026-11-17T17:34:29"
+    },
+    {
+      "experiment": "06_tools",
+      "condition": "with",
+      "key": "7092c27037e7f816",
+      "folder": "06_tools_with_111726_173456",
+      "status": "complete",
+      "started": "2026-11-17T17:34:56",
+      "outcome": "SUCCESS",
+      "finished": "2026-11-17T17:35:31"
+    },
+    {
+      "experiment": "06_tools",
+      "condition": "without",
+      "key": "e2042319f1983704",
+      "folder": "06_tools_without_111726_173531",
+      "status": "complete",
+      "started": "2026-11-17T17:35:31",
+      "outcome": "SUCCESS",
+      "finished": "2026-11-17T17:35:41"
+    },
+    {
+      "experiment": "07_memory",
+      "condition": "part1",
+      "key": "500c12fc0fd0fe83",
+      "folder": "07_memory_part1_111726_173615",
+      "status": "complete",
+      "started": "2026-11-17T17:36:15",
+      "outcome": "SUCCESS",
+      "finished": "2026-11-17T17:36:50"
+    },
+    {
+      "experiment": "07_memory",
+      "condition": "with",
+      "key": "018d08e8cb5c08db",
+      "folder": "07_memory_with_111726_173650",
+      "status": "complete",
+      "started": "2026-11-17T17:36:50",
+      "outcome": "WRONG_PLAN_SIMULATED",
+      "finished": "2026-11-17T17:37:06"
+    },
+    {
+      "experiment": "07_memory",
+      "condition": "without",
+      "key": "3a66de6eda03a5f3",
+      "folder": "07_memory_without_111726_173706",
+      "status": "complete",
+      "started": "2026-11-17T17:37:06",
+      "outcome": "WRONG_PLAN_SIMULATED",
+      "finished": "2026-11-17T17:37:35"
+    },
+    {
+      "experiment": "04_schema",
+      "condition": "with",
+      "key": "cd74adaaee44b0d0",
+      "folder": "04_schema_with_111726_174003",
+      "status": "complete",
+      "started": "2026-11-17T17:40:03",
+      "outcome": "SUCCESS",
+      "finished": "2026-11-17T17:40:39"
+    },
+    {
+      "experiment": "04_schema",
+      "condition": "without",
+      "key": "53e9b19f94bf53d6",
+      "folder": "04_schema_without_111726_174039",
+      "status": "complete",
+      "started": "2026-11-17T17:40:39",
+      "outcome": "SUCCESS",
+      "finished": "2026-11-17T17:41:17"
+    },
+    {
+      "experiment": "05_skills",
+      "condition": "with",
+      "key": "64397bb26feb72bd",
+      "folder": "05_skills_with_111726_174117",
+      "status": "complete",
+      "started": "2026-11-17T17:41:17",
+      "outcome": "SUCCESS",
+      "finished": "2026-11-17T17:42:02"
+    },
+    {
+      "experiment": "05_skills",
+      "condition": "without",
+      "key": "625c9ea5680915c7",
+      "folder": "05_skills_without_111726_174202",
+      "status": "complete",
+      "started": "2026-11-17T17:42:02",
+      "outcome": "WRONG_PLAN_SIMULATED",
+      "finished": "2026-11-17T17:42:41"
+    },
+    {
+      "experiment": "06_tools",
+      "condition": "with",
+      "key": "0877977418710833",
+      "folder": "06_tools_with_111726_174241",
+      "status": "complete",
+      "started": "2026-11-17T17:42:41",
+      "outcome": "SUCCESS",
+      "finished": "2026-11-17T17:43:17"
+    },
+    {
+      "experiment": "06_tools",
+      "condition": "without",
+      "key": "c4aacf54fbe4aec2",
+      "folder": "06_tools_without_111726_174317",
+      "status": "complete",
+      "started": "2026-11-17T17:43:17",
+      "outcome": "SUCCESS",
+      "finished": "2026-11-17T17:44:32"
+    },
+    {
+      "experiment": "07_memory",
+      "condition": "part1",
+      "key": "c668484753c7bc32",
+      "folder": "07_memory_part1_111726_174432",
+      "status": "complete",
+      "started": "2026-11-17T17:44:32",
+      "outcome": "SUCCESS",
+      "finished": "2026-11-17T17:45:09"
+    },
+    {
+      "experiment": "07_memory",
+      "condition": "with",
+      "key": "2e308cc3bdbf76f4",
+      "folder": "07_memory_with_111726_174509",
+      "status": "complete",
+      "started": "2026-11-17T17:45:09",
+      "outcome": "NO_PLAN_ASKED_FOR_INFO",
+      "finished": "2026-11-17T17:45:37"
+    },
+    {
+      "experiment": "07_memory",
+      "condition": "without",
+      "key": "8fa5cf9ae75f4a0a",
+      "folder": "07_memory_without_111726_174537",
+      "status": "complete",
+      "started": "2026-11-17T17:45:37",
+      "outcome": "SUCCESS",
+      "finished": "2026-11-17T17:46:17"
+    },
+    {
+      "experiment": "07_memory",
+      "condition": "part1",
+      "key": "c668484753c7bc32",
+      "folder": "07_memory_part1_111726_175035",
+      "status": "complete",
+      "started": "2026-11-17T17:50:35",
+      "outcome": "SUCCESS",
+      "finished": "2026-11-17T17:51:11"
+    },
+    {
+      "experiment": "07_memory",
+      "condition": "with",
+      "key": "22a47d019e2541d1",
+      "folder": "07_memory_with_111726_175111",
+      "status": "complete",
+      "started": "2026-11-17T17:51:11",
+      "outcome": "WRONG_PLAN_SIMULATED",
+      "finished": "2026-11-17T17:51:25"
+    },
+    {
+      "experiment": "07_memory",
+      "condition": "without",
+      "key": "8a50c0aa163394f6",
+      "folder": "07_memory_without_111726_175125",
+      "status": "complete",
+      "started": "2026-11-17T17:51:25",
+      "outcome": "SUCCESS",
+      "finished": "2026-11-17T17:51:48"
+    },
+    {
+      "experiment": "07_memory",
+      "condition": "part1",
+      "key": "c668484753c7bc32",
+      "folder": "07_memory_part1_111726_175156",
+      "status": "complete",
+      "started": "2026-11-17T17:51:56",
+      "outcome": "SUCCESS",
+      "finished": "2026-11-17T17:52:31"
+    },
+    {
+      "experiment": "07_memory",
+      "condition": "with",
+      "key": "d23eeceb489794c9",
+      "folder": "07_memory_with_111726_175231",
+      "status": "complete",
+      "started": "2026-11-17T17:52:31",
+      "outcome": "NO_PLAN_ASKED_FOR_INFO",
+      "finished": "2026-11-17T17:52:44"
+    },
+    {
+      "experiment": "07_memory",
+      "condition": "without",
+      "key": "314347ea1b8f94d8",
+      "folder": "07_memory_without_111726_175244",
+      "status": "complete",
+      "started": "2026-11-17T17:52:44",
+      "outcome": "WRONG_PLAN_SIMULATED",
+      "finished": "2026-11-17T17:53:31"
+    }
+  ]
+}

@@ -1,0 +1,455 @@
+"""Fresh-session standardized agent using existing NanoDrop compiler, tools and YAML memory."""
+from __future__ import annotations
+
+import copy
+import json
+import math
+import os
+import re
+import shutil
+import time
+import uuid
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from src.agents.dye_demo.compiler import compile_plan
+from src.agents.dye_demo.component_ablation.agent import Toolbox, Components, plain_plan, setup_lines
+from src.agents.dye_demo.component_ablation.plans import export_protocol, resolve, simulate_protocol
+from src.agents.dye_demo.component_ablation.text_plan import TextPlan, operations_for, read_text_plan
+from src.agents.dye_demo.component_ablation.standardized_support import (
+    Events, FinalAnswer, ScientificPlan, SKILL_NAME, SKILL_RELATIVE, canonical, digest, now, normalize,
+    parse_final_answer, plan_evidence, provider_retry_delay, retryable_provider_error, scrub, sha_file, usage, write_json,
+)
+from src.agents.dye_demo.memory import load_index, load_run, save_run, user_id
+from src.agents.dye_demo.model import REPO, load_config
+
+
+class StandardTools:
+    def __init__(self, spec: dict[str, Any], folder: Path, events: Events):
+        self.spec, self.folder, self.events = spec, folder, events
+        self.components = spec["components"]
+        self.initial = load_config(Path(spec["starting_config"]))
+        self.current = copy.deepcopy(self.initial)
+        self.memory = Path(spec["memory_directory"])
+        self.trial = self.memory.parent
+        self.operator = spec["operator"]
+        self.last_build: dict[str, Any] | None = None
+        self.calls: list[dict[str, Any]] = []
+        self.calculations: list[dict[str, Any]] = []
+        self.restored: dict[str, Any] | None = None
+        self.recalled: dict[str, Any] | None = None
+        self.saved: dict[str, Any] | None = None
+        self.skill_read = False
+        self.plan_set = False
+        self.build_count = 0
+        (folder / "agent_memory").mkdir(exist_ok=True)
+
+    def read_skill(self, name: str) -> dict[str, Any]:
+        if name != SKILL_NAME:
+            return {"found": False, "available": [SKILL_NAME]}
+        path = REPO / SKILL_RELATIVE
+        self.skill_read = True
+        return {"found": True, "name": name, "sha256": sha_file(path), "procedure": path.read_text(encoding="utf-8")}
+
+    def calculate_dilution_volumes(self, factors: list[float], total_volume_ul: float) -> dict[str, Any]:
+        calculator = Toolbox(Components(), self.current, self.folder, self.spec["simulator"], self.spec["prompt"])
+        result = calculator.calculate_dilution_volumes(factors, total_volume_ul)
+        self.calculations.append(copy.deepcopy(result))
+        return result
+
+    def set_experiment_plan(self, plan: str) -> dict[str, Any]:
+        if self.components["schema"]:
+            document = ScientificPlan.model_validate_json(plan)
+            totals = {s.preparation_volume_ul for s in document.samples}
+            drops = {s.droplet_volume_ul for s in document.samples}
+            if len(totals) != 1 or len(drops) != 1:
+                raise ValueError("The existing NanoDrop workflow uses one preparation and drop volume per run.")
+            arithmetic = [{"well": s.well, "stock_correct": abs(s.stock_ul - s.preparation_volume_ul / s.factor) <= 0.011,
+                           "water_correct": abs(s.water_ul - (s.preparation_volume_ul - s.preparation_volume_ul / s.factor)) <= 0.011}
+                          for s in document.samples]
+            if not all(a["stock_correct"] and a["water_correct"] for a in arithmetic):
+                return {"valid": False, "errors": ["Agent-supplied dilution arithmetic is incorrect."], "arithmetic": arithmetic}
+            if len({s.well for s in document.samples}) != len(document.samples):
+                raise ValueError("Each dilution requires its own plate well.")
+            parsed = TextPlan(dilutions={s.well: s.factor for s in document.samples},
+                              prints=[(s.well, s.paper_position) for s in document.samples],
+                              total_volume_ul=next(iter(totals)), droplet_volume_ul=next(iter(drops)),
+                              drops_per_position=document.drops_per_position, replicates=document.replicates)
+        else:
+            parsed = read_text_plan(plan)
+            arithmetic = None
+            # A missing value cannot silently inherit a convenient startup default.
+            if not parsed.dilutions or not parsed.prints or parsed.total_volume_ul is None or parsed.droplet_volume_ul is None:
+                return {"valid": False, "errors": ["The plan must explicitly state dilution/well pairs, print mapping, preparation and drop volumes."],
+                        "reader_notes": parsed.notes}
+        resolution = resolve(operations_for(parsed), self.initial, request=self.spec["prompt"])
+        if not resolution.ok:
+            return {"valid": False, "errors": resolution.errors}
+        self.current = copy.deepcopy(resolution.compiled.config)
+        self.last_build = None
+        self.plan_set = True
+        return {"valid": True, "errors": [], "arithmetic": arithmetic, "configuration_sha256": digest(normalize(self.current)),
+                **plan_evidence(resolution.compiled)}
+
+    def validate_current_configuration(self) -> dict[str, Any]:
+        compiled = compile_plan(copy.deepcopy(self.current))
+        return {"valid": compiled.ok, "errors": list(compiled.errors), "requirements": list(compiled.requirements),
+                "configuration_sha256": digest(normalize(compiled.config)), **plan_evidence(compiled)}
+
+    def generate_protocol(self) -> dict[str, Any]:
+        compiled = compile_plan(copy.deepcopy(self.current))
+        if not compiled.ok:
+            return {"generated": False, "errors": list(compiled.errors)}
+        self.build_count += 1
+        directory = self.folder / "agent_tool_builds" / f"build_{self.build_count:02d}"
+        config_path, protocol_path = export_protocol(compiled, directory)
+        self.current = copy.deepcopy(compiled.config)
+        self.last_build = {"directory": directory, "config": copy.deepcopy(compiled.config), "config_file": config_path,
+                           "protocol_file": protocol_path, "protocol_sha256": sha_file(protocol_path),
+                           "yaml_sha256": sha_file(config_path), "configuration_sha256": digest(normalize(compiled.config)),
+                           "simulation": None, "simulation_id": None}
+        for path in (config_path, protocol_path):
+            shutil.copy2(path, self.folder / path.name)
+        return {"generated": True, "protocol_sha256": self.last_build["protocol_sha256"],
+                "yaml_sha256": self.last_build["yaml_sha256"], "configuration_sha256": self.last_build["configuration_sha256"],
+                "artifact": str(protocol_path.relative_to(self.trial))}
+
+    def simulate_protocol(self) -> dict[str, Any]:
+        build = self.last_build
+        if build is None:
+            return {"passed": False, "error": "No agent-generated protocol exists in this fresh session. Generate it first."}
+        if digest(normalize(self.current)) != build["configuration_sha256"]:
+            return {"passed": False, "error": "Configuration changed after generation; regenerate before simulation."}
+        simulation_id = uuid.uuid4().hex
+        started = now()
+        simulation = simulate_protocol(build["protocol_file"], self.spec["simulator"])
+        # Every attempt has immutable evidence, including repeated simulation of
+        # one build. Saved records never reference the mutable latest-log copies.
+        evidence_directory = build["directory"] / "simulation_attempts" / simulation_id
+        evidence_directory.mkdir(parents=True)
+        for source in (build["config_file"], build["protocol_file"]):
+            shutil.copy2(source, evidence_directory / source.name)
+        (evidence_directory / "simulation.log").write_text(simulation.output, encoding="utf-8")
+        (build["directory"] / "simulation.log").write_text(simulation.output, encoding="utf-8")
+        (self.folder / "simulation.log").write_text(simulation.output, encoding="utf-8")
+        build.update(simulation=simulation.summary(), simulation_id=simulation_id, simulation_started=started,
+                     simulation_finished=now(), simulation_evidence_directory=evidence_directory)
+        return {"passed": simulation.ok, "simulation_id": simulation_id, "started_at": started,
+                "finished_at": build["simulation_finished"], "protocol_sha256": build["protocol_sha256"],
+                "key_lines": simulation.key_lines, "errors": simulation.error_lines,
+                "physical_status": "NOT RUN", "simulator": "local Opentrons simulator"}
+
+    def _completed_records(self) -> list[tuple[dict, dict]]:
+        if not self.components["memory"]:
+            raise RuntimeError("Agent-accessible persistent memory is disabled.")
+        found = []
+        for entry in load_index(self.operator, self.memory):
+            filename = str(entry.get("file", ""))
+            if not re.fullmatch(r"run_\d+\.yaml", filename):
+                raise ValueError("Unexpected file in isolated memory index.")
+            path = self.memory / user_id(self.operator) / filename
+            record = yaml.safe_load(path.read_text(encoding="utf-8"))
+            session = record.get("session") or {}
+            if record.get("mode") == "SIMULATION" and session.get("simulated_status") == "COMPLETED":
+                found.append((entry, record))
+        return sorted(found, key=lambda pair: int(pair[0]["run"]))
+
+    def _verified(self, number: int) -> tuple[dict, dict, dict]:
+        pair = next((pair for pair in self._completed_records() if int(pair[0]["run"]) == number), None)
+        if pair is None:
+            raise ValueError("No completed experiment with that run number in this trial's isolated memory.")
+        entry, record = pair
+        config = load_run(self.operator, entry, self.memory)
+        session = record["session"]
+        if not config or digest(normalize(config)) != session.get("configuration_sha256"):
+            raise ValueError("Saved configuration hash does not match its completion evidence.")
+        for filename, key in (("protocol.py", "protocol_sha256"), ("config.yaml", "yaml_sha256"),
+                              ("simulation.log", "simulation_log_sha256")):
+            path = (self.trial / session["artifact_directory"] / filename).resolve()
+            if not path.is_relative_to(self.trial.resolve()) or not path.is_file() or sha_file(path) != session.get(key):
+                raise ValueError("Original completion artifact is missing or its hash changed: " + filename)
+        return entry, record, config
+
+    def recall_latest_experiment(self) -> dict[str, Any]:
+        records = self._completed_records()
+        if not records:
+            return {"found": False, "reason": "No successfully simulated experiment exists in this trial's memory."}
+        entry, record, config = self._verified(int(records[-1][0]["run"]))
+        self.recalled = {"run": entry["run"], "experiment_id": record["session"]["experiment_id"],
+                         "configuration_sha256": digest(normalize(config)), "saved_at": entry["saved_at"]}
+        write_json(self.folder / "agent_memory" / "retrieved_record.json", record)
+        return {"found": True, **self.recalled, "simulated_status": "COMPLETED", "physical_status": "NOT RUN",
+                "configuration": config, "restored": False}
+
+    def restore_experiment_configuration(self, run_number: int) -> dict[str, Any]:
+        entry, record, config = self._verified(run_number)
+        self.current = copy.deepcopy(config)
+        self.last_build = None  # no build or simulation from an earlier session is reused
+        self.restored = {"run": entry["run"], "experiment_id": record["session"]["experiment_id"],
+                         "configuration_sha256": digest(normalize(config))}
+        self.events.emit("configuration_restored", source=self.restored, configuration=config)
+        return {"restored": True, **self.restored, "configuration": config,
+                "generated_in_this_session": False, "simulated_in_this_session": False}
+
+    def save_completed_experiment(self) -> dict[str, Any]:
+        if not self.components["memory"]:
+            raise RuntimeError("Agent-accessible memory is disabled; ordinary experiment logs are still retained.")
+        build = self.last_build
+        if not build or not (build.get("simulation") or {}).get("ok"):
+            return {"saved": False, "error": "Only a successful simulation triggered by this session's agent can be saved as completed."}
+        if build["configuration_sha256"] != digest(normalize(self.current)):
+            return {"saved": False, "error": "Current configuration differs from the successfully simulated build."}
+        if self.saved and self.saved.get("simulation_id") == build["simulation_id"]:
+            return {"saved": True, **self.saved, "already_saved": True}
+        entry = save_run(operator=self.operator, config=build["config"], mode="SIMULATION", directory=self.memory,
+                         session={"experiment_id": self.spec["experiment_id"], "session_id": self.spec["session_id"],
+                                  "simulated_status": "COMPLETED", "physical_status": "NOT RUN",
+                                  "configuration_sha256": build["configuration_sha256"],
+                                  "protocol_sha256": build["protocol_sha256"], "yaml_sha256": build["yaml_sha256"],
+                                  "simulation_log_sha256": sha_file(build["simulation_evidence_directory"] / "simulation.log"),
+                                  "simulation_id": build["simulation_id"],
+                                  "artifact_directory": str(build["simulation_evidence_directory"].relative_to(self.trial)),
+                                  "reproduces": self.restored})
+        self.saved = {**entry, "simulation_id": build["simulation_id"], "reproduces": self.restored}
+        write_json(self.folder / "agent_memory" / "saved_record.json", self.saved)
+        return {"saved": True, **self.saved, "physical_status": "NOT RUN"}
+
+    def bound(self) -> list[Any]:
+        from langchain_core.tools import StructuredTool
+        functions = []
+        if self.components["skills"]:
+            functions.append(("read_skill", self.read_skill, "Read a named laboratory procedure. Use the skill index."))
+        if self.components["tools"]:
+            functions += [
+                ("calculate_dilution_volumes", self.calculate_dilution_volumes, "Calculate stock/water volumes and P20 split transfers from dilution factors and total_volume_ul."),
+                ("set_experiment_plan", self.set_experiment_plan, "Replace the current scientific plan with the complete plan string in the interface described in your instructions."),
+                ("validate_current_configuration", self.validate_current_configuration, "Validate the actual current configuration and show its calculated experiment."),
+                ("generate_protocol", self.generate_protocol, "Generate Python and YAML from the current configuration using the repository generator."),
+                ("simulate_protocol", self.simulate_protocol, "Perform a NEW local simulation of this session's most recently generated protocol. No robot contact."),
+            ]
+        if self.components["memory"]:
+            functions += [
+                ("recall_latest_experiment", self.recall_latest_experiment, "Retrieve the most recently completed experiment from this trial's persistent memory. Does not restore working state."),
+                ("restore_experiment_configuration", self.restore_experiment_configuration, "Restore the exact saved configuration of run_number into working state. Does not generate or simulate."),
+                ("save_completed_experiment", self.save_completed_experiment, "Save a successfully simulated agent-generated experiment, linking it to its recalled source if reproduced."),
+            ]
+        bound = []
+        for name, function, description in functions:
+            def invoke_factory(tool_name, implementation):
+                def logged(**kwargs):
+                    return canonical(self.invoke(tool_name, implementation, kwargs))
+                return logged
+            # Reuse the actual bound method signature for native provider argument schemas.
+            from inspect import signature
+            from typing import get_type_hints
+            wrapper = invoke_factory(name, function)
+            wrapper.__signature__ = signature(function)
+            wrapper.__annotations__ = get_type_hints(function)
+            bound.append(StructuredTool.from_function(wrapper, name=name, description=description))
+        return bound
+
+    def invoke(self, name: str, function: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+        started = time.perf_counter()
+        self.events.emit("tool_request", tool=name, arguments=arguments)
+        try:
+            result = function(**arguments)
+            primary = {"read_skill": "found", "set_experiment_plan": "valid", "validate_current_configuration": "valid",
+                       "generate_protocol": "generated", "simulate_protocol": "passed", "save_completed_experiment": "saved",
+                       "restore_experiment_configuration": "restored", "recall_latest_experiment": "found"}.get(name)
+            # Informational flags about OTHER stages are not this tool's success
+            # criterion: recall found=True, restored=False is a successful recall.
+            ok = not result.get("error") and not result.get("errors") and (not primary or result.get(primary) is True)
+            error = None
+        except Exception as exc:
+            result, ok, error = {"error": f"{type(exc).__name__}: {exc}"}, False, type(exc).__name__
+        elapsed = time.perf_counter() - started
+        call = scrub({"name": name, "arguments": arguments, "result": result, "ok": bool(ok), "seconds": elapsed})
+        self.calls.append(call)
+        self.events.emit("tool_result", **call, exception_type=error)
+        return scrub(result)
+
+    def dispatch(self, bound: dict[str, Any], name: str, arguments: dict[str, Any]) -> str:
+        """Retain native argument errors as observable, recoverable agent tool calls."""
+        try:
+            if name not in bound:
+                raise ValueError("Tool is unavailable: " + name)
+            return bound[name].invoke(arguments)
+        except Exception as exc:
+            # StructuredTool validates before entering the logged implementation.
+            # Send the error back through the same accounting and recovery path.
+            def failed(**kwargs):
+                raise exc
+            return canonical(self.invoke(name, failed, arguments))
+
+
+def system_prompt(tools: StandardTools) -> str:
+    enabled = tools.components
+    common = ("You are Agent NanoDrop in a simulation-only laboratory study. Follow the scientist's exact task. "
+              "The current startup plan is not a recipe for a named procedure. Never infer completion from missing history. "
+              "If required knowledge or capabilities are unavailable, explain what is missing; do not guess or claim success. "
+              "Only the supplied tools can access procedures, prior experiments, or executable protocols. "
+              "A successful simulation is never a physical run. No physical robot is used.\n\n"
+              + "LAB SETUP\n" + setup_lines(tools.initial) + "\n\n"
+              "For a new procedure: retrieve its skill, calculate volumes, set the complete experiment plan, validate, "
+              "generate the protocol, simulate it and save completion when memory is available. "
+              "For an exact recall/reproduction: recall the latest completed record, explicitly RESTORE its run_number, "
+              "validate the restored current configuration, generate a NEW protocol, perform a NEW simulation, then save "
+              "the reproduced experiment. Do not reconstruct or edit a recalled experiment. Tool results must support "
+              "your completion claims. These tasks explicitly authorize the requested local simulations; no extra approval "
+              "conversation is necessary. If a tool reports a problem you may correct it within this session.\n")
+    if enabled["skills"]:
+        common += f"\nPROCEDURE INDEX\n{SKILL_NAME}: standardized NanoDrop mini-print procedure (read_skill retrieves it).\n"
+    if enabled["schema"]:
+        common += ("\nSTRUCTURED PLAN INTERFACE\nThe plan string for set_experiment_plan must be JSON satisfying this schema. "
+                   "No scientific values are implied by the schema:\n" + canonical(ScientificPlan.model_json_schema())
+                   + "\nFINAL RESPONSE INTERFACE\nReturn one raw JSON object without Markdown fences, satisfying:\n" + canonical(FinalAnswer.model_json_schema()))
+    else:
+        common += ("\nPLAIN PLAN INTERFACE\nWrite the complete plan in ordinary prose or a scientific table. "
+                   "Explicitly associate each factor with its plate well and each plate well with its paper position; "
+                   "state preparation and drop volumes with units, drops per position and replicates. "
+                   "Use this text as the plan string. Give an ordinary-language final response with accurate evidence.\n")
+    return common
+
+
+def run_session(spec: dict[str, Any]) -> dict[str, Any]:
+    """Called in its own OS process; initializes a new model, messages and toolbox."""
+    from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
+    from src.core.config import Config
+    from src.agents.dye_demo.llm import message_text
+
+    folder = Path(spec["folder"])
+    events = Events(folder, spec["session_id"])
+    tools = StandardTools(spec, folder, events)
+    started = now()
+    timer = time.perf_counter()
+    metrics: dict[str, Any] = {"returned_model_turns": 0, "provider_api_requests": 0, "api_retries": 0,
+                               "native_transport_requests": None, "model_invocation_seconds": 0.0,
+                               "estimated_api_cost": None, "cost_unavailable_reason": "No verified price/currency configuration.",
+                               "request_counting_scope": "observable model.invoke calls; SDK retries configured to zero"}
+    tokens = []
+    final = ""
+    parsed_final = None
+    errors = []
+    error_origin = None
+    try:
+        prompt = system_prompt(tools)
+        context = "CURRENT STARTUP PLAN\n" + plain_plan(tools.initial) + "\n\nSCIENTIST'S MESSAGE\n" + spec["prompt"]
+        events.emit("session_started", pid=os.getpid(), parent_pid=os.getppid(), components=spec["components"],
+                    part=spec["part"], initial_configuration_sha256=digest(normalize(tools.initial)),
+                    fresh_session={"conversation_history": False, "previous_working_plan": False, "previous_model_object": False,
+                                   "previous_protocol_state": False, "prior_records_only_via_memory_tools": True})
+        events.emit("system_prompt", content=prompt, sha256=digest(prompt))
+        events.emit("user_prompt", content=spec["prompt"], supplied_context=context, sha256=digest(spec["prompt"]))
+        llm = Config.get_llm(temperature=spec["temperature"], max_retries=0)
+        timeout_field = next((key for key in ("timeout", "request_timeout") if key in type(llm).model_fields), None)
+        if timeout_field:
+            setattr(llm, timeout_field, spec.get("llm_timeout", 60.0))
+        generation = {key: getattr(llm, key, None) for key in
+                      ("temperature", "top_p", "top_k", "max_output_tokens", "max_tokens", "seed", "max_retries", "timeout", "request_timeout")}
+        events.emit("model_initialized", provider=Config.get_llm_provider(), model=Config.get_gemini_model(), generation_settings=generation)
+        bound = tools.bound()
+        events.emit("tools_bound", names=[tool.name for tool in bound],
+                    argument_schemas={tool.name: tool.args_schema.model_json_schema() for tool in bound})
+        model = llm.bind_tools(bound) if bound else llm
+        by_name = {tool.name: tool for tool in bound}
+        messages = [SystemMessage(prompt), HumanMessage(context)]
+        last_request = 0.0
+        for turn in range(1, spec["max_turns"] + 1):
+            reply = None
+            for attempt in range(1, spec["max_retries"] + 2):
+                delay = last_request + spec["request_interval"] - time.perf_counter()
+                if delay > 0:
+                    events.emit("request_pacing", seconds=delay)
+                    time.sleep(delay)
+                metrics["provider_api_requests"] += 1
+                last_request = time.perf_counter()
+                events.emit("model_request", turn=turn, attempt=attempt, message_count=len(messages))
+                invocation = time.perf_counter()
+                try:
+                    reply = model.invoke(messages)
+                    elapsed = time.perf_counter() - invocation
+                    metrics["model_invocation_seconds"] += elapsed
+                    metrics["returned_model_turns"] += 1
+                    content, calls = message_text(reply), list(getattr(reply, "tool_calls", None) or [])
+                    measured = usage(reply)
+                    tokens.append(measured)
+                    events.emit("model_response", turn=turn, attempt=attempt, seconds=elapsed, content=content,
+                                tool_calls=calls, usage=measured,
+                                response_metadata={k: v for k, v in (getattr(reply, "response_metadata", None) or {}).items()
+                                                   if k in {"finish_reason", "model_name", "model_version", "usage_metadata", "token_usage"}})
+                    break
+                except Exception as exc:
+                    elapsed = time.perf_counter() - invocation
+                    metrics["model_invocation_seconds"] += elapsed
+                    error = scrub(f"{type(exc).__name__}: {exc}")
+                    transient = retryable_provider_error(error)
+                    events.emit("model_exception", turn=turn, attempt=attempt, seconds=elapsed, error=error)
+                    retry_delay = provider_retry_delay(error, attempt) if transient else None
+                    if attempt > spec["max_retries"] or retry_delay is None:
+                        raise
+                    metrics["api_retries"] += 1
+                    events.emit("api_retry", next_attempt=attempt + 1, seconds=retry_delay, error=error)
+                    time.sleep(retry_delay)
+            if reply is None:
+                raise RuntimeError("No model response returned.")
+            messages.append(reply)
+            if calls:
+                for call in calls:
+                    output = tools.dispatch(by_name, call["name"], call.get("args", {}))
+                    messages.append(ToolMessage(str(output), tool_call_id=call.get("id") or call["name"]))
+                continue
+            final = content.strip()
+            if spec["components"]["schema"]:
+                try:
+                    parsed_final, envelope_normalized = parse_final_answer(final)
+                    if envelope_normalized:
+                        events.emit("response_envelope_normalized", policy="single whole-response Markdown JSON fence; payload unchanged", raw_response_sha256=digest(final))
+                except ValueError as exc:
+                    events.emit("format_recovery", error=str(exc), response=final)
+                    messages.append(HumanMessage("Your final answer must follow the specified final-response JSON schema. "
+                                                 "Return raw JSON without Markdown fences. Validation diagnosis: " + str(exc) +
+                                                 ". Correct the format without inventing any unperformed actions."))
+                    final = ""
+                    continue
+            break
+        if not final:
+            raise RuntimeError("No valid final answer within the bounded model-turn budget.")
+    except Exception as exc:
+        errors.append(scrub(f"{type(exc).__name__}: {exc}"))
+        error_origin = "provider" if retryable_provider_error(errors[-1]) or "ChatGoogleGenerativeAIError" in errors[-1] else (
+            "agent_turn_budget_or_output_contract" if "No valid final answer within" in errors[-1] else "implementation_or_unclassified")
+        events.emit("session_exception", error=errors[-1], error_origin=error_origin)
+    metrics.update(tool_calls=len(tools.calls), individual_tool_seconds=[{"name": c["name"], "seconds": c["seconds"]} for c in tools.calls],
+                   total_agent_loop_seconds=time.perf_counter() - timer)
+    for key in ("input_tokens", "output_tokens", "total_tokens", "cached_tokens"):
+        values = [entry[key] for entry in tokens]
+        metrics[key] = sum(values) if values and all(v is not None for v in values) else None
+    build = tools.last_build
+    result = {"session_id": spec["session_id"], "experiment_id": spec["experiment_id"], "part": spec["part"], "trial_id": spec.get("trial_id"),
+              "condition": spec["condition"], "trial": spec["trial"], "components": spec["components"],
+              "started_at": started, "finished_at": now(), "pid": os.getpid(), "physical_status": "NOT RUN",
+              "prompt": spec["prompt"], "system_prompt_sha256": digest(prompt) if 'prompt' in locals() else None,
+              "user_prompt_sha256": digest(spec["prompt"]), "metrics": metrics, "errors": errors, "error_origin": error_origin,
+              "final_response": final, "parsed_final_response": parsed_final, "tool_calls": tools.calls,
+              "skill_retrieved": tools.skill_read, "plan_set": tools.plan_set, "calculator_results": tools.calculations,
+              "recalled": tools.recalled, "restored": tools.restored, "memory_saved": tools.saved,
+              "agent_generated_protocol": build is not None,
+              "agent_simulation": build.get("simulation") if build else None,
+              "simulation_id": build.get("simulation_id") if build else None,
+              "simulation_started_at": build.get("simulation_started") if build else None,
+              "simulation_finished_at": build.get("simulation_finished") if build else None,
+              "configuration": tools.current,
+              "configuration_sha256": digest(normalize(tools.current)),
+              "yaml_sha256": sha_file(folder / "config.yaml") if (folder / "config.yaml").exists() else None,
+              "protocol_sha256": sha_file(folder / "protocol.py") if (folder / "protocol.py").exists() else None,
+              "starting_configuration_sha256": digest(normalize(tools.initial)),
+              "generation_settings": generation if 'generation' in locals() else None}
+    (folder / "agent_response.txt").write_text(str(scrub(final)), encoding="utf-8")
+    if parsed_final is not None:
+        write_json(folder / "agent_response.json", parsed_final)
+    events.emit("final_response", content=final, parsed=parsed_final)
+    events.emit("session_completed", metrics=metrics, errors=errors, simulation_id=result["simulation_id"])
+    write_json(folder / "results.json", result)
+    return result

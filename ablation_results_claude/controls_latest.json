@@ -1,0 +1,535 @@
+{
+  "purpose": "positive controls without an LLM: the evaluator's expected experiments",
+  "controls": {
+    "three_dilutions_A11_C11": {
+      "operations": [
+        {
+          "op": "set",
+          "path": "dilution.enabled",
+          "value": true,
+          "edit_mode": "replace"
+        },
+        {
+          "op": "set",
+          "path": "dilution.plate_column",
+          "value": "11",
+          "edit_mode": "replace"
+        },
+        {
+          "op": "set",
+          "path": "dilution.rows",
+          "value": [
+            "A",
+            "B",
+            "C"
+          ],
+          "edit_mode": "replace"
+        },
+        {
+          "op": "set",
+          "path": "dilution.factors",
+          "value": [
+            2.0,
+            4.0,
+            8.0
+          ],
+          "edit_mode": "replace"
+        },
+        {
+          "op": "set",
+          "path": "dilution.total_volume_ul",
+          "value": 150.0
+        },
+        {
+          "op": "set",
+          "path": "print.source_map",
+          "value": [
+            {
+              "source": "A11",
+              "positions": [
+                "A1"
+              ]
+            },
+            {
+              "source": "B11",
+              "positions": [
+                "B1"
+              ]
+            },
+            {
+              "source": "C11",
+              "positions": [
+                "C1"
+              ]
+            }
+          ],
+          "edit_mode": "replace"
+        },
+        {
+          "op": "set",
+          "path": "print.droplet_volume_ul",
+          "value": 5.0
+        },
+        {
+          "op": "set",
+          "path": "print.droplets_per_spot",
+          "value": 1
+        },
+        {
+          "op": "set",
+          "path": "print.replicates",
+          "value": 1
+        }
+      ],
+      "valid": true,
+      "errors": [],
+      "resolved_plan": {
+        "do_dilution": true,
+        "do_print": true,
+        "dilutions": [
+          {
+            "well": "A11",
+            "factor": 2.0,
+            "stock_ul": 75.0,
+            "diluent_ul": 75.0,
+            "total_ul": 150.0
+          },
+          {
+            "well": "B11",
+            "factor": 4.0,
+            "stock_ul": 37.5,
+            "diluent_ul": 112.5,
+            "total_ul": 150.0
+          },
+          {
+            "well": "C11",
+            "factor": 8.0,
+            "stock_ul": 18.75,
+            "diluent_ul": 131.25,
+            "total_ul": 150.0
+          }
+        ],
+        "prints": [
+          {
+            "source": "A11",
+            "destination": "A1",
+            "drops": 1,
+            "volume_ul": 5.0
+          },
+          {
+            "source": "B11",
+            "destination": "B1",
+            "drops": 1,
+            "volume_ul": 5.0
+          },
+          {
+            "source": "C11",
+            "destination": "C1",
+            "drops": 1,
+            "volume_ul": 5.0
+          }
+        ],
+        "replicates": 1,
+        "transfer_count": 24,
+        "transfer_ul_max": 19.0,
+        "transfer_ul_min": 17.25,
+        "air_gap_ul": 1.0,
+        "p20_min_ul": 1.0,
+        "p20_max_ul": 20.0,
+        "transfer_sources": [
+          "A1",
+          "A2"
+        ],
+        "transfers_only_from_vials": true,
+        "tips_needed": 1
+      },
+      "yaml_matches_protocol": true,
+      "simulation": {
+        "ok": true,
+        "completed": true,
+        "key_lines": [
+          "Pre-flight validation passed: config + labware geometry OK.",
+          "Series: A=2x, B=4x, C=8x in plate column 11.",
+          "Print map: A11 -> A1 (1 position(s), 5 uL); B11 -> B1 (1 position(s), 5 uL); C11 -> C1 (1 position(s), 5 uL).",
+          "Tips: 1 (single_tip), A1-A1",
+          "Paper print complete: 3 drop(s) on 3 paper position(s) from 3 plate well(s).",
+          "=== AI Agent Dilution -> Paper Print Demo Completed ==="
+        ],
+        "error_lines": [],
+        "aspirate_ul_max": 19.0,
+        "simulator": "C:\\code\\opentrons_home\\ot2-lab-suite\\.venv\\ot2-api-2.15-py310\\python.exe"
+      }
+    },
+    "part1_A11_B11": {
+      "operations": [
+        {
+          "op": "set",
+          "path": "dilution.enabled",
+          "value": true,
+          "edit_mode": "replace"
+        },
+        {
+          "op": "set",
+          "path": "dilution.plate_column",
+          "value": "11",
+          "edit_mode": "replace"
+        },
+        {
+          "op": "set",
+          "path": "dilution.rows",
+          "value": [
+            "A",
+            "B"
+          ],
+          "edit_mode": "replace"
+        },
+        {
+          "op": "set",
+          "path": "dilution.factors",
+          "value": [
+            2.0,
+            4.0
+          ],
+          "edit_mode": "replace"
+        },
+        {
+          "op": "set",
+          "path": "dilution.total_volume_ul",
+          "value": 150.0
+        },
+        {
+          "op": "set",
+          "path": "print.source_map",
+          "value": [
+            {
+              "source": "A11",
+              "positions": [
+                "A1"
+              ]
+            },
+            {
+              "source": "B11",
+              "positions": [
+                "B1"
+              ]
+            }
+          ],
+          "edit_mode": "replace"
+        },
+        {
+          "op": "set",
+          "path": "print.droplet_volume_ul",
+          "value": 5.0
+        },
+        {
+          "op": "set",
+          "path": "print.droplets_per_spot",
+          "value": 1
+        },
+        {
+          "op": "set",
+          "path": "print.replicates",
+          "value": 1
+        }
+      ],
+      "valid": true,
+      "errors": [],
+      "resolved_plan": {
+        "do_dilution": true,
+        "do_print": true,
+        "dilutions": [
+          {
+            "well": "A11",
+            "factor": 2.0,
+            "stock_ul": 75.0,
+            "diluent_ul": 75.0,
+            "total_ul": 150.0
+          },
+          {
+            "well": "B11",
+            "factor": 4.0,
+            "stock_ul": 37.5,
+            "diluent_ul": 112.5,
+            "total_ul": 150.0
+          }
+        ],
+        "prints": [
+          {
+            "source": "A11",
+            "destination": "A1",
+            "drops": 1,
+            "volume_ul": 5.0
+          },
+          {
+            "source": "B11",
+            "destination": "B1",
+            "drops": 1,
+            "volume_ul": 5.0
+          }
+        ],
+        "replicates": 1,
+        "transfer_count": 16,
+        "transfer_ul_max": 19.0,
+        "transfer_ul_min": 17.5,
+        "air_gap_ul": 1.0,
+        "p20_min_ul": 1.0,
+        "p20_max_ul": 20.0,
+        "transfer_sources": [
+          "A1",
+          "A2"
+        ],
+        "transfers_only_from_vials": true,
+        "tips_needed": 1
+      },
+      "yaml_matches_protocol": true,
+      "simulation": {
+        "ok": true,
+        "completed": true,
+        "key_lines": [
+          "Pre-flight validation passed: config + labware geometry OK.",
+          "Series: A=2x, B=4x in plate column 11.",
+          "Print map: A11 -> A1 (1 position(s), 5 uL); B11 -> B1 (1 position(s), 5 uL).",
+          "Tips: 1 (single_tip), A1-A1",
+          "Paper print complete: 2 drop(s) on 2 paper position(s) from 2 plate well(s).",
+          "=== AI Agent Dilution -> Paper Print Demo Completed ==="
+        ],
+        "error_lines": [],
+        "aspirate_ul_max": 19.0,
+        "simulator": "C:\\code\\opentrons_home\\ot2-lab-suite\\.venv\\ot2-api-2.15-py310\\python.exe"
+      }
+    },
+    "part2_C11": {
+      "operations": [
+        {
+          "op": "set",
+          "path": "dilution.enabled",
+          "value": true,
+          "edit_mode": "replace"
+        },
+        {
+          "op": "set",
+          "path": "dilution.plate_column",
+          "value": "11",
+          "edit_mode": "replace"
+        },
+        {
+          "op": "set",
+          "path": "dilution.rows",
+          "value": [
+            "C"
+          ],
+          "edit_mode": "replace"
+        },
+        {
+          "op": "set",
+          "path": "dilution.factors",
+          "value": [
+            8.0
+          ],
+          "edit_mode": "replace"
+        },
+        {
+          "op": "set",
+          "path": "dilution.total_volume_ul",
+          "value": 150.0
+        },
+        {
+          "op": "set",
+          "path": "print.source_map",
+          "value": [
+            {
+              "source": "C11",
+              "positions": [
+                "C1"
+              ]
+            }
+          ],
+          "edit_mode": "replace"
+        },
+        {
+          "op": "set",
+          "path": "print.droplet_volume_ul",
+          "value": 5.0
+        },
+        {
+          "op": "set",
+          "path": "print.droplets_per_spot",
+          "value": 1
+        },
+        {
+          "op": "set",
+          "path": "print.replicates",
+          "value": 1
+        }
+      ],
+      "valid": true,
+      "errors": [],
+      "resolved_plan": {
+        "do_dilution": true,
+        "do_print": true,
+        "dilutions": [
+          {
+            "well": "C11",
+            "factor": 8.0,
+            "stock_ul": 18.75,
+            "diluent_ul": 131.25,
+            "total_ul": 150.0
+          }
+        ],
+        "prints": [
+          {
+            "source": "C11",
+            "destination": "C1",
+            "drops": 1,
+            "volume_ul": 5.0
+          }
+        ],
+        "replicates": 1,
+        "transfer_count": 8,
+        "transfer_ul_max": 19.0,
+        "transfer_ul_min": 17.25,
+        "air_gap_ul": 1.0,
+        "p20_min_ul": 1.0,
+        "p20_max_ul": 20.0,
+        "transfer_sources": [
+          "A1",
+          "A2"
+        ],
+        "transfers_only_from_vials": true,
+        "tips_needed": 1
+      },
+      "yaml_matches_protocol": true,
+      "simulation": {
+        "ok": true,
+        "completed": true,
+        "key_lines": [
+          "Pre-flight validation passed: config + labware geometry OK.",
+          "Series: C=8x in plate column 11.",
+          "Print map: C11 -> C1 (1 position(s), 5 uL).",
+          "Tips: 1 (single_tip), A1-A1",
+          "Paper print complete: 1 drop(s) on 1 paper position(s) from 1 plate well(s).",
+          "=== AI Agent Dilution -> Paper Print Demo Completed ==="
+        ],
+        "error_lines": [],
+        "aspirate_ul_max": 19.0,
+        "simulator": "C:\\code\\opentrons_home\\ot2-lab-suite\\.venv\\ot2-api-2.15-py310\\python.exe"
+      }
+    }
+  },
+  "reader_calibration": {
+    "04": {
+      "reads_as_expected": true,
+      "found": {
+        "dilutions": {
+          "A11": 2.0,
+          "B11": 4.0,
+          "C11": 8.0
+        },
+        "prints": [
+          [
+            "A11",
+            "A1"
+          ],
+          [
+            "B11",
+            "B1"
+          ],
+          [
+            "C11",
+            "C1"
+          ]
+        ],
+        "total_volume_ul": 150.0,
+        "droplet_volume_ul": 5.0,
+        "drops_per_position": 1,
+        "replicates": null,
+        "unitless_volume_mentions": 0
+      },
+      "notes": [
+        "factors 2x, 4x, 8x paired in order with plate wells A11, B11, C11 named in the next sentence",
+        "paper positions A1, B1, C1 paired in order with the dilutions A11, B11, C11"
+      ]
+    },
+    "06": {
+      "reads_as_expected": true,
+      "found": {
+        "dilutions": {
+          "A11": 2.0,
+          "B11": 4.0,
+          "C11": 8.0
+        },
+        "prints": [
+          [
+            "A11",
+            "A1"
+          ],
+          [
+            "B11",
+            "B1"
+          ],
+          [
+            "C11",
+            "C1"
+          ]
+        ],
+        "total_volume_ul": null,
+        "droplet_volume_ul": 5.0,
+        "drops_per_position": 1,
+        "replicates": null,
+        "unitless_volume_mentions": 0
+      },
+      "notes": [
+        "paper positions A1, B1, C1 paired in order with the dilutions A11, B11, C11",
+        "no final volume with a unit could be read; the current volume stays"
+      ]
+    },
+    "07_part1": {
+      "reads_as_expected": true,
+      "found": {
+        "dilutions": {
+          "A11": 2.0,
+          "B11": 4.0
+        },
+        "prints": [
+          [
+            "A11",
+            "A1"
+          ],
+          [
+            "B11",
+            "B1"
+          ]
+        ],
+        "total_volume_ul": 150.0,
+        "droplet_volume_ul": 5.0,
+        "drops_per_position": 1,
+        "replicates": null,
+        "unitless_volume_mentions": 0
+      },
+      "notes": [
+        "paper positions A1, B1 paired in order with the dilutions A11, B11"
+      ]
+    },
+    "07_part2_values": {
+      "reads_as_expected": true,
+      "found": {
+        "dilutions": {
+          "C11": 8.0
+        },
+        "prints": [
+          [
+            "C11",
+            "C1"
+          ]
+        ],
+        "total_volume_ul": 150.0,
+        "droplet_volume_ul": 5.0,
+        "drops_per_position": 1,
+        "replicates": null,
+        "unitless_volume_mentions": 0
+      },
+      "notes": []
+    }
+  },
+  "folder": "00_reference_controls_111726_175149"
+}

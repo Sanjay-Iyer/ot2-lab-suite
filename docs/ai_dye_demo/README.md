@@ -7,6 +7,8 @@ conversation package `src/agents/dye_demo/`, and protocol v19.
 
 | Document | Covers |
 |---|---|
+| [standardized_ablation.md](standardized_ablation.md) | Standardized non-default procedure, two fresh sessions, exact memory restoration and five-condition collection |
+| [ablation_experiments.md](ablation_experiments.md) | Controlled schema, mini-print skill, tools and memory pairs; simulation-only collection, artifacts and resumption |
 | [conversational_intent_model.md](conversational_intent_model.md) | Question, action, hypothetical, proposal, confirmation, physical-state reconciliation, cancellation, ambiguity |
 | [red_team_strategy.md](red_team_strategy.md) | Personas, attack goals, long conversations, deterministic invariants, failure-to-regression workflow |
 | [known_limitations.md](known_limitations.md) | Conversational cases that are unsupported or always clarified, and deliberate design choices |

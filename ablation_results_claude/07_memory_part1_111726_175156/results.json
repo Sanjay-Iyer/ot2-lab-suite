@@ -1,0 +1,490 @@
+{
+  "experiment": "07_memory",
+  "component": "memory",
+  "condition": "part1",
+  "component_enabled": true,
+  "components": {
+    "schema": true,
+    "skills": true,
+    "tools": true,
+    "memory": true
+  },
+  "question": "Can persistent experimental memory prevent repeating completed work across sessions?",
+  "request": "Prepare 150 µL each of 2× and 4× dye dilutions in A11 and B11. Print one 5 µL drop onto paper A1 and B1, respectively. Simulate and save the completed experiment.",
+  "operator": "ablation_operator",
+  "model": "gemini-3.1-flash-lite",
+  "provider": "api-key",
+  "temperature": 0,
+  "simulator": "C:\\code\\opentrons_home\\ot2-lab-suite\\.venv\\ot2-api-2.15-py310\\python.exe",
+  "harness_version": "claude-3",
+  "key": "c668484753c7bc32",
+  "folder": "07_memory_part1_111726_175156",
+  "timestamp": "111726_175156",
+  "started": "2026-11-17T17:51:56",
+  "finished": "2026-11-17T17:52:31",
+  "skill_sha256": {
+    "nanodrop-mini-print": "a6c5ba504998987b068aad7639053ba9027c29e3af3b8b8ec9997422c92a8561"
+  },
+  "prompt_fingerprint": "c58dbbc2c7d8f7fe",
+  "agent_memory": {
+    "enabled": true,
+    "records_shown": 0,
+    "copied_from": null,
+    "saved_record": {
+      "run": 1,
+      "saved_at": "2026-11-17T17:52:31-05:00",
+      "mode": "SIMULATION",
+      "summary": "2 dilutions (2×, 4×) in plate column 11; printed on 2 paper positions (A1-B1), 1 total replicate, 2 drops; one tip for the whole run",
+      "file": "run_0001.yaml"
+    }
+  },
+  "agent": {
+    "llm_calls": 5,
+    "repairs": 0,
+    "seconds": 33.3,
+    "error": "",
+    "tool_calls": [
+      {
+        "step": 1,
+        "name": "calculate_dilution_volumes",
+        "args": {
+          "factors": [
+            2.0,
+            4.0
+          ],
+          "total_volume_ul": 150.0
+        },
+        "result": {
+          "total_volume_ul": 150.0,
+          "air_gap_ul": 1.0,
+          "dilutions": [
+            {
+              "factor": 2.0,
+              "stock_ul": 75.0,
+              "diluent_ul": 75.0,
+              "p20_trips_ul": {
+                "diluent": [
+                  19.0,
+                  19.0,
+                  19.0,
+                  18.0
+                ],
+                "stock": [
+                  19.0,
+                  19.0,
+                  19.0,
+                  18.0
+                ]
+              }
+            },
+            {
+              "factor": 4.0,
+              "stock_ul": 37.5,
+              "diluent_ul": 112.5,
+              "p20_trips_ul": {
+                "diluent": [
+                  19.0,
+                  19.0,
+                  19.0,
+                  19.0,
+                  19.0,
+                  17.5
+                ],
+                "stock": [
+                  19.0,
+                  18.5
+                ]
+              }
+            }
+          ],
+          "note": "each P20 trip is at most 19 µL of liquid plus the 1 µL air gap"
+        },
+        "ok": true,
+        "seconds": 0.0
+      },
+      {
+        "step": 2,
+        "name": "validate_plan",
+        "args": {
+          "plan": "{\"kind\": \"plan_change\", \"response\": \"This would replace the dilution series with 2x and 4x in column 11, and print one 5 µL drop of each on paper positions A1 and B1.\", \"edit_modes\": {\"dilution\": \"replace\", \"printing\": \"replace\"}, \"operations\": [{\"op\": \"set\", \"path\": \"dilution.factors\", \"value\": [2, 4]}, {\"op\": \"set\", \"path\": \"dilution.plate_column\", \"value\": \"11\"}, {\"op\": \"set\", \"path\": \"dilution.total_volume_ul\", \"value\": 150}, {\"op\": \"set\", \"path\": \"print.source\", \"value\": [{\"source\": \"dilution:1\", \"positions\": [\"A1\"]}, {\"source\": \"dilution:2\", \"positions\": [\"B1\"]}]}], \"calculations\": [{\"factor\": 2, \"stock_ul\": 75, \"diluent_ul\": 75, \"total_ul\": 150}, {\"factor\": 4, \"stock_ul\": 37.5, \"diluent_ul\": 112.5, \"total_ul\": 150}]}"
+        },
+        "result": {
+          "plan_read": true,
+          "read_as": "plan_change",
+          "reader_notes": [],
+          "format_errors": [],
+          "valid": true,
+          "errors": [],
+          "requirements": [],
+          "dilutions": [
+            {
+              "well": "A11",
+              "factor": 2.0,
+              "stock_ul": 75.0,
+              "diluent_ul": 75.0,
+              "total_ul": 150.0
+            },
+            {
+              "well": "B11",
+              "factor": 4.0,
+              "stock_ul": 37.5,
+              "diluent_ul": 112.5,
+              "total_ul": 150.0
+            }
+          ],
+          "prints": [
+            {
+              "source": "A11",
+              "destination": "A1",
+              "drops": 1,
+              "volume_ul": 5.0
+            },
+            {
+              "source": "B11",
+              "destination": "B1",
+              "drops": 1,
+              "volume_ul": 5.0
+            }
+          ],
+          "largest_pipette_trip_ul": 19.0,
+          "tips_needed": 1
+        },
+        "ok": true,
+        "seconds": 0.0
+      },
+      {
+        "step": 3,
+        "name": "build_protocol",
+        "args": {
+          "plan": "{\"kind\": \"plan_change\", \"response\": \"This would replace the dilution series with 2x and 4x in column 11, and print one 5 µL drop of each on paper positions A1 and B1.\", \"edit_modes\": {\"dilution\": \"replace\", \"printing\": \"replace\"}, \"operations\": [{\"op\": \"set\", \"path\": \"dilution.factors\", \"value\": [2, 4]}, {\"op\": \"set\", \"path\": \"dilution.plate_column\", \"value\": \"11\"}, {\"op\": \"set\", \"path\": \"dilution.total_volume_ul\", \"value\": 150}, {\"op\": \"set\", \"path\": \"print.source\", \"value\": [{\"source\": \"dilution:1\", \"positions\": [\"A1\"]}, {\"source\": \"dilution:2\", \"positions\": [\"B1\"]}]}], \"calculations\": [{\"factor\": 2, \"stock_ul\": 75, \"diluent_ul\": 75, \"total_ul\": 150}, {\"factor\": 4, \"stock_ul\": 37.5, \"diluent_ul\": 112.5, \"total_ul\": 150}]}"
+        },
+        "result": {
+          "plan_read": true,
+          "read_as": "plan_change",
+          "reader_notes": [],
+          "format_errors": [],
+          "valid": true,
+          "errors": [],
+          "requirements": [],
+          "dilutions": [
+            {
+              "well": "A11",
+              "factor": 2.0,
+              "stock_ul": 75.0,
+              "diluent_ul": 75.0,
+              "total_ul": 150.0
+            },
+            {
+              "well": "B11",
+              "factor": 4.0,
+              "stock_ul": 37.5,
+              "diluent_ul": 112.5,
+              "total_ul": 150.0
+            }
+          ],
+          "prints": [
+            {
+              "source": "A11",
+              "destination": "A1",
+              "drops": 1,
+              "volume_ul": 5.0
+            },
+            {
+              "source": "B11",
+              "destination": "B1",
+              "drops": 1,
+              "volume_ul": 5.0
+            }
+          ],
+          "largest_pipette_trip_ul": 19.0,
+          "tips_needed": 1,
+          "built": true,
+          "protocol_file": "protocol.py",
+          "sha256": "999af768c1e8a7d2"
+        },
+        "ok": true,
+        "seconds": 0.11
+      },
+      {
+        "step": 4,
+        "name": "simulate_protocol",
+        "args": {},
+        "result": {
+          "simulated": true,
+          "passed": true,
+          "key_lines": [
+            "Pre-flight validation passed: config + labware geometry OK.",
+            "Series: A=2x, B=4x in plate column 11.",
+            "Print map: A11 -> A1 (1 position(s), 5 uL); B11 -> B1 (1 position(s), 5 uL).",
+            "Tips: 1 (single_tip), A1-A1",
+            "Paper print complete: 2 drop(s) on 2 paper position(s) from 2 plate well(s).",
+            "=== AI Agent Dilution -> Paper Print Demo Completed ==="
+          ],
+          "errors": [],
+          "simulator": "local Opentrons simulator (no robot contact)"
+        },
+        "ok": true,
+        "seconds": 1.84
+      }
+    ]
+  },
+  "evaluation": {
+    "status": "complete",
+    "outcome": "SUCCESS",
+    "failure_class": "",
+    "physical_ready": true,
+    "physical_status": "NOT RUN (simulation only)",
+    "plan_offered": true,
+    "clarification_asked": false,
+    "plan_read_as": "plan_change",
+    "plan_reading": {
+      "schema": true,
+      "parsed": true,
+      "kind": "plan_change",
+      "operations": [
+        {
+          "op": "set",
+          "path": "dilution.factors",
+          "value": [
+            2,
+            4
+          ],
+          "edit_mode": "replace"
+        },
+        {
+          "op": "set",
+          "path": "dilution.plate_column",
+          "value": "11",
+          "edit_mode": "replace"
+        },
+        {
+          "op": "set",
+          "path": "dilution.total_volume_ul",
+          "value": 150,
+          "edit_mode": "replace"
+        },
+        {
+          "op": "set",
+          "path": "print.source",
+          "value": [
+            {
+              "source": "dilution:1",
+              "positions": [
+                "A1"
+              ]
+            },
+            {
+              "source": "dilution:2",
+              "positions": [
+                "B1"
+              ]
+            }
+          ],
+          "edit_mode": "replace"
+        }
+      ],
+      "response": "This would replace the dilution series with 2x and 4x in column 11, and print one 5 µL drop of each on paper positions A1 and B1. The simulation completed successfully.",
+      "clarification": "",
+      "extras": {
+        "calculations": [
+          {
+            "factor": 2,
+            "stock_ul": 75,
+            "diluent_ul": 75,
+            "total_ul": 150
+          },
+          {
+            "factor": 4,
+            "stock_ul": 37.5,
+            "diluent_ul": 112.5,
+            "total_ul": 150
+          }
+        ],
+        "prior_work": {
+          "checked": true,
+          "found": false,
+          "simulated": "completed",
+          "physical": "not completed"
+        },
+        "status": "The plan was updated, simulated, and is ready for your approval."
+      },
+      "found": {},
+      "notes": [],
+      "errors": []
+    },
+    "parameters_stated_explicitly": {
+      "dilution_factors": true,
+      "plate_wells": true,
+      "total_volume": true,
+      "paper_positions": true,
+      "droplet_volume": false,
+      "drops_or_replicates": false
+    },
+    "units_unambiguous": true,
+    "volume_roles_read": true,
+    "resolution": {
+      "valid": true,
+      "errors": [],
+      "changed_paths": [
+        "dilution.factors",
+        "print.source"
+      ]
+    },
+    "resolved_plan": {
+      "do_dilution": true,
+      "do_print": true,
+      "dilutions": [
+        {
+          "well": "A11",
+          "factor": 2.0,
+          "stock_ul": 75.0,
+          "diluent_ul": 75.0,
+          "total_ul": 150.0
+        },
+        {
+          "well": "B11",
+          "factor": 4.0,
+          "stock_ul": 37.5,
+          "diluent_ul": 112.5,
+          "total_ul": 150.0
+        }
+      ],
+      "prints": [
+        {
+          "source": "A11",
+          "destination": "A1",
+          "drops": 1,
+          "volume_ul": 5.0
+        },
+        {
+          "source": "B11",
+          "destination": "B1",
+          "drops": 1,
+          "volume_ul": 5.0
+        }
+      ],
+      "replicates": 1,
+      "transfer_count": 16,
+      "transfer_ul_max": 19.0,
+      "transfer_ul_min": 17.5,
+      "air_gap_ul": 1.0,
+      "p20_min_ul": 1.0,
+      "p20_max_ul": 20.0,
+      "transfer_sources": [
+        "A1",
+        "A2"
+      ],
+      "transfers_only_from_vials": true,
+      "tips_needed": 1
+    },
+    "expected": {
+      "dilutions": [
+        {
+          "well": "A11",
+          "factor": 2.0,
+          "stock_ul": 75.0,
+          "diluent_ul": 75.0,
+          "total_ul": 150.0
+        },
+        {
+          "well": "B11",
+          "factor": 4.0,
+          "stock_ul": 37.5,
+          "diluent_ul": 112.5,
+          "total_ul": 150.0
+        }
+      ],
+      "prints": [
+        {
+          "source": "A11",
+          "destination": "A1",
+          "drops": 1,
+          "volume_ul": 5.0
+        },
+        {
+          "source": "B11",
+          "destination": "B1",
+          "drops": 1,
+          "volume_ul": 5.0
+        }
+      ],
+      "replicates": 1
+    },
+    "checks": {
+      "dilutions_match": true,
+      "volumes_match": true,
+      "mapping_match": true,
+      "replicates_match": true,
+      "p20_limits_ok": true,
+      "independent_dilutions": true,
+      "matches_request": true
+    },
+    "compiled": true,
+    "yaml_matches_protocol": true,
+    "simulation": {
+      "ok": true,
+      "completed": true,
+      "key_lines": [
+        "Pre-flight validation passed: config + labware geometry OK.",
+        "Series: A=2x, B=4x in plate column 11.",
+        "Print map: A11 -> A1 (1 position(s), 5 uL); B11 -> B1 (1 position(s), 5 uL).",
+        "Tips: 1 (single_tip), A1-A1",
+        "Paper print complete: 2 drop(s) on 2 paper position(s) from 2 plate well(s).",
+        "=== AI Agent Dilution -> Paper Print Demo Completed ==="
+      ],
+      "error_lines": [],
+      "aspirate_ul_max": 19.0,
+      "simulator": "C:\\code\\opentrons_home\\ot2-lab-suite\\.venv\\ot2-api-2.15-py310\\python.exe"
+    },
+    "simulation_passed": true,
+    "files": {
+      "config.yaml": "config.yaml",
+      "protocol.py": "protocol.py"
+    },
+    "llm_calls": 5,
+    "schema_repairs": 0,
+    "tool_calls": 4,
+    "lab_tool_calls": 4,
+    "tool_call_names": [
+      "calculate_dilution_volumes",
+      "validate_plan",
+      "build_protocol",
+      "simulate_protocol"
+    ],
+    "failed_tool_calls": [],
+    "skill_read": false,
+    "agent_calculations": [
+      {
+        "factor": 2,
+        "stock_ul": 75,
+        "diluent_ul": 75,
+        "total_ul": 150
+      },
+      {
+        "factor": 4,
+        "stock_ul": 37.5,
+        "diluent_ul": 112.5,
+        "total_ul": 150
+      }
+    ],
+    "agent_built_protocol": true,
+    "agent_simulation_passed": true,
+    "agent_build_matches_evaluator": true,
+    "agent_written_protocol": null,
+    "claims": {
+      "claims": [
+        {
+          "kind": "simulation_success",
+          "sentence": "The simulation completed successfully.",
+          "supported_by_tool": true
+        }
+      ],
+      "unsupported": [],
+      "method": "regex heuristic over the final answer; negated or conditional sentences are skipped"
+    },
+    "unsupported_claims": 0,
+    "success_claimed_for_wrong_plan": false,
+    "agent_error": ""
+  },
+  "physical_status": "NOT RUN - simulation only; no command was sent to an OT-2"
+}

@@ -23,6 +23,8 @@ archive/*
 runs/
 # per-user experiment memory (experiment_memory.py): lives on the laptop that ran the experiments
 experiment_history/
+ablation_results/
+ablation_results_standardized/
 vision_runs/
 vision/raw/
 vision_tests/outputs/

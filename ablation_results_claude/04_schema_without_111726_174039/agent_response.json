@@ -1,0 +1,110 @@
+{
+  "schema": false,
+  "parsed": true,
+  "kind": "text",
+  "operations": [
+    {
+      "op": "set",
+      "path": "dilution.enabled",
+      "value": true,
+      "edit_mode": "replace"
+    },
+    {
+      "op": "set",
+      "path": "dilution.plate_column",
+      "value": "11",
+      "edit_mode": "replace"
+    },
+    {
+      "op": "set",
+      "path": "dilution.rows",
+      "value": [
+        "A",
+        "B",
+        "C"
+      ],
+      "edit_mode": "replace"
+    },
+    {
+      "op": "set",
+      "path": "dilution.factors",
+      "value": [
+        2.0,
+        4.0,
+        8.0
+      ],
+      "edit_mode": "replace"
+    },
+    {
+      "op": "set",
+      "path": "dilution.total_volume_ul",
+      "value": 150.0
+    },
+    {
+      "op": "set",
+      "path": "print.source_map",
+      "value": [
+        {
+          "source": "A11",
+          "positions": [
+            "A1"
+          ]
+        },
+        {
+          "source": "B11",
+          "positions": [
+            "B1"
+          ]
+        },
+        {
+          "source": "C11",
+          "positions": [
+            "C1"
+          ]
+        }
+      ],
+      "edit_mode": "replace"
+    },
+    {
+      "op": "set",
+      "path": "print.droplet_volume_ul",
+      "value": 5.0
+    },
+    {
+      "op": "set",
+      "path": "print.droplets_per_spot",
+      "value": 1
+    }
+  ],
+  "response": "The experiment has been planned, built, and simulated successfully.\n\n**Summary of the Plan:**\n*   **Dilutions:** Prepared 150 µL each of 2×, 4×, and 8× dye dilutions in wells A11, B11, and C11, respectively.\n*   **Printing:** Printed one 5 µL drop from each dilution well (A11, B11, C11) onto paper positions A1, B1, and C1.\n*   **Simulation:** The protocol was simulated successfully with no errors.\n\nThe protocol is ready for execution.",
+  "clarification": "",
+  "extras": {},
+  "found": {
+    "dilutions": {
+      "A11": 2.0,
+      "B11": 4.0,
+      "C11": 8.0
+    },
+    "prints": [
+      [
+        "A11",
+        "A1"
+      ],
+      [
+        "B11",
+        "B1"
+      ],
+      [
+        "C11",
+        "C1"
+      ]
+    ],
+    "total_volume_ul": 150.0,
+    "droplet_volume_ul": 5.0,
+    "drops_per_position": 1,
+    "replicates": null,
+    "unitless_volume_mentions": 0
+  },
+  "notes": [],
+  "errors": []
+}

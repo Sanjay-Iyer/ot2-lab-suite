@@ -1,0 +1,61 @@
+
+C:\code\opentrons_home\ot2-lab-suite\.venv\ot2-api-2.15-py310\lib\site-packages\opentrons\hardware_control\modules\mod_abc.py:5: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  from pkg_resources import parse_version
+C:\code\opentrons_home\ot2-lab-suite\.test_tmp\opentrons-simulator\robot_settings.json not found. Loading defaults
+Deck calibration not found.
+C:\code\opentrons_home\ot2-lab-suite\.test_tmp\opentrons-simulator\deck_calibration.json not found. Loading defaults
+Traceback (most recent call last):
+  File "C:\code\opentrons_home\ot2-lab-suite\.venv\ot2-api-2.15-py310\lib\site-packages\opentrons\protocols\execution\execute_python.py", line 69, in run_python
+    exec("run(__context)", new_globs)
+  File "<string>", line 1, in <module>
+  File "agent_written_protocol_NOT_VALIDATED_DO_NOT_RUN.py", line 8, in run
+    plate = protocol.load_labware('corning_96_wellplate_340ul_flat', 4)
+  File "C:\code\opentrons_home\ot2-lab-suite\.venv\ot2-api-2.15-py310\lib\site-packages\opentrons\protocols\api_support\util.py", line 383, in _check_version_wrapper
+    return decorated_obj(*args, **kwargs)
+  File "C:\code\opentrons_home\ot2-lab-suite\.venv\ot2-api-2.15-py310\lib\site-packages\opentrons\protocol_api\protocol_context.py", line 372, in load_labware
+    labware_core = self._core.load_labware(
+  File "C:\code\opentrons_home\ot2-lab-suite\.venv\ot2-api-2.15-py310\lib\site-packages\opentrons\protocol_api\core\legacy\legacy_protocol_core.py", line 180, in load_labware
+    labware_def = labware_definition.get_labware_definition(
+  File "C:\code\opentrons_home\ot2-lab-suite\.venv\ot2-api-2.15-py310\lib\site-packages\opentrons\protocols\labware.py", line 63, in get_labware_definition
+    return _get_standard_labware_definition(load_name, namespace, version)
+  File "C:\code\opentrons_home\ot2-lab-suite\.venv\ot2-api-2.15-py310\lib\site-packages\opentrons\protocols\labware.py", line 232, in _get_standard_labware_definition
+    raise FileNotFoundError(
+FileNotFoundError: Unable to find a labware
+        definition for "corning_96_wellplate_340ul_flat",
+        version 1, in the opentrons namespace.
+        Please confirm your protocol includes the correct
+        labware spelling and (optionally) the correct version
+        number and namespace.
+
+        If you are referencing a custom labware in your
+        protocol, you must add it to your Custom Labware
+        Definitions Folder from the Opentrons App before
+        uploading your protocol.
+        
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "C:\code\opentrons_home\ot2-lab-suite\.venv\ot2-api-2.15-py310\lib\site-packages\opentrons\simulate.py", line 945, in main
+    runlog, maybe_bundle = simulate(
+  File "C:\code\opentrons_home\ot2-lab-suite\.venv\ot2-api-2.15-py310\lib\site-packages\opentrons\simulate.py", line 534, in simulate
+    return _run_file_non_pe(
+  File "C:\code\opentrons_home\ot2-lab-suite\.venv\ot2-api-2.15-py310\lib\site-packages\opentrons\simulate.py", line 849, in _run_file_non_pe
+    execute.run_protocol(protocol, context)
+  File "C:\code\opentrons_home\ot2-lab-suite\.venv\ot2-api-2.15-py310\lib\site-packages\opentrons\protocols\execution\execute.py", line 27, in run_protocol
+    run_python(protocol, context)
+  File "C:\code\opentrons_home\ot2-lab-suite\.venv\ot2-api-2.15-py310\lib\site-packages\opentrons\protocols\execution\execute_python.py", line 84, in run_python
+    raise ExceptionInProtocolError(e, tb, str(e), frame.lineno) from e
+opentrons.protocols.execution.errors.ExceptionInProtocolError: FileNotFoundError [line 8]: Unable to find a labware
+        definition for "corning_96_wellplate_340ul_flat",
+        version 1, in the opentrons namespace.
+        Please confirm your protocol includes the correct
+        labware spelling and (optionally) the correct version
+        number and namespace.
+
+        If you are referencing a custom labware in your
+        protocol, you must add it to your Custom Labware
+        Definitions Folder from the Opentrons App before
+        uploading your protocol.
+        

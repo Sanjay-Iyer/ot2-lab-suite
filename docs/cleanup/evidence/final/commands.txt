@@ -1,0 +1,41 @@
+﻿      0  NanoDrop imports             NanoDrop imports PASS
+      0  experiment history path      history C:\code\opentrons_home\ot2-lab-suite\.test_tmp\suite-37225649\repo\experiment_hi
+      0  labware JSON names           labware JSON checked, mismatches: []
+      0  HOME launcher terminal       Commands: plan, steps, deck, tips, settings, history, show, help, quit.
+      0  WORK launcher preview        gui: ['--config', 'configs/workflows/defaults/ai_agent_dilution_print_demo.yaml', '--tem
+      0  terminal direct              Commands: plan, steps, deck, tips, settings, history, show, help, quit.
+      0  dilution preview             Preview only. No protocol written, no robot contact.
+      0  printing preview             Preview only. No protocol written, no robot contact.
+      0  dilution build               Resolved YAML: C:\code\opentrons_home\ot2-lab-suite\.test_tmp\suite-37225649\repo\runs\m
+      0  printing build               Resolved YAML: C:\code\opentrons_home\ot2-lab-suite\.test_tmp\suite-37225649\repo\runs\m
+      0  dilution pinned sim          Local simulation: PASS
+      0  printing pinned sim          Local simulation: PASS
+      0  combined preview             Preview only. No protocol written, no robot contact.
+      0  standard summary             standard     PASS
+      0  clover summary               four-clover  PASS
+      0  check_ot2 offline            Configuration loaded. Offline only; no discovery, connection or settings update.
+      0  one-well preview             Preview only; no robot connection.
+      0  height sweep build+sim       Simulation only. Nothing was sent to a robot.
+      0  layering build+sim           Simulation only. Nothing was sent to a robot.
+      0  print-from-plate build+sim   Simulation only. Nothing was sent to a robot.
+      0  SERS intent plan             from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
+      0  SERS demo plan               INFO Instruments found: {<Mount.LEFT: 1>: None, <Mount.RIGHT: 2>: None}
+      0  clover layout plot           wrote C:\code\opentrons_home\ot2-lab-suite\.test_tmp\suite-37225649\repo\four_clover_lay
+      0  preflight                    WARN    CRLF line endings detected
+      0  recovery tool tests          6 passed in 0.21s
+      0  Raman tests                  26 passed in 13.63s
+      0  Raman offline analysis       Done. 1 ok, 0 failed. Master log: C:\code\opentrons_home\ot2-lab-suite\.test_tmp\suite-3
+      0  build ID 1                   SIMULATION OK
+      0  build ID 2                   SIMULATION OK
+      0  build ID 3                   SIMULATION OK
+      0  build ID 4                   SIMULATION OK
+      0  build ID 6                   SIMULATION OK
+      0  build ID 7                   SIMULATION OK
+      0  build ID 8                   SIMULATION OK
+      0  build ID 9                   SIMULATION OK
+      0  build ID 10                  SIMULATION OK
+      0  build ID 12                  SIMULATION OK
+      0  build ID 15                  SIMULATION OK
+      0  build ID 18                  SIMULATION OK
+      0  build ID 19                  SIMULATION OK
+commands: 40; nonzero exits: 0
