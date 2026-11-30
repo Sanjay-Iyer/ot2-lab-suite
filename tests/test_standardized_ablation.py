@@ -25,7 +25,8 @@ def spec(tmp_path):
     return {"folder": str(tmp_path / "part1_initial_experiment"), "session_id": "first", "experiment_id": "trial/part1",
             "part": 1, "condition": "01_control", "trial": 1, "components": dict(CONDITIONS["01_control"]),
             "starting_config": str(snapshot), "memory_directory": str(tmp_path / "agent_memory"),
-            "operator": "test_operator", "simulator": "unused-by-mocked-simulation", "prompt": PART1_PROMPT}
+            "operator": "test_operator", "simulator": "unused-by-mocked-simulation", "prompt": PART1_PROMPT,
+            "network_diagnostics_enabled": False}
 
 
 def toolbox(spec):
@@ -568,3 +569,122 @@ def test_selected_ablations_restart_without_control_and_share_only_pacing(tmp_pa
     assert len({s['memory_directory'] for s in seen}) == 2
     assert len({s['request_pacing_state'] for s in seen}) == 1
     assert all('01_control' not in s['memory_directory'] for s in seen)
+
+
+@pytest.fixture
+def mocked_diagnostics(monkeypatch, fake_clock):
+    """Exercise real diagnostic logging with a fake child; never probe the network."""
+    from src.agents.dye_demo.component_ablation import network_diagnostics as nd, standardized_agent as agent
+    observed = []
+    def factory(folder, events, context, **kwargs):
+        def runner(*args, **kwargs):
+            fake_clock.value += 6
+            observed.append(context.copy())
+            output = '\n'.join(json.dumps(dict(kind='probe_result', check=name, host=host, ok=True))
+                               for name,host,_ in nd._jobs(context))
+            return SimpleNamespace(stdout=output, returncode=0)
+        return nd.NetworkDiagnostics(folder,events,context,runner=runner)
+    monkeypatch.setattr(agent,'NetworkDiagnostics',factory)
+    return observed
+
+
+def test_three_additional_retries_include_diagnostics_in_backoff(spec, monkeypatch, fake_clock, mocked_diagnostics, capsys):
+    from langchain_core.messages import AIMessage
+    from src.core.config import Config
+    from src.agents.dye_demo.component_ablation.standardized_agent import run_session
+    class Scripted:
+        model_fields = {}
+        attempts = 0
+        def bind_tools(self, tools): return self
+        def invoke(self, messages):
+            self.attempts += 1
+            if self.attempts <= 3:
+                fake_clock.value += 2
+                try: raise OSError(DNS_ERROR)
+                except OSError as cause: raise RuntimeError('Request transport failed') from cause
+            return AIMessage(content=json.dumps(dict(status='clarification',summary='No laboratory action performed.')))
+    model = Scripted()
+    monkeypatch.setattr(Config,'get_llm',staticmethod(lambda **kwargs:model))
+    result = run_session({**spec,'max_turns':1,'max_retries':3,'request_interval':25,'temperature':0})
+    metrics = result['metrics']
+    assert not result['errors'] and metrics['returned_model_turns'] == 1
+    assert metrics['provider_api_requests'] == 4 and metrics['api_retries'] == 3
+    assert fake_clock.sleeps == [24,54,54] and metrics['network_diagnostics_seconds'] == 18
+    assert metrics['infrastructure_failed_invocation_seconds'] == 6 and metrics['infrastructure_recovery_seconds'] == 156
+    assert metrics['agent_loop_excluding_infrastructure_and_pacing_seconds'] == 0
+    assert len(mocked_diagnostics) == 3 and len(result['infrastructure_failures']) == 3
+    assert 'Retry 3/3' in capsys.readouterr().out
+    records = [json.loads(line) for line in (Path(spec['folder'])/'network_diagnostics.jsonl').read_text().splitlines()]
+    assert records[-1]['kind'] == 'recovery' and records[-1]['turn'] == 1
+
+
+@pytest.mark.parametrize('error',['RefreshError: invalid_grant','429 RequestsPerDay exhausted'])
+def test_permanent_auth_and_daily_quota_stop_without_futile_retries(spec, monkeypatch, fake_clock, mocked_diagnostics, error):
+    from src.core.config import Config
+    from src.agents.dye_demo.component_ablation.standardized_agent import run_session
+    class Rejected:
+        model_fields = {}
+        def bind_tools(self, tools): return self
+        def invoke(self, messages): raise RuntimeError(error)
+    monkeypatch.setattr(Config,'get_llm',staticmethod(lambda **kwargs:Rejected()))
+    result = run_session({**spec,'max_turns':18,'max_retries':3,'request_interval':25,'temperature':0})
+    assert result['error_origin'] == 'infrastructure'
+    assert result['metrics']['returned_model_turns'] == result['metrics']['api_retries'] == 0
+    assert result['metrics']['provider_api_requests'] == 1 and fake_clock.sleeps == []
+    assert len(mocked_diagnostics) == (0 if 'RequestsPerDay' in error else 1)
+
+
+def test_four_failed_attempts_exhaust_infrastructure_not_scientific_turns(spec, monkeypatch, fake_clock, mocked_diagnostics):
+    from src.core.config import Config
+    from src.agents.dye_demo.component_ablation.standardized_agent import run_session
+    class Unreachable:
+        model_fields = {}
+        def bind_tools(self, tools): return self
+        def invoke(self, messages): raise RuntimeError(DNS_ERROR)
+    monkeypatch.setattr(Config,'get_llm',staticmethod(lambda **kwargs:Unreachable()))
+    result = run_session({**spec,'max_turns':18,'max_retries':3,'request_interval':25,'temperature':0})
+    assert result['error_origin'] == 'infrastructure'
+    assert result['metrics']['returned_model_turns'] == result['metrics']['tool_calls'] == 0
+    assert result['metrics']['provider_api_requests'] == 4 and result['metrics']['api_retries'] == 3
+    result['evaluation'] = evaluate_session(result,load_config(DEFAULT_CONFIG),Path(spec['folder']))
+    assert result['evaluation']['checks']['scientific_correctness'] is None
+
+
+def test_recovery_does_not_replay_successful_tool_actions(spec, monkeypatch, fake_clock, mocked_diagnostics):
+    from langchain_core.messages import AIMessage
+    from src.core.config import Config
+    from src.agents.dye_demo.component_ablation.standardized_agent import run_session
+    generated = []
+    monkeypatch.setattr(StandardTools,'generate_protocol',lambda self: generated.append('mock generated') or {'generated':True})
+    class Scripted:
+        model_fields = {}
+        attempts = 0
+        def bind_tools(self, tools): return self
+        def invoke(self, messages):
+            self.attempts += 1
+            if self.attempts == 1:
+                return AIMessage(content='',tool_calls=[dict(name='generate_protocol',args={},id='one')])
+            if self.attempts == 2: raise RuntimeError(DNS_ERROR)
+            return AIMessage(content=json.dumps(dict(status='partial',summary='No simulation performed.')))
+    monkeypatch.setattr(Config,'get_llm',staticmethod(lambda **kwargs:Scripted()))
+    result = run_session({**spec,'max_turns':2,'max_retries':3,'request_interval':25,'temperature':0})
+    assert not result['errors'] and generated == ['mock generated']
+    assert result['metrics']['returned_model_turns'] == 2 and result['metrics']['tool_calls'] == 1
+
+
+def test_recovered_transport_does_not_mask_later_response_contract_failure(spec, monkeypatch, fake_clock, mocked_diagnostics):
+    from langchain_core.messages import AIMessage
+    from src.core.config import Config
+    from src.agents.dye_demo.component_ablation.standardized_agent import run_session
+    class Scripted:
+        model_fields = {}
+        attempts = 0
+        def bind_tools(self, tools): return self
+        def invoke(self, messages):
+            self.attempts += 1
+            if self.attempts == 1: raise RuntimeError(DNS_ERROR)
+            return AIMessage(content='invalid final response')
+    monkeypatch.setattr(Config,'get_llm',staticmethod(lambda **kwargs:Scripted()))
+    result = run_session({**spec,'max_turns':1,'max_retries':3,'request_interval':25,'temperature':0})
+    assert result['error_origin'] == 'agent_turn_budget_or_output_contract'
+    assert result['metrics']['returned_model_turns'] == 1

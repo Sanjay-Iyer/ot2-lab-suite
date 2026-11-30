@@ -14,6 +14,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import uuid
 from dataclasses import asdict
@@ -30,7 +31,7 @@ from src.agents.dye_demo.component_ablation.text_plan import TextPlan, operation
 from src.agents.dye_demo.component_ablation.standardized_support import (
     CONDITIONS, EVALUATOR_VERSION, FAILURE_CATEGORIES, HARNESS_VERSION, NORMALIZATION_EXCLUSIONS,
     PART1_PROMPT, PART2_PROMPT, SKILL_RELATIVE, Events, ScientificPlan, dependencies, digest, normalize, now,
-    scientific_checks, sha_file, write_json,
+    scientific_checks, scrub, sha_file, write_json,
 )
 from src.agents.dye_demo.model import REPO, load_config
 
@@ -378,7 +379,22 @@ def launch_part(spec: dict[str, Any]) -> dict[str, Any]:
                "--worker", str(folder / "session_spec.json")]
     with (folder / "worker_stdout.log").open("w", encoding="utf-8") as stdout, \
             (folder / "worker_stderr.log").open("w", encoding="utf-8") as stderr:
-        process = subprocess.run(command, cwd=REPO, stdout=stdout, stderr=stderr, check=False)
+        def relay(reader, destination, terminal=False):
+            private_key = False
+            for line in reader:
+                if re.search(r'-----BEGIN .*PRIVATE KEY-----',line): private_key = True
+                safe = '[REDACTED PRIVATE KEY]\n' if private_key else scrub(line)
+                if re.search(r'-----END .*PRIVATE KEY-----',line): private_key = False
+                destination.write(safe);destination.flush()
+                if terminal and safe.startswith('[network]'): print(safe.rstrip(),flush=True)
+        with subprocess.Popen(command,cwd=REPO,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
+                text=True,encoding='utf-8',errors='replace',bufsize=1,
+                creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)) as process:
+            stderr_reader = threading.Thread(target=relay,args=(process.stderr,stderr),daemon=True)
+            stderr_reader.start()
+            relay(process.stdout,stdout,terminal=True)
+            process.wait()
+            stderr_reader.join()
     path = folder / "results.json"
     if path.exists():
         result = json.loads(path.read_text(encoding="utf-8"))
@@ -429,7 +445,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--temperature", type=float, default=None)
     parser.add_argument("--simulator-python", default=None)
     parser.add_argument("--max-turns", type=int, default=18)
-    parser.add_argument("--max-retries", type=int, default=2)
+    parser.add_argument("--max-retries", type=int, default=3,
+                        help="Additional infrastructure attempts per stage, from 0 to 3 (default 3).")
     parser.add_argument("--request-interval", type=float, default=8.0,
                         help="Minimum seconds between model request starts across this collection's sequential sessions, including retries.")
     parser.add_argument("--llm-timeout", type=float, default=60.0)
@@ -441,7 +458,7 @@ def main(argv: list[str] | None = None) -> int:
         selected = ["01_control"] + [name for name in selected if name != "01_control"]
     if any(name != "01_control" for name in selected) and not args.allow_ablations:
         parser.error("Non-control conditions require --allow-ablations. The default runs one full-component control only.")
-    if args.trials < 1 or args.max_turns < 1 or args.max_retries < 0 or args.request_interval < 0 or args.llm_timeout <= 0:
+    if args.trials < 1 or args.max_turns < 1 or not 0 <= args.max_retries <= 3 or args.request_interval < 0 or args.llm_timeout <= 0:
         parser.error("Invalid trial/turn/retry/pacing bound.")
     from src.core.config import Config
     from src.agents.dye_demo.session import simulator_python
@@ -479,7 +496,10 @@ def main(argv: list[str] | None = None) -> int:
                 "generation_settings": {"temperature": temperature, "sdk_max_retries": 0, "wrapper_max_retries": args.max_retries,
                                         "requested_timeout_seconds": args.llm_timeout},
                 "infrastructure_retry_policy": {"maximum_retries_per_stage": args.max_retries,
-                    "backoff_seconds": [30, 60], "long_provider_waits_and_daily_quotas_not_retried": True},
+                    "backoff_seconds": [30, 60, 60], "long_provider_waits_and_daily_quotas_not_retried": True},
+                "network_diagnostics": {"enabled": True, "deadline_seconds": 20,
+                    "separate_process": True, "active_probes_only_on_relevant_failure": True,
+                    "secrets_redacted": True, "network_or_auth_configuration_modified": False},
                 "request_pacing": {"scope": "collection_sequential_workers", "state_file": pacing_state.name,
                     "minimum_interval_seconds": args.request_interval, "applies_to_retries": True,
                     "shared_scientific_state": False, "cross_collection_coordination": False},
@@ -519,6 +539,7 @@ def main(argv: list[str] | None = None) -> int:
                         "temperature": temperature, "max_turns": args.max_turns, "max_retries": args.max_retries,
                         "request_interval": args.request_interval, "llm_timeout": args.llm_timeout}
                 spec["request_pacing_state"] = str(pacing_state)
+                spec["network_diagnostics_enabled"] = True
                 print(f"{condition} trial {trial_number} Part {part}: starting fresh process", flush=True)
                 result = launch_part(spec)
                 result["evaluation"] = evaluate_session(result, base, trial / name)

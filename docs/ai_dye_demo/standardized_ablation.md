@@ -327,3 +327,29 @@ without rerunning a successful control, but starts new isolated trials and does
 not resume or overwrite old conversations. Preserve both collections and disclose
 the new transport policy when interpreting timing. Prompts, scientific parameters,
 component definitions, memory isolation and evaluation criteria are unchanged.
+
+## Bounded network diagnosis (harness 1.5.0; evaluator remains 1.3.1)
+
+Network/authentication/transport failures now trigger read-only, parallel Google
+connectivity checks in a child process with a 20-second hard deadline. Partial
+probe results survive timeouts. Windows versus Python DNS, adapters/DNS servers,
+TCP 443, unauthenticated HTTPS, redacted proxy/CA metadata and existing ADC refresh
+status are logged alongside the original complete exception chain. No tokens,
+credentials or scientific prompts are sent to diagnostic logs; authentication
+and network/security configuration are unchanged. Explicit quota errors are
+classified without unnecessary ADC/network probes.
+
+The wrapper allows at most three additional attempts, using 30/60/60-second
+backoff that includes diagnostic time and still respects collection request
+pacing. Permanent authentication and confirmed daily-quota rejection stop.
+Retries retain the original model turn and do not replay completed tools.
+Terminal network status is streamed from the fresh worker; both machine-readable
+and readable diagnostics are saved in the affected Part directory and linked by
+events. Separate metrics distinguish failed infrastructure requests, diagnostics,
+retry waits and pacing from adjusted agent-loop time. The adjusted duration is
+not a direct measure of scientific reasoning. Original evidence is preserved.
+
+The classifications describe supported exception/probe observations, not a
+proven underlying corporate-network root cause. A 401/404/405 HTTPS response can
+show reachability; only a returned model response confirms model recovery.
+See [WORK commands and log locations](WORK_ABLATION_QUICKSTART.md).

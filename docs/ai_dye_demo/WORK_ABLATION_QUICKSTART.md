@@ -2,7 +2,7 @@
 
 Use the existing WORK **LLM** environment for both the agent and Opentrons 9.0.0 simulation, with existing Vertex AI/ADC authentication. All commands run local simulations. The cached Protocol API 2.15 value is separate from the installed Opentrons package version.
 
-## Transfer the retry/pacing patch first
+## Transfer the diagnostics/recovery patch first
 
 On HOME, review and commit only these files, then push manually:
 
@@ -12,7 +12,9 @@ $retryPaths = @(
     'src/agents/dye_demo/component_ablation/standardized.py'
     'src/agents/dye_demo/component_ablation/standardized_agent.py'
     'src/agents/dye_demo/component_ablation/standardized_support.py'
+    'src/agents/dye_demo/component_ablation/network_diagnostics.py'
     'tests/test_standardized_ablation.py'
+    'tests/test_standardized_network_diagnostics.py'
     'docs/ai_dye_demo/standardized_ablation.md'
     'docs/ai_dye_demo/WORK_ABLATION_QUICKSTART.md'
 )
@@ -22,7 +24,7 @@ git diff --cached --check -- $retryPaths
 if ($LASTEXITCODE -ne 0) { throw 'Review staged whitespace errors.' }
 git diff --cached -- $retryPaths
 # After reviewing the staged changes:
-git commit --only -m "Retry transient infrastructure failures and pace ablation sessions" -- $retryPaths
+git commit --only -m "Diagnose and recover ablation network failures" -- $retryPaths
 if ($LASTEXITCODE -ne 0) { throw 'Commit failed; do not push.' }
 git push origin 01_paper
 if ($LASTEXITCODE -ne 0) { throw 'Push failed.' }
@@ -53,12 +55,12 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not prepare the local API cache; stop he
 # Use the existing configured model.
 $workModel = (python -c "from src.core.config import Config; print(Config.get_gemini_model())").Trim()
 # Or select a specific model available to your existing Vertex project:
-# $workModel = 'gemini-3.5-flash-lite'
+# $workModel = 'gemini-2.5-flash'
 
 $ablationArgs = @(
     '--profile', 'configs/work/agent.yaml', '--model', $workModel
     '--simulator-python', $simPython
-    '--temperature', '0', '--max-turns', '18', '--max-retries', '2'
+    '--temperature', '0', '--max-turns', '18', '--max-retries', '3'
     '--request-interval', '25', '--llm-timeout', '120'
 )
 ```
@@ -122,13 +124,31 @@ Import-Csv -LiteralPath (Join-Path $studyPath 'ablation_results.csv') | Format-T
 
 Individual commands create separate collection directories; retain the path printed by each run. An all-five command puts all five conditions under one collection.
 
-## Temporary connectivity failures: harness 1.4.0
+## Network diagnostics and recovery: harness 1.5.0
 
-Temporary DNS, connection and Google authentication transport failures receive at most `--max-retries` additional attempts (default two). Backoff is 30 seconds, then 60 seconds, capped at 60 for later retries. Daily quota exhaustion, long provider wait hints, certificate verification, proxy-authentication and invalid-credential rejection are not blindly retried. No authentication, DNS, proxy or corporate-network settings are changed.
+Temporary DNS, connection and Google authentication transport failures receive up to three additional attempts (`--max-retries 3`, also the default): four total attempts per initialization or model invocation. Backoff is 30/60/60 seconds measured after failure, including diagnostic time; the configured request interval may add further waiting. Permanent authentication rejection, confirmed daily quota exhaustion, long provider wait hints, certificate verification and proxy-authentication errors stop automatically. No authentication, DNS, proxy, CA, VPN or corporate-network settings are changed.
+
+Relevant failures launch a separate diagnostic child with a 20-second deadline. Checks run in parallel: Windows `Resolve-DnsName`, Python `socket.getaddrinfo`, active adapters/configured DNS servers, TCP 443, unauthenticated HTTPS HEAD requests and existing Google ADC refresh status. OAuth and the configured/derived Vertex endpoint are tested; only Google hosts are allowed. Individual transport probes use three-second timeouts and PowerShell probes four seconds; the parent terminates a blocked diagnostic child and retains partial results. Explicit quota responses do not trigger unnecessary ADC/network probes.
+
+Proxy host/port and whether custom CA settings exist are recorded with credential values omitted. HTTPS keeps existing environment proxies and CA verification; any HTTP response demonstrates transport reachability, including expected 401/404/405, and does not establish authenticated model access. A direct TCP failure alongside successful proxied HTTPS can reflect the corporate route; this is evidence, not permission to change the route. ADC refresh uses existing credentials, never a new login or changed credential file, and never logs tokens.
+
+Classifications retain the original complete exception chain and separate DNS, Python-specific DNS, TCP, TLS/HTTPS, authentication, rate limit, daily quota, provider unavailable/timeout, unknown infrastructure and local implementation errors. Python-specific DNS requires Windows success and Python failure for the same host. Healthy point-in-time probes cannot prove the original error's permanent root cause. An actual returned model response confirms model connectivity recovery.
+
+Illustrative terminal output (not a newly collected experiment):
+
+```text
+[network] model_invocation attempt 1: dns_resolution_failure; collecting bounded diagnostics.
+[network] windows_dns@oauth2.googleapis.com=PASS, python_dns@oauth2.googleapis.com=FAIL, ...
+[network] classification=python_dns_resolution_failure; connectivity=still_failing; diagnostics=completed.
+[network] Retry 1/3 in 24.0s; backoff 30s includes diagnostic time; original turn 1 retained.
+[network] Model response received; connectivity recovered; continuing original turn.
+```
 
 The configured request interval also applies to retrying LLM requests and may require additional waiting beyond backoff. A shared `C/request_pacing_state.json` carries the last request time across Part 1/Part 2 and conditions within one sequential collection. It contains timing/session metadata only, not experiment memory. This does not coordinate separate invocations, concurrent collections or other applications using the same project.
 
-Every exception, retry and scheduled/actual wait is recorded in `events.jsonl` and `conversation.txt`. New wait-completion events include `api_retry_completed` and `request_pacing_completed`; initialization transport retries have their own events/counter. `results.json` adds `initialization_retries`, `retry_wait_seconds` and `request_pacing_seconds` inside metrics. API invocations and returned model turns remain separate. Failed requests do not advance the scientific turn budget; exhausting retries ends the session as an infrastructure failure, with no invented protocol or success.
+Every exception, retry and scheduled/actual wait is recorded in `events.jsonl` and `conversation.txt`. Diagnostic and recovery records also go to `network_diagnostics.jsonl` and `network_diagnostics.txt` in the affected Part directory; these files are created only when diagnostics are triggered. Redacted worker output is retained in `worker_stdout.log` and `worker_stderr.log`, while `[network]` status lines stream to the terminal immediately.
+
+`results.json` → `metrics` separates `network_diagnostics_seconds`, `infrastructure_failed_invocation_seconds`, `infrastructure_failed_initialization_seconds`, `retry_wait_seconds`, `request_pacing_seconds`, `infrastructure_retry_pacing_seconds` and `initialization_retries`. `infrastructure_recovery_seconds` includes failed initialization/invocations, diagnostics, retry sleep and retry-only pacing; it is an infrastructure-handling duration even when recovery ultimately fails. `agent_loop_excluding_infrastructure_and_pacing_seconds` subtracts failed infrastructure time, diagnostics, retry sleep and all request pacing. Neither adjusted value is pure model reasoning time. API invocations and returned model turns remain separate; diagnostic HTTP/ADC probes are not LLM invocations and server-side usage of failed requests is unknown. A retry preserves the same message history/turn and does not replay completed tools. Exhaustion is an infrastructure failure, not a scientific ablation result.
 
 Persistent DNS failure cannot be repaired by pacing. Preserve failed evidence and resolve connectivity through the existing permitted network configuration.
 
@@ -137,12 +157,12 @@ Persistent DNS failure cannot be repaired by pacing. Preserve failed evidence an
 There is no in-place conversation/Part 2 resume. Rerun only conditions that were interrupted by confirmed infrastructure failures; each gets a fresh Part 1/Part 2 and isolated memory in a new timestamped directory:
 
 ```powershell
-python scripts/experiments/run_standardized_ablation.py @ablationArgs --allow-ablations --conditions 02_without_schema 03_without_skills 04_without_tools 05_without_memory --trials 1 --max-retries 2 --request-interval 25
+python scripts/experiments/run_standardized_ablation.py @ablationArgs --allow-ablations --conditions 02_without_schema 03_without_skills 04_without_tools 05_without_memory --trials 1
 ```
 
 This command does **not** rerun a control or copy its memory into an ablation. Retain the successful control and failed attempts in `20261130_113239_512895`, and link the replacement folder in the report. No automatic merge or control gate is applied to this selected-only command.
 
-The prior control used harness 1.3.1; the retry/pacing patch uses harness 1.4.0 with unchanged evaluator 1.3.1, scientific prompts/parameters/component definitions and memory isolation. Disclose the transport-policy/source change when combining the reference control and replacement observations. Raw timing is not a strictly matched comparison across those policies. For a future strictly matched performance collection, the all-five command runs a new control and all ablations under one policy. Do not rerun a genuine scientific/agent failure merely to obtain an expected outcome.
+The older reference control and the new harness have different transport policies; harness 1.5.0 retains evaluator 1.3.1, scientific prompts/parameters/component definitions and memory isolation. Disclose the source/policy change when combining collections; raw timing is not a strictly matched comparison. The all-five command runs a new control and all ablations under one policy. Do not rerun a genuine scientific/agent failure merely to obtain an expected outcome.
 
 ## Exact file locations
 
@@ -162,6 +182,8 @@ All paths below are relative to the WORK repository. Let:
 | Cached API capability | `configs/robot.yaml` → `capabilities.max_protocol_api_version: '2.15'` |
 | Complete observable LLM conversation | `P/conversation.txt` |
 | Timestamped events | `P/events.jsonl` |
+| Network diagnostics and recovery (when triggered) | `P/network_diagnostics.jsonl`; `P/network_diagnostics.txt` |
+| Redacted process output | `P/worker_stdout.log`; `P/worker_stderr.log` |
 | Final LLM response | `P/agent_response.txt`; typed response also `P/agent_response.json` |
 | Generated Python protocol | `P/protocol.py` |
 | Generated YAML configuration | `P/config.yaml` |
@@ -176,4 +198,4 @@ All paths below are relative to the WORK repository. Let:
 | Settings, versions, source/artifact hashes and session inventory | `C/experiment_manifest.json` |
 | Collection-wide request timing metadata | `C/request_pacing_state.json` |
 
-Condition directories are `01_control`, `02_without_schema`, `03_without_skills`, `04_without_tools`, `05_without_memory`. Protocol/configuration/simulation files exist only for actions actually performed. Schema-free final answers have no `agent_response.json`. Evaluator files do not count as agent execution. Experimental output is Git-ignored.
+Condition directories are `01_control`, `02_without_schema`, `03_without_skills`, `04_without_tools`, `05_without_memory`. Protocol/configuration/simulation files exist only for actions actually performed. Schema-free final answers have no `agent_response.json`. Evaluator files do not count as agent execution. Experimental output is Git-ignored. Original collections, logs and source snapshots remain unchanged; new runs snapshot/hash the diagnostics module too.

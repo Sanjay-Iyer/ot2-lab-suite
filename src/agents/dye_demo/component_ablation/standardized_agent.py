@@ -18,6 +18,9 @@ from src.agents.dye_demo.compiler import compile_plan
 from src.agents.dye_demo.component_ablation.agent import Toolbox, Components, plain_plan, setup_lines
 from src.agents.dye_demo.component_ablation.plans import export_protocol, resolve, simulate_protocol
 from src.agents.dye_demo.component_ablation.text_plan import TextPlan, operations_for, read_text_plan
+from src.agents.dye_demo.component_ablation.network_diagnostics import (
+    NetworkDiagnostics, classify_failure, exception_evidence, evidence_text,
+)
 from src.agents.dye_demo.component_ablation.standardized_support import (
     Events, FinalAnswer, ScientificPlan, SKILL_NAME, SKILL_RELATIVE, canonical, digest, now, normalize,
     RequestPacer, logged_wait, parse_final_answer, plan_evidence, provider_error_origin,
@@ -327,6 +330,8 @@ def run_session(spec: dict[str, Any]) -> dict[str, Any]:
     timer = time.perf_counter()
     metrics: dict[str, Any] = {"returned_model_turns": 0, "provider_api_requests": 0, "api_retries": 0,
                                "initialization_retries": 0, "retry_wait_seconds": 0.0, "request_pacing_seconds": 0.0,
+                               "network_diagnostics_seconds": 0.0, "infrastructure_failed_invocation_seconds": 0.0,
+                               "infrastructure_failed_initialization_seconds": 0.0, "infrastructure_retry_pacing_seconds": 0.0,
                                "native_transport_requests": None, "model_invocation_seconds": 0.0,
                                "estimated_api_cost": None, "cost_unavailable_reason": "No verified price/currency configuration.",
                                "request_counting_scope": "observable model.invoke calls; SDK retries configured to zero"}
@@ -335,6 +340,31 @@ def run_session(spec: dict[str, Any]) -> dict[str, Any]:
     parsed_final = None
     errors = []
     error_origin = None
+    retry_limit = min(3, spec["max_retries"])
+    diagnostics = NetworkDiagnostics(folder, events, {'provider':Config.get_llm_provider(),
+        'location':Config.get_google_cloud_location(),'transport':Config.get_vertex_api_transport()},
+        enabled=spec.get('network_diagnostics_enabled', True))
+    active_failure = None
+
+    def diagnose(exc, stage, attempt, turn=None):
+        diagnostic_start = time.perf_counter()
+        try:
+            record = diagnostics.inspect(exc,stage=stage,attempt=attempt,turn=turn)
+        except Exception as diagnostic_error:
+            evidence = exception_evidence(exc)
+            record = {'kind':'failure_diagnostics','timestamp':now(),'stage':stage,'turn':turn,'attempt':attempt,
+                      'original_exception':evidence,'classification':classify_failure(evidence,[]),
+                      'checks':[],'diagnostic_status':'diagnostic_error',
+                      'duration_seconds':time.perf_counter()-diagnostic_start}
+            diagnostics.failures.append(record)
+            events.emit('network_diagnostics_failed',error=scrub(str(diagnostic_error)),original_exception=evidence)
+            diagnostics.status('Diagnostics incomplete; preserving the original exception.')
+        metrics['network_diagnostics_seconds'] += record['duration_seconds']
+        return record
+
+    def can_retry(error, interpretation):
+        return retryable_provider_error(error) and not interpretation['permanent_failure'] and interpretation['category'] not in (
+            'authentication_failure','daily_quota_exhaustion','software_implementation_failure')
     try:
         prompt = system_prompt(tools)
         context = "CURRENT STARTUP PLAN\n" + plain_plan(tools.initial) + "\n\nSCIENTIST'S MESSAGE\n" + spec["prompt"]
@@ -348,25 +378,40 @@ def run_session(spec: dict[str, Any]) -> dict[str, Any]:
         events.emit("user_prompt", content=spec["prompt"], supplied_context=context, sha256=digest(spec["prompt"]))
         # Factory construction may itself refresh ADC. Retry transport failures
         # without changing credentials or counting an unreturned scientific turn.
-        for attempt in range(1, spec["max_retries"] + 2):
+        for attempt in range(1, retry_limit + 2):
+            initialization_started = time.perf_counter()
             try:
                 llm = Config.get_llm(temperature=spec["temperature"], max_retries=0)
+                if attempt > 1: diagnostics.recovered(stage='model_initialization',attempt=attempt)
+                active_failure = None
                 break
             except Exception as exc:
+                failure_at = time.perf_counter()
                 error = scrub(f"{type(exc).__name__}: {exc}")
-                transient = retryable_provider_error(error)
                 events.emit("model_initialization_exception", attempt=attempt, error=error,
-                            error_origin=provider_error_origin(error), retryable=transient)
-                delay = provider_retry_delay(error, attempt) if transient else None
-                if attempt > spec["max_retries"] or delay is None:
+                            error_origin=provider_error_origin(error), exception_chain=exception_evidence(exc))
+                record = diagnose(exc,'model_initialization',attempt)
+                interpretation = record['classification'];active_failure = (id(exc),interpretation)
+                if interpretation['category']!='software_implementation_failure':
+                    metrics['infrastructure_failed_initialization_seconds'] += failure_at-initialization_started
+                retry_evidence = evidence_text(record['original_exception'])
+                transient = can_retry(retry_evidence,interpretation)
+                delay = provider_retry_delay(retry_evidence, attempt) if transient else None
+                if attempt > retry_limit or delay is None:
                     events.emit("initialization_retry_stopped", attempts=attempt, error=error,
-                                error_origin=provider_error_origin(error),
+                                error_origin=provider_error_origin(error), classification=interpretation,
                                 reason="retry_budget_exhausted" if transient and delay is not None else "not_retryable_or_long_provider_wait")
+                    diagnostics.status('Initialization will terminate: '+('retry budget exhausted.' if delay is not None else 'no permitted automatic retry.'))
                     raise
                 metrics["initialization_retries"] += 1
-                metrics["retry_wait_seconds"] += logged_wait(events, "initialization_retry", delay,
+                remaining = max(0.0,delay-(time.perf_counter()-failure_at))
+                diagnostics.status(f'Initialization retry {attempt}/{retry_limit} in {remaining:.1f}s; backoff {delay:.0f}s includes diagnostic time.')
+                metrics["retry_wait_seconds"] += logged_wait(events, "initialization_retry", remaining,
                     failed_attempt=attempt, next_attempt=attempt + 1, error=error,
+                    backoff_seconds=delay,
                     error_origin=provider_error_origin(error))
+        endpoint = getattr(llm,'api_endpoint',None)
+        if isinstance(endpoint,str): diagnostics.context['vertex_endpoint'] = endpoint
         timeout_field = next((key for key in ("timeout", "request_timeout") if key in type(llm).model_fields), None)
         if timeout_field:
             setattr(llm, timeout_field, spec.get("llm_timeout", 60.0))
@@ -382,8 +427,10 @@ def run_session(spec: dict[str, Any]) -> dict[str, Any]:
         pacer = RequestPacer(spec["request_interval"], spec.get("request_pacing_state"))
         for turn in range(1, spec["max_turns"] + 1):
             reply = None
-            for attempt in range(1, spec["max_retries"] + 2):
-                metrics["request_pacing_seconds"] += pacer.before_request(events)
+            for attempt in range(1, retry_limit + 2):
+                paced = pacer.before_request(events)
+                metrics["request_pacing_seconds"] += paced
+                if attempt > 1: metrics['infrastructure_retry_pacing_seconds'] += paced
                 metrics["provider_api_requests"] += 1
                 events.emit("model_request", turn=turn, attempt=attempt, message_count=len(messages))
                 invocation = time.perf_counter()
@@ -399,23 +446,35 @@ def run_session(spec: dict[str, Any]) -> dict[str, Any]:
                                 tool_calls=calls, usage=measured,
                                 response_metadata={k: v for k, v in (getattr(reply, "response_metadata", None) or {}).items()
                                                    if k in {"finish_reason", "model_name", "model_version", "usage_metadata", "token_usage"}})
+                    if attempt > 1: diagnostics.recovered(stage='model_invocation',attempt=attempt,turn=turn)
+                    active_failure = None
                     break
                 except Exception as exc:
+                    failure_at = time.perf_counter()
                     elapsed = time.perf_counter() - invocation
                     metrics["model_invocation_seconds"] += elapsed
                     error = scrub(f"{type(exc).__name__}: {exc}")
-                    transient = retryable_provider_error(error)
                     events.emit("model_exception", turn=turn, attempt=attempt, seconds=elapsed, error=error,
-                                error_origin=provider_error_origin(error), retryable=transient)
-                    retry_delay = provider_retry_delay(error, attempt) if transient else None
-                    if attempt > spec["max_retries"] or retry_delay is None:
+                                error_origin=provider_error_origin(error), exception_chain=exception_evidence(exc))
+                    record = diagnose(exc,'model_invocation',attempt,turn)
+                    interpretation = record['classification'];active_failure = (id(exc),interpretation)
+                    if interpretation['category']!='software_implementation_failure':
+                        metrics['infrastructure_failed_invocation_seconds'] += elapsed
+                    retry_evidence = evidence_text(record['original_exception'])
+                    transient = can_retry(retry_evidence,interpretation)
+                    retry_delay = provider_retry_delay(retry_evidence, attempt) if transient else None
+                    if attempt > retry_limit or retry_delay is None:
                         events.emit("api_retry_stopped", turn=turn, attempts=attempt, error=error,
-                                    error_origin=provider_error_origin(error),
+                                    error_origin=provider_error_origin(error), classification=interpretation,
                                     reason="retry_budget_exhausted" if transient and retry_delay is not None else "not_retryable_or_long_provider_wait")
+                        diagnostics.status('Session will terminate: '+('retry budget exhausted.' if retry_delay is not None else 'no permitted automatic retry.'))
                         raise
                     metrics["api_retries"] += 1
-                    metrics["retry_wait_seconds"] += logged_wait(events, "api_retry", retry_delay,
+                    remaining = max(0.0,retry_delay-(time.perf_counter()-failure_at))
+                    diagnostics.status(f'Retry {attempt}/{retry_limit} in {remaining:.1f}s; backoff {retry_delay:.0f}s includes diagnostic time; original turn {turn} retained.')
+                    metrics["retry_wait_seconds"] += logged_wait(events, "api_retry", remaining,
                         turn=turn, failed_attempt=attempt, next_attempt=attempt + 1,
+                        backoff_seconds=retry_delay,
                         error=error, error_origin=provider_error_origin(error))
             if reply is None:
                 raise RuntimeError("No model response returned.")
@@ -445,9 +504,16 @@ def run_session(spec: dict[str, Any]) -> dict[str, Any]:
         errors.append(scrub(f"{type(exc).__name__}: {exc}"))
         error_origin = provider_error_origin(errors[-1]) or (
             "agent_turn_budget_or_output_contract" if "No valid final answer within" in errors[-1] else "implementation_or_unclassified")
-        events.emit("session_exception", error=errors[-1], error_origin=error_origin)
+        if active_failure and active_failure[0]==id(exc):
+            error_origin = 'implementation_or_unclassified' if active_failure[1]['category']=='software_implementation_failure' else 'infrastructure'
+        events.emit("session_exception", error=errors[-1], error_origin=error_origin,
+                    failure_classification=active_failure[1] if active_failure and active_failure[0]==id(exc) else None)
     metrics.update(tool_calls=len(tools.calls), individual_tool_seconds=[{"name": c["name"], "seconds": c["seconds"]} for c in tools.calls],
                    total_agent_loop_seconds=time.perf_counter() - timer)
+    failed_seconds = metrics['infrastructure_failed_invocation_seconds']+metrics['infrastructure_failed_initialization_seconds']
+    metrics['infrastructure_recovery_seconds'] = failed_seconds+metrics['network_diagnostics_seconds']+metrics['retry_wait_seconds']+metrics['infrastructure_retry_pacing_seconds']
+    metrics['agent_loop_excluding_infrastructure_and_pacing_seconds'] = max(0.0,
+        metrics['total_agent_loop_seconds']-failed_seconds-metrics['network_diagnostics_seconds']-metrics['retry_wait_seconds']-metrics['request_pacing_seconds'])
     for key in ("input_tokens", "output_tokens", "total_tokens", "cached_tokens"):
         values = [entry[key] for entry in tokens]
         metrics[key] = sum(values) if values and all(v is not None for v in values) else None
@@ -457,6 +523,7 @@ def run_session(spec: dict[str, Any]) -> dict[str, Any]:
               "started_at": started, "finished_at": now(), "pid": os.getpid(), "physical_status": "NOT RUN",
               "prompt": spec["prompt"], "system_prompt_sha256": digest(prompt) if 'prompt' in locals() else None,
               "user_prompt_sha256": digest(spec["prompt"]), "metrics": metrics, "errors": errors, "error_origin": error_origin,
+              "infrastructure_failures": diagnostics.failures,
               "final_response": final, "parsed_final_response": parsed_final, "tool_calls": tools.calls,
               "skill_retrieved": tools.skill_read, "plan_set": tools.plan_set, "calculator_results": tools.calculations,
               "recalled": tools.recalled, "restored": tools.restored, "memory_saved": tools.saved,

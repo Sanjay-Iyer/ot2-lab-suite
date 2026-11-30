@@ -15,8 +15,9 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.agents.dye_demo.component_ablation.plans import facts
+from src.agents.dye_demo.component_ablation.network_diagnostics import redact
 
-HARNESS_VERSION = "standardized-1.4.0"
+HARNESS_VERSION = "standardized-1.5.0"
 EVALUATOR_VERSION = "standardized-evaluator-1.3.1"
 PART1_PROMPT = ("Follow our standardized NanoDrop mini-print procedure to prepare and print the dye dilution samples. "
                 "Calculate the required volumes, generate the OT-2 protocol, simulate the experiment and save the "
@@ -130,22 +131,7 @@ def normalize(config: dict[str, Any]) -> dict[str, Any]:
 
 def scrub(value: Any) -> Any:
     """Redact credentials if an SDK happens to include them in an exception."""
-    if isinstance(value, dict):
-        return {str(k): ("[REDACTED]" if re.search(r"api.?key|authorization|access.token|refresh.token|client.secret",
-                                                str(k), re.I) else scrub(v)) for k, v in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [scrub(v) for v in value]
-    if isinstance(value, str):
-        for name in ("GOOGLE_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GOOGLE_OAUTH_ACCESS_TOKEN"):
-            secret = os.getenv(name, "")
-            if len(secret) >= 8:
-                value = value.replace(secret, "[REDACTED]")
-        value = re.sub(r"AIza[A-Za-z0-9_-]{20,}", "[REDACTED]", value)
-        value = re.sub(r"(?i)Bearer\s+[A-Za-z0-9._~+/-]+=*", "Bearer [REDACTED]", value)
-        return re.sub(r"(?i)([?&](?:key|api_key|access_token)=)[^&\s]+", r"\1[REDACTED]", value)
-    if value is None or isinstance(value, (bool, int, float)):
-        return value
-    return scrub(str(value))
+    return redact(value)
 
 
 def write_json(path: Path, value: Any) -> None:
@@ -204,6 +190,8 @@ class RequestPacer:
             delay = float(previous) + self.interval - time.time() if previous is not None else 0.0
         else:
             delay = self.last_request + self.interval - time.perf_counter() if self.last_request is not None else 0.0
+        if delay > 0:
+            print(f'[network] Request pacing: waiting {delay:.1f}s before the next model request.',flush=True)
         elapsed = logged_wait(events, "request_pacing", delay,
                               scope="collection" if self.state_path else "session") if delay > 0 else 0.0
         if self.state_path:
