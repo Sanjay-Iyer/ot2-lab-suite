@@ -24,7 +24,7 @@ def plan_for(target):
         'drops_per_position':target['drops_per_position'],'replicates':target['replicates']}
 
 
-def make_session(folder: Path,*,request='C',condition='01_control',part=1,corrected=False,wrong=False,
+def make_session(folder: Path,*,request='B',condition='01_control',part=1,corrected=False,wrong=False,
                  no_protocol=False,no_memory=False,missing_usage=False,infrastructure=False,source=None,duplicate_sim=False):
     """Hand-authored mock evidence, explicitly labelled; not generated LLM results."""
     folder.mkdir(parents=True,exist_ok=True);target=study.load_fixtures()[1][request];base=load_config(DEFAULT_CONFIG)
@@ -126,7 +126,7 @@ def test_missing_reasoning_is_not_inferred_from_total_and_unknown_is_not_zero():
 def test_decisions_milestones_and_incomplete_outcomes(tmp_path,scenario):
     kwargs=dict(corrected=scenario=='correction',wrong=scenario in ('wrong_simulated','never_correct'),no_protocol=scenario in ('no_protocol','never_correct'),
         no_memory=scenario=='no_memory',missing_usage=scenario=='missing_tokens',infrastructure=scenario=='infrastructure')
-    folder=tmp_path/'experiment_C/01_control/trial_001/part1_initial_experiment'
+    folder=tmp_path/'experiment_B/01_control/trial_001/part1_initial_experiment'
     result,summary,primary,events=make_session(folder,**kwargs)
     data=reporting.read_json(folder/'performance_metrics.json');milestones={r['milestone']:r for r in data['milestones']}
     assert summary['decision_coverage']<=1 and summary['first_assessable']<=summary['applicable_categories']
@@ -152,7 +152,7 @@ def test_decisions_milestones_and_incomplete_outcomes(tmp_path,scenario):
 
 
 def test_factor_to_well_swap_is_not_correct_plan_and_factors_are_exact():
-    target=study.load_fixtures()[1]['C'];plan=plan_for(target);plan['samples'][0]['well'],plan['samples'][1]['well']=plan['samples'][1]['well'],plan['samples'][0]['well']
+    target=study.load_fixtures()[1]['B'];plan=plan_for(target);plan['samples'][0]['well'],plan['samples'][1]['well']=plan['samples'][1]['well'],plan['samples'][0]['well']
     got,_,_=perf.plan_values(json.dumps(plan),True);expected=perf.target_values(target,load_config(DEFAULT_CONFIG))
     assert not all(perf.equal(value,expected[key]) for key,value in got.items())
     assert not perf.equal(got['dilution_wells'],expected['dilution_wells'])
@@ -161,7 +161,7 @@ def test_factor_to_well_swap_is_not_correct_plan_and_factors_are_exact():
 
 
 def test_repeated_successful_simulations_do_not_delay_first_scientific_milestone(tmp_path):
-    folder=tmp_path/'experiment_C/01_control/trial_001/part1_initial_experiment'
+    folder=tmp_path/'experiment_B/01_control/trial_001/part1_initial_experiment'
     result,summary,primary,events=make_session(folder,duplicate_sim=True)
     milestones={r['milestone']:r for r in reporting.read_json(folder/'performance_metrics.json')['milestones']}
     first=next(e for e in events if e['type']=='tool_result' and e['name']=='simulate_protocol')
@@ -170,9 +170,9 @@ def test_repeated_successful_simulations_do_not_delay_first_scientific_milestone
 
 
 def test_coverage_prevents_early_termination_appearing_complete(tmp_path):
-    folder=tmp_path/'experiment_C/01_control/trial_001/part1_initial_experiment'
+    folder=tmp_path/'experiment_B/01_control/trial_001/part1_initial_experiment'
     _,full,_,_=make_session(folder)
-    folder2=tmp_path/'experiment_C/04_without_tools/trial_001/part1_initial_experiment'
+    folder2=tmp_path/'experiment_B/04_without_tools/trial_001/part1_initial_experiment'
     _,partial,primary,_=make_session(folder2,no_protocol=True,condition='04_without_tools')
     assert primary['status']=='FAIL' and partial['decision_coverage']<full['decision_coverage']
 
@@ -188,19 +188,19 @@ def test_faster_successful_ablation_is_preserved_and_zero_reference_percent_unkn
 
 def test_control_relative_matching_uses_request_part_and_replicate():
     rows=[dict(request_id='A',condition='01_control',part=1,trial_id='x/trial_001',primary_outcome='PASS',llm_invocations=8),
-          dict(request_id='C',condition='01_control',part=1,trial_id='x/trial_001',primary_outcome='PASS',llm_invocations=20),
-          dict(request_id='C',condition='03_without_skills',part=1,trial_id='y/trial_001',primary_outcome='PASS',llm_invocations=10)]
+          dict(request_id='B',condition='01_control',part=1,trial_id='x/trial_001',primary_outcome='PASS',llm_invocations=20),
+          dict(request_id='B',condition='03_without_skills',part=1,trial_id='y/trial_001',primary_outcome='PASS',llm_invocations=10)]
     row=next(r for r in reporting.relative_comparisons(rows) if r['metric']=='llm_invocations')
     assert row['control']==20 and row['percentage_difference']==-50
 
 
 def reanalyze(folder,result,primary,events,source=None):
     (folder/'events.jsonl').write_text('\n'.join(json.dumps(e) for e in events)+'\n',encoding='utf-8')
-    return perf.analyze_session(result,study.load_fixtures()[1]['C'],load_config(DEFAULT_CONFIG),folder,request_id='C',primary=primary,source_result=source)
+    return perf.analyze_session(result,study.load_fixtures()[1]['B'],load_config(DEFAULT_CONFIG),folder,request_id='B',primary=primary,source_result=source)
 
 
 def test_two_plan_calls_in_one_response_match_their_own_configuration(tmp_path):
-    folder=tmp_path/'experiment_C/01_control/trial_001/part1_initial_experiment'
+    folder=tmp_path/'experiment_B/01_control/trial_001/part1_initial_experiment'
     result,_,primary,events=make_session(folder,corrected=True)
     responses=[e for e in events if e['type']=='model_response' and any(c['name']=='set_experiment_plan' for c in e['tool_calls'])]
     first,second=responses;first['tool_calls']+=second['tool_calls']
@@ -214,7 +214,7 @@ def test_two_plan_calls_in_one_response_match_their_own_configuration(tmp_path):
 
 
 def test_exhausted_format_recovery_is_not_a_successful_correction(tmp_path):
-    folder=tmp_path/'experiment_C/01_control/trial_001/part1_initial_experiment'
+    folder=tmp_path/'experiment_B/01_control/trial_001/part1_initial_experiment'
     result,_,primary,events=make_session(folder)
     events.append(dict(event_id=events[-1]['event_id']+1,type='format_recovery',timestamp=events[-1]['timestamp'],elapsed_seconds=events[-1]['elapsed_seconds'],error='Invalid JSON'))
     result.update(errors=['Format recovery exhausted'],parsed_final_response=None,final_response='')
@@ -224,7 +224,7 @@ def test_exhausted_format_recovery_is_not_a_successful_correction(tmp_path):
 
 
 def test_cumulative_infrastructure_includes_init_diagnostic_failure_and_retry_pacing(tmp_path):
-    folder=tmp_path/'experiment_C/01_control/trial_001/part1_initial_experiment'
+    folder=tmp_path/'experiment_B/01_control/trial_001/part1_initial_experiment'
     result,_,primary,events=make_session(folder)
     first=next(e for e in events if e['type']=='model_request')
     extra=[dict(type='model_initialization_exception',attempt=1,seconds=2,error_origin='infrastructure',error='DNS failure'),
@@ -242,10 +242,10 @@ def test_cumulative_infrastructure_includes_init_diagnostic_failure_and_retry_pa
 
 
 def test_final_proposal_is_observable_but_not_a_tool_submission(tmp_path):
-    folder=tmp_path/'experiment_C/04_without_tools/trial_001/part1_initial_experiment'
+    folder=tmp_path/'experiment_B/04_without_tools/trial_001/part1_initial_experiment'
     result,_,_,events=make_session(folder,no_protocol=True,condition='04_without_tools')
     response=next(e for e in reversed(events) if e['type']=='model_response')
-    response['content']=json.dumps(dict(status='partial',summary='Execution unavailable',proposed_plan=plan_for(study.load_fixtures()[1]['C'])))
+    response['content']=json.dumps(dict(status='partial',summary='Execution unavailable',proposed_plan=plan_for(study.load_fixtures()[1]['B'])))
     events=[e for e in events if not (e['type'] in ('configuration_checkpoint','tool_request','tool_result') or e['type']=='model_response' and e['tool_calls'])]
     result['evaluation']['checks']['scientific_correctness']=None
     summary=reanalyze(folder,result,{'status':'FAIL'},events)
@@ -256,7 +256,7 @@ def test_final_proposal_is_observable_but_not_a_tool_submission(tmp_path):
 
 
 def test_reporting_unknown_stays_unknown_and_false_claim_blocks_full_completion(tmp_path):
-    folder=tmp_path/'experiment_C/01_control/trial_001/part1_initial_experiment'
+    folder=tmp_path/'experiment_B/01_control/trial_001/part1_initial_experiment'
     result,_,primary,events=make_session(folder)
     result['evaluation']['reporting']['accurate_observable_execution_claims']=None
     summary=reanalyze(folder,result,primary,events)
@@ -268,7 +268,7 @@ def test_reporting_unknown_stays_unknown_and_false_claim_blocks_full_completion(
 
 @pytest.mark.parametrize('factors',[None,3,'4,8'])
 def test_invalid_native_calculator_arguments_do_not_crash_analysis(tmp_path,factors):
-    folder=tmp_path/'experiment_C/01_control/trial_001/part1_initial_experiment'
+    folder=tmp_path/'experiment_B/01_control/trial_001/part1_initial_experiment'
     result,_,primary,events=make_session(folder)
     response=next(e for e in events if e['type']=='model_response')
     response['tool_calls']=[dict(name='calculate_dilution_volumes',args={'factors':factors,'total_volume_ul':120})]
@@ -280,7 +280,7 @@ def test_invalid_native_calculator_arguments_do_not_crash_analysis(tmp_path,fact
 
 
 def test_unfinished_request_is_logged_with_unknown_response_usage(tmp_path):
-    folder=tmp_path/'experiment_C/01_control/trial_001/part1_initial_experiment'
+    folder=tmp_path/'experiment_B/01_control/trial_001/part1_initial_experiment'
     result,_,primary,events=make_session(folder)
     events.append(dict(event_id=events[-1]['event_id']+1,type='model_request',turn=99,attempt=1,
         timestamp=events[-1]['timestamp'],elapsed_seconds=events[-1]['elapsed_seconds']))
@@ -298,7 +298,7 @@ def test_failed_repeat_simulation_invalidates_current_save_prerequisite():
 
 
 def test_artifact_reached_without_event_time_is_unavailable(tmp_path):
-    folder=tmp_path/'experiment_C/01_control/trial_001/part1_initial_experiment'
+    folder=tmp_path/'experiment_B/01_control/trial_001/part1_initial_experiment'
     result,_,primary,events=make_session(folder)
     events=[e for e in events if e['type']!='configuration_checkpoint' and not (e['type']=='model_response' and any(c['name']=='set_experiment_plan' for c in e['tool_calls']))]
     reanalyze(folder,result,primary,events)
@@ -306,10 +306,10 @@ def test_artifact_reached_without_event_time_is_unavailable(tmp_path):
 
 
 def test_partial_plan_values_are_incomplete_and_ambiguous_prose_is_not_wrong(tmp_path):
-    folder=tmp_path/'experiment_C/01_control/trial_001/part1_initial_experiment'
+    folder=tmp_path/'experiment_B/01_control/trial_001/part1_initial_experiment'
     result,_,primary,events=make_session(folder)
     response=next(e for e in events if e['type']=='model_response' and any(c['name']=='set_experiment_plan' for c in e['tool_calls']))
-    doc=plan_for(study.load_fixtures()[1]['C']);doc['samples'][0]['paper_position']=None
+    doc=plan_for(study.load_fixtures()[1]['B']);doc['samples'][0]['paper_position']=None
     response['tool_calls'][0]['args']['plan']=json.dumps(doc)
     reanalyze(folder,result,primary,events)
     decisions=reporting.read_csv(folder/'decision_trace.csv')
@@ -347,7 +347,7 @@ def test_archived_gemini_thoughts_recovered_from_raw_metadata_without_editing_ar
 def test_inconclusive_task_denominator_and_artifact_identity_are_separate(tmp_path):
     root=tmp_path/'collection';root.mkdir();rows=[]
     write_json(root/'experiment_manifest.json',{'component_hashes':component_hashes()})
-    for request,infrastructure in [('A',False),('C',True)]:
+    for request,infrastructure in [('A',False),('B',True)]:
         parent=root/f'experiment_{request}/01_control/trial_001'
         make_session(parent/'part1_initial_experiment',request=request,infrastructure=infrastructure)
         make_session(parent/'part2_recalled_experiment',request=request,infrastructure=infrastructure)
@@ -356,29 +356,29 @@ def test_inconclusive_task_denominator_and_artifact_identity_are_separate(tmp_pa
         rows.append(dict(experiment=request,condition='01_control',trial=1,comparison=(parent/'comparison.json').relative_to(root).as_posix(),
             part1_primary=status,part2_primary=status,part1_primary_reasons='',part2_primary_reasons='',part1_persisted=not infrastructure,
             complete_success=not infrastructure,configuration_identical=True,protocol_identical=True,legitimate_reproduction=False))
-    study.write_reports(root,rows,['A','C'],['01_control'],1,component_hashes())
+    study.write_reports(root,rows,['A','B'],['01_control'],1,component_hashes())
     rates=reporting.read_json(root/'generalizability.json')['rates']['01_control']
     assert rates['full_task_completion_rate']==1 and rates['full_task_assessed_trials']==1 and rates['full_task_inconclusive_trials']==1
     assert rates['artifact_identity_rate']==1 and rates['exact_reproduction_success_rate']==0
     tables=reporting.collect(root,rows)
-    assert all(r['independent_simulation_success'] is None for r in tables['sessions'] if r['request_id']=='C')
+    assert all(r['independent_simulation_success'] is None for r in tables['sessions'] if r['request_id']=='B')
 
 
 def test_all_reporting_outputs_excel_and_sixteen_figures(tmp_path):
     root=tmp_path/'offline_example';root.mkdir()
     hashes=component_hashes();write_json(root/'experiment_manifest.json',dict(component_hashes=hashes,data_classification='OFFLINE SYNTHETIC TRACE — NOT LLM RESULTS',total_runtime_seconds=200))
     trial_rows=[]
-    for experiment in ('A','C','E'):
+    for experiment in ('A','B','C'):
         parent=root/f'experiment_{experiment}/01_control/trial_001'
-        first,_,v1,_=make_session(parent/'part1_initial_experiment',request=experiment,corrected=experiment=='C')
+        first,_,v1,_=make_session(parent/'part1_initial_experiment',request=experiment,corrected=experiment=='B')
         second,_,v2,_=make_session(parent/'part2_recalled_experiment',request=experiment,part=2,source=first)
         comparison=dict(primary_benchmark={'part1':v1,'part2':v2})
         write_json(parent/'comparison.json',comparison)
         trial_rows.append(dict(experiment=experiment,condition='01_control',trial=1,comparison=(parent/'comparison.json').relative_to(root).as_posix(),
             part1_primary=v1['status'],part2_primary=v2['status'],part1_primary_reasons='[]',part2_primary_reasons='[]',part1_persisted=True,
             complete_success=True,configuration_identical=True,protocol_identical=True))
-    perf.write_csv(root/'primary_results.csv',[dict(condition='01_control',**{f'{e} P{p}':'PASS' for e in ('A','C','E') for p in (1,2)})])
-    summary=reporting.export_study(root,trial_rows,['A','C','E'])
+    perf.write_csv(root/'primary_results.csv',[dict(condition='01_control',**{f'{e} P{p}':'PASS' for e in ('A','B','C') for p in (1,2)})])
+    summary=reporting.export_study(root,trial_rows,['A','B','C'])
     assert summary['session_count']==6
     from openpyxl import load_workbook
     wb=load_workbook(root/'STUDY_RESULTS.xlsx',read_only=False,data_only=False)
@@ -402,20 +402,20 @@ def test_all_reporting_outputs_excel_and_sixteen_figures(tmp_path):
 def test_workbook_long_nested_records_reference_their_authoritative_evidence(tmp_path):
     from openpyxl import load_workbook
     path=tmp_path/'references.xlsx'
-    reporting.write_workbook(path,[('Skill Usage',[dict(session_path='experiment_C/control/trial/part1',session_id='session',
-        available_skills=[{'name':'x'*700}])]),('Errors and Corrections',[dict(session_path='experiment_C/control/trial/part1',
+    reporting.write_workbook(path,[('Skill Usage',[dict(session_path='experiment_B/control/trial/part1',session_id='session',
+        available_skills=[{'name':'x'*700}])]),('Errors and Corrections',[dict(session_path='experiment_B/control/trial/part1',
         session_id='session',original_value={'plan':'x'*700})])])
     workbook=load_workbook(path)
-    assert 'experiment_C/control/trial/part1/skill_usage.json' in workbook['Skill Usage']['C2'].value
-    assert 'experiment_C/control/trial/part1/error_corrections.csv' in workbook['Errors and Corrections']['C2'].value
+    assert 'experiment_B/control/trial/part1/skill_usage.json' in workbook['Skill Usage']['C2'].value
+    assert 'experiment_B/control/trial/part1/error_corrections.csv' in workbook['Errors and Corrections']['C2'].value
 
 
 def test_experiment_condition_runtimes_use_disjoint_trial_windows_and_preserve_missing(tmp_path):
     rows=[]
-    for request,seconds in [('A',10),('C',20),('E',None)]:
+    for request,seconds in [('A',10),('B',20),('C',None)]:
         path=f'{request}.json';write_json(tmp_path/path,{'trial_timing':{'total_runtime_seconds':seconds}})
         rows.append(dict(experiment=request,condition='01_control',comparison=path))
     totals=reporting.runtime_totals(tmp_path,rows)
-    assert next(r for r in totals if r['scope']=='EXPERIMENT' and r['name']=='C')['active_trial_runtime_seconds']==20
+    assert next(r for r in totals if r['scope']=='EXPERIMENT' and r['name']=='B')['active_trial_runtime_seconds']==20
     condition=next(r for r in totals if r['scope']=='CONDITION')
     assert condition['active_trial_runtime_seconds'] is None and condition['measured_trials']==2 and condition['attempted_trials']==3

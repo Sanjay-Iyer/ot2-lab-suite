@@ -1,6 +1,7 @@
 """Focused offline tests. No model/API calls or physical robot access."""
 from __future__ import annotations
 import copy
+import csv
 import json
 from pathlib import Path
 import re
@@ -24,7 +25,7 @@ def modular_spec(tmp_path):
     folder=tmp_path/'trial/part1_initial_experiment';folder.mkdir(parents=True)
     return dict(study='modular',folder=str(folder),starting_config=str(starting),memory_directory=str(tmp_path/'trial/agent_memory'),
         operator='offline_test',components=dict(CONDITIONS['01_control']),part=1,condition='01_control',trial=1,
-        session_id='offline',experiment_id='offline/part1',prompt=study.load_fixtures()[0]['C'],simulator=sys.executable,
+        session_id='offline',experiment_id='offline/part1',prompt=study.load_fixtures()[0]['B'],simulator=sys.executable,
         network_diagnostics_enabled=False,max_turns=2,max_retries=0,request_interval=0,temperature=0,llm_timeout=5)
 
 
@@ -45,7 +46,7 @@ def prose(target):
     return '\n'.join(text+[f"Use {target['replicates']} replicate per sample."])
 
 
-@pytest.mark.parametrize('experiment',['A','C','E'])
+@pytest.mark.parametrize('experiment',['A','B','C'])
 @pytest.mark.parametrize('schema',[True,False])
 def test_one_schema_and_text_interface_represent_all_requests(modular_spec,experiment,schema):
     target=study.load_fixtures()[1][experiment];modular_spec['components']['schema']=schema
@@ -57,7 +58,7 @@ def test_one_schema_and_text_interface_represent_all_requests(modular_spec,exper
     assert checked['checks']['scientific_correctness'],checked
 
 
-@pytest.mark.parametrize('experiment',['A','C','E'])
+@pytest.mark.parametrize('experiment',['A','B','C'])
 def test_offline_fixture_exports_and_simulates_without_discovery(tmp_path,monkeypatch,experiment):
     import src.lab.robot_connection as robot
     cached=yaml.safe_load((REPO/'configs/robot.yaml').read_text(encoding='utf-8'))
@@ -120,7 +121,7 @@ def test_common_evaluator_rejects_incorrect_scientific_parameters(field,value):
 
 
 def test_memory_disabled_part1_can_pass_primary_and_network_is_inconclusive():
-    target=study.load_fixtures()[1]['C'];base=load_config(DEFAULT_CONFIG);config=study.expected_configuration(base,target).config
+    target=study.load_fixtures()[1]['B'];base=load_config(DEFAULT_CONFIG);config=study.expected_configuration(base,target).config
     result=dict(configuration=config,agent_generated_protocol=True,agent_simulation={'ok':True},memory_saved=None,
         evaluation=dict(checks={'scientific_correctness':True},plan_valid=True,yaml_rebuild_matches_protocol=True,errors=[]))
     reference=dict(configuration=config,session_id='control')
@@ -148,8 +149,8 @@ def test_part2_model_sees_only_generic_request_and_bound_tools(modular_spec,monk
     assert PART2_PROMPT in text
 
 
-@pytest.mark.parametrize('failed_control',[False,True])
-def test_matrix_uses_all_controls_before_ablations_and_distinct_memory(tmp_path,monkeypatch,failed_control):
+@pytest.mark.parametrize('failed_control,continue_after',[(False,False),(True,False),(True,True)])
+def test_matrix_uses_all_controls_before_ablations_and_distinct_memory(tmp_path,monkeypatch,failed_control,continue_after):
     from src.agents.dye_demo.component_ablation import performance_reporting
     _,targets=study.load_fixtures();base=load_config(DEFAULT_CONFIG);seen=[];firsts={};hashes=component_hashes()
     def fake_part(spec):
@@ -184,10 +185,18 @@ def test_matrix_uses_all_controls_before_ablations_and_distinct_memory(tmp_path,
     monkeypatch.setattr(standardized,'source_snapshot',lambda *a:{})
     monkeypatch.setattr(standardized,'simulator_version',lambda *a:'offline')
     monkeypatch.setattr(performance_reporting,'export_study',lambda root,*a: (root/'STUDY_METRICS.json').write_text('{}',encoding='utf-8'))
-    assert standardized.main(['--study','modular','--output',str(tmp_path/'collection'),'--conditions','all','--allow-ablations','--simulator-python',sys.executable])==1
-    assert len(seen)==(6 if failed_control else 30)
+    extra=['--continue-after-failed-control'] if continue_after else []
+    assert standardized.main(['--study','modular','--output',str(tmp_path/'collection'),'--conditions','all','--allow-ablations','--simulator-python',sys.executable,*extra])==1
+    assert len(seen)==(6 if failed_control and not continue_after else 30)
     assert [s['condition'] for s in seen[:6]]==['01_control']*6
-    if not failed_control:assert len({s['memory_directory'] for s in seen})==15
+    if not failed_control or continue_after:assert len({s['memory_directory'] for s in seen})==15
+    run=next((tmp_path/'collection').iterdir());gate=json.loads((run/'experiment_manifest.json').read_text(encoding='utf-8'))['control_gate']
+    assert gate['passed'] is (not failed_control) and gate.get('bypassed',False) is (failed_control and continue_after)
+    if failed_control and continue_after:
+        # every condition of experiment A is paired with A's failed control and labelled; B and C stay validated
+        with (run/'ablation_results.csv').open(encoding='utf-8') as stream:rows=list(csv.DictReader(stream))
+        assert len(rows)==15 and all(r['paired_control_passed']==str(r['experiment']!='A') for r in rows)
+        assert 'Control gate bypassed' in (run/'ablation_summary.md').read_text(encoding='utf-8')
     assert len({s['session_id'] for s in seen})==len(seen)
     assert len({s['request_pacing_state'] for s in seen})==1
     assert [s['prompt'] for s in seen if s['part']==2]==[PART2_PROMPT]*(len(seen)//2)

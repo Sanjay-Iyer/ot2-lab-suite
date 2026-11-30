@@ -448,11 +448,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--worker", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--study", choices=["legacy", "modular"], default="legacy",
                         help="legacy preserves the named-recipe study; modular uses explicit scientist requests and reusable skills.")
-    parser.add_argument("--experiments", nargs="+", choices=["A", "C", "E", "all"], default=None)
+    parser.add_argument("--experiments", nargs="+", choices=["A", "B", "C", "all"], default=None)
     parser.add_argument("--profile", type=Path, default=Path("configs/home/agent.yaml"))
     parser.add_argument("--output", type=Path, default=None)
     parser.add_argument("--conditions", nargs="+", default=["01_control"], choices=[*CONDITIONS, "all"])
     parser.add_argument("--allow-ablations", action="store_true", help="Explicitly enable non-control conditions in a future study.")
+    parser.add_argument("--continue-after-failed-control", action="store_true",
+                        help="Run the ablations even when a control did not pass (exploratory data). Every trial records "
+                             "paired_control_passed; trials paired with a failed control are labelled in the reports.")
     parser.add_argument("--trials", type=int, default=1)
     parser.add_argument("--model", default=None, help="Process-local GEMINI_MODEL override; provider/auth remain in existing .env/ADC.")
     parser.add_argument("--temperature", type=float, default=None)
@@ -571,12 +574,24 @@ def main(argv: list[str] | None = None) -> int:
     control_gate = {}
     retrospective_seconds = 0.0
     matrix_cases = [(e,number) for e in experiments for number in range(1, args.trials+1)]
+    gate_bypassed = False
+    bypass_note = ("--continue-after-failed-control: ablations were run although a control did not pass. Trials whose "
+                   "paired control failed have paired_control_passed=false and are not control-validated comparisons.")
     for condition in selected:
         if modular and condition != "01_control" and (len(control_gate) != len(matrix_cases) or not all(control_gate.values())):
-            halted = True
-            manifest["control_gate"] = {"passed":False,"controls":control_gate,"remaining_conditions_not_run":selected[selected.index(condition):]}
-            print("CONTROL GATE: all requested controls were attempted; ablations stopped because a control did not pass.",flush=True)
-            break
+            if not args.continue_after_failed_control:
+                halted = True
+                manifest["control_gate"] = {"passed":False,"controls":control_gate,"remaining_conditions_not_run":selected[selected.index(condition):]}
+                print("CONTROL GATE: all requested controls were attempted; ablations stopped because a control did not pass.",flush=True)
+                break
+            if not gate_bypassed:
+                gate_bypassed = True
+                failed = [name for name, passed in control_gate.items() if not passed]
+                manifest["control_gate"] = {"passed": False, "controls": control_gate, "bypassed": True, "note": bypass_note}
+                write_json(root / "experiment_manifest.json", manifest)
+                print(f"CONTROL GATE: control(s) {', '.join(failed) or 'missing'} did not pass; continuing with the ablations "
+                      "because --continue-after-failed-control was given (their trials are labelled paired_control_passed=False).",
+                      flush=True)
         for experiment_label, trial_number in matrix_cases:
             trial_root = root / f"experiment_{experiment_label}" if modular else root
             trial = trial_root / condition / f"trial_{trial_number:03d}"
@@ -634,6 +649,8 @@ def main(argv: list[str] | None = None) -> int:
                 if condition == "01_control":
                     control_parts[(experiment_label,trial_number)] = parts
                     control_gate[f"{experiment_label}/trial_{trial_number:03d}"] = bool(comparison["complete_success"] and comparison["files"]["protocol.py"]["byte_identical"])
+                # whether this trial's own control passed the gate (for the control itself: whether it passed)
+                comparison["paired_control_passed"] = control_gate.get(f"{experiment_label}/trial_{trial_number:03d}")
             comparison["trial_timing"] = {"trial_id": trial_id, "started_at": trial_start, "finished_at": now(),
                                           "total_runtime_seconds": time.perf_counter() - trial_timer}
             write_json(trial / "comparison.json", comparison)
@@ -660,24 +677,33 @@ def main(argv: list[str] | None = None) -> int:
                          **{f"part{number}_evaluator_seconds": part["evaluation"]["execution_seconds"] for number, part in enumerate(parts, 1)}})
             if modular:
                 row=rows[-1]
-                row.update(experiment=experiment_label,part1_primary=comparison["primary_benchmark"]["part1"]["status"],
+                row.update(experiment=experiment_label,paired_control_passed=comparison["paired_control_passed"],
+                    part1_primary=comparison["primary_benchmark"]["part1"]["status"],
                     part2_primary=comparison["primary_benchmark"]["part2"]["status"],part1_persisted=bool(parts[0].get("memory_saved")),
                     legitimate_reproduction=comparison["legitimate_reproduction"],
                     part1_primary_reasons=json.dumps(comparison["primary_benchmark"]["part1"]["reasons"]),
                     part2_primary_reasons=json.dumps(comparison["primary_benchmark"]["part2"]["reasons"]))
                 study.write_reports(root, rows, experiments, selected, args.trials, common_hashes)
-                manifest["control_gate"]={"passed":len(control_gate)==len(matrix_cases) and all(control_gate.values()),"controls":control_gate}
+                manifest["control_gate"]={"passed":len(control_gate)==len(matrix_cases) and all(control_gate.values()),"controls":control_gate,
+                                          **({"bypassed": True, "note": bypass_note} if gate_bypassed else {})}
                 write_json(root / "experiment_manifest.json", manifest)
                 print(f"PRIMARY {experiment_label} {condition}: P1={row['part1_primary']} P2={row['part2_primary']}; P1 persisted={row['part1_persisted']}",flush=True)
                 continue
             reports(root, rows)
             if condition == "01_control" and comparison["complete_success"] is not True:
+                if args.continue_after_failed_control:
+                    gate_bypassed = True
+                    manifest["control_gate"] = {"passed": False, "bypassed": True, "note": bypass_note}
+                    write_json(root / "experiment_manifest.json", manifest)
+                    print("CONTROL GATE: the control did not pass; continuing because --continue-after-failed-control was "
+                          "given.", flush=True)
+                    continue
                 halted = True
                 manifest["control_gate"] = {"passed": False, "remaining_conditions_not_run": selected[selected.index(condition) + 1:],
                                             "reason": "Control did not pass; investigate its preserved evidence before collecting ablations."}
                 print("CONTROL GATE: stopped before ablations because the new control did not pass.", flush=True)
                 break
-            if condition == "01_control":
+            if condition == "01_control" and not gate_bypassed:
                 manifest["control_gate"] = {"passed": True}
                 write_json(root / "experiment_manifest.json", manifest)
         if halted:

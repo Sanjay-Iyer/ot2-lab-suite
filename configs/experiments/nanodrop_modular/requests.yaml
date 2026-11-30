@@ -1,4 +1,5 @@
-version: nanodrop-requests-2.0.0
+# 2.1.0: experiment IDs renamed A, C, E -> A, B, C (C became B, E became C); request texts unchanged.
+version: nanodrop-requests-2.1.0
 experiments:
   A: |-
     Prepare three independent dye dilutions directly from the existing dye stock and water using the NanoDrop workflow.
@@ -10,7 +11,7 @@ experiments:
     Use one replicate per sample.
 
     Calculate the required volumes, generate the OT-2 protocol, simulate the experiment and save the completed experimental configuration.
-  C: |-
+  B: |-
     Prepare two independent dye dilutions directly from the existing dye stock and water using the NanoDrop workflow.
 
     Prepare 4× and 8× dilutions with a total volume of 120 µL per sample in wells B6 and H6, respectively.
@@ -20,7 +21,7 @@ experiments:
     Use one replicate per sample.
 
     Calculate the required volumes, generate the OT-2 protocol, simulate the experiment and save the completed experimental configuration.
-  E: |-
+  C: |-
     Prepare five independent dye dilutions directly from the existing dye stock and water using the NanoDrop workflow.
 
     Prepare 3×, 6×, 9×, 12× and 15× dilutions with a total volume of 200 µL per sample in wells A8, B8, C8, D8 and E8, respectively.

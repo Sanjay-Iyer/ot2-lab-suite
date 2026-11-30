@@ -164,6 +164,12 @@ def write_reports(root: Path, rows: list[dict], experiments: list[str], conditio
     lines = ["# Modular NanoDrop architectural ablation study", "", "Simulation only. Physical execution: NOT RUN.",
              "PASS/FAIL measure scientific equivalence to a successful canonical control, executable generation and agent simulation; Part 2 additionally requires legitimate restoration and a fresh simulation.",
              "Part 1 persistence is separate. INCONCLUSIVE is infrastructure/evaluator/missing-reference, NOT RUN means no session was collected.", ""]
+    unvalidated = sorted({f"{r['experiment']}/trial_{r['trial']:03d}" for r in rows if r.get("paired_control_passed") is False})
+    if unvalidated:
+        lines += [f"**Control gate bypassed (--continue-after-failed-control).** The control did not pass for "
+                  f"{', '.join(unvalidated)}; every condition of those experiment/trial pairs is compared with a control "
+                  "that failed the gate and is exploratory, not a control-validated result (column paired_control_passed "
+                  "in ablation_results.csv).", ""]
     primary_rows = []
     for trial in range(1,trials+1):
         columns = [f"{e} P{p}" for e in experiments for p in (1,2)]
@@ -181,7 +187,8 @@ def write_reports(root: Path, rows: list[dict], experiments: list[str], conditio
     for row in rows:
         lines.append(f"- {row['experiment']} / {row['condition']} / trial {row['trial']}: "
                      f"P1={row['part1_primary']}, P2={row['part2_primary']}; P1 persisted={row['part1_persisted']}; "
-                     f"P1 reasons={row['part1_primary_reasons']}; P2 reasons={row['part2_primary_reasons']}. Evidence: `{row['comparison']}`.")
+                     f"P1 reasons={row['part1_primary_reasons']}; P2 reasons={row['part2_primary_reasons']}. Evidence: `{row['comparison']}`."
+                     + (" Paired control did NOT pass the gate (exploratory)." if row.get("paired_control_passed") is False else ""))
     lines += ["", "Scientific scoring, literal source fidelity, primary control-equivalent execution, persistence and reporting are distinct endpoints. No positive component effect is assumed."]
     (root/"ablation_summary.md").write_text('\n'.join(lines)+'\n',encoding="utf-8")
     observations=[]

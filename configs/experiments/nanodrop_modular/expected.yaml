@@ -1,5 +1,6 @@
 # Parent-side independent targets. Never passed to a worker or exposed by read_skill.
-version: nanodrop-targets-2.0.0
+# 2.1.0: experiment IDs renamed A, C, E -> A, B, C (C became B, E became C); targets unchanged.
+version: nanodrop-targets-2.1.0
 experiments:
   A:
     factors: [3, 7, 12]
@@ -10,7 +11,7 @@ experiments:
     drops_per_position: 1
     replicates: 1
     independent: true
-  C:
+  B:
     factors: [4, 8]
     preparation_volume_ul: 120
     wells: [B6, H6]
@@ -19,7 +20,7 @@ experiments:
     drops_per_position: 1
     replicates: 1
     independent: true
-  E:
+  C:
     factors: [3, 6, 9, 12, 15]
     preparation_volume_ul: 200
     wells: [A8, B8, C8, D8, E8]

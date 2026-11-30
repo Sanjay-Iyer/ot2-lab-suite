@@ -367,6 +367,26 @@ def test_failed_control_stops_before_any_ablation_condition(tmp_path, monkeypatc
     assert not manifest["control_gate"]["passed"] and len(manifest["attempts"]) == 2
 
 
+def test_failed_control_can_continue_when_asked(tmp_path, monkeypatch):
+    from src.agents.dye_demo.component_ablation import standardized
+    seen = []
+    base = load_config(DEFAULT_CONFIG)
+    def fake_part(specification):
+        seen.append(specification["condition"])
+        return {"session_id": specification["session_id"], "part": specification["part"],
+                "components": specification["components"], "configuration": base, "metrics": {}, "errors": []}
+    monkeypatch.setattr(standardized, "launch_part", fake_part)
+    monkeypatch.setattr(standardized, "evaluate_session", lambda *_: {"checks": {"scientific_correctness": False},
+                       "criteria": {}, "execution_seconds": 0, "reporting": {}})
+    monkeypatch.setattr(standardized, "source_snapshot", lambda *_: {})
+    monkeypatch.setattr(standardized, "simulator_version", lambda *_: "7.0.2")
+    result = standardized.main(["--output", str(tmp_path / "collection"), "--allow-ablations", "--conditions", "all",
+                                "--continue-after-failed-control"])
+    assert result == 1 and len(seen) == 10 and seen[:2] == ["01_control", "01_control"]
+    manifest = json.loads(next((tmp_path / "collection").glob("*/experiment_manifest.json")).read_text())
+    assert manifest["control_gate"]["passed"] is False and manifest["control_gate"]["bypassed"] is True
+
+
 def test_deadline_errors_use_bounded_logged_retry(spec, monkeypatch):
     from langchain_core.messages import AIMessage
     from src.core.config import Config

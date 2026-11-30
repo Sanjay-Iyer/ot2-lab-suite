@@ -53,7 +53,7 @@ Schema removal retains native function argument schemas and the compiler's inter
 
 ## Matrix, benchmark and controls
 
-The full matrix is three requests × five conditions × two parts = **15 two-part trials / 30 fresh sessions**, per replicate. All A/C/E controls for the selected replicates run before any ablation. If any control fails, all requested controls are still attempted and ablations are NOT RUN. A validated canonical control is mandatory for the modular benchmark; selecting ablations alone is rejected before any model call. There is no cross-collection control reuse or in-place conversation resume in this version.
+The full matrix is three requests (A, B, C) × five conditions × two parts = **15 two-part trials / 30 fresh sessions**, per replicate. The experiment IDs were renamed from A/C/E to A/B/C on 30 November 2026 (C became B, E became C; request and target content unchanged; fixtures version 2.1.0); collections made before that use the old IDs. All A/B/C controls for the selected replicates run before any ablation. If any control fails, all requested controls are still attempted and ablations are NOT RUN, unless `--continue-after-failed-control` is given: then every ablation still runs, the manifest records `control_gate.bypassed: true`, and each trial records `paired_control_passed` (false for every condition of an experiment/trial whose control failed). Such trials are exploratory, not control-validated, and the summary says so. A canonical control is mandatory for the modular benchmark; selecting ablations alone is rejected before any model call. There is no cross-collection control reuse or in-place conversation resume in this version.
 
 Primary P1 PASS requires canonical scientific correctness, the same complete normalized configuration as the corresponding successful control, valid generated protocol and successful agent-triggered simulation. P1 persistence is reported separately: a memory-ablated P1 may PASS scientific execution while failing the save step. P2 additionally requires legitimate source-linked recall/restoration, unchanged source configuration and a new simulation. Guessing an identical recipe without memory cannot pass recall. Exact source YAML/Python fidelity remains a separate endpoint, including faithful reproduction of an incorrect source.
 
@@ -72,8 +72,8 @@ ablation_results_generalized/TIMESTAMP/
   experiment_A/01_control/trial_001/part1_initial_experiment/
   experiment_A/01_control/trial_001/part2_recalled_experiment/
   experiment_A/02_without_schema/...
+  experiment_B/...
   experiment_C/...
-  experiment_E/...
   STUDY_SUMMARY.md
   STUDY_METRICS.csv / STUDY_METRICS.json
   STUDY_RESULTS.xlsx
@@ -86,13 +86,13 @@ ablation_results_generalized/TIMESTAMP/
   figures/  (16 PNG/SVG figures, captions and plotted-data CSV)
 ```
 
-Each experiment directory also has experiment_summary.md, experiment_metrics.csv/.json and ablation_comparison.md/.csv. The 17-sheet workbook covers overview, primary matrix, A/C/E, sessions and condition totals, LLM/tool usage, decisions/milestones/errors, skills/schema, timing, reuse, infrastructure and definitions. Headers freeze/filter, unavailable data remain explicit, numeric units are defined, and PASS/FAIL/INCONCLUSIVE formatting is consistent. It is a static export generated from the saved machine-readable evidence. Heavy workbook/figure export runs once after collection, outside agent timing; reporting and retrospective analysis time are separately recorded.
+Each experiment directory also has experiment_summary.md, experiment_metrics.csv/.json and ablation_comparison.md/.csv. The 17-sheet workbook covers overview, primary matrix, A/B/C, sessions and condition totals, LLM/tool usage, decisions/milestones/errors, skills/schema, timing, reuse, infrastructure and definitions. Headers freeze/filter, unavailable data remain explicit, numeric units are defined, and PASS/FAIL/INCONCLUSIVE formatting is consistent. It is a static export generated from the saved machine-readable evidence. Heavy workbook/figure export runs once after collection, outside agent timing; reporting and retrospective analysis time are separately recorded.
 
 Component fingerprints record skill files, schema JSON and selected agent/harness/compiler/exporter/performance implementations. Observed modification counts are zero only if every recorded fingerprint matches the baseline; otherwise unknown, never presumed zero. Input/target fixture changes are distinguished from implementation changes. Hash equality is not a complete environment attestation.
 
 ## Offline verification and limitations
 
-Use the existing HOME `ai` environment. The focused tests cover A/C/E JSON and prose representations, scientific mutations, actual deterministic compilation/export/simulation, interface boundaries, all-controls-first scheduling, 30-session isolation, missing-token/retry handling, first-attempt/correction traces, factor-to-well associations, milestones, paired controls, Excel and figure export. Synthetic example outputs are explicitly labelled OFFLINE SYNTHETIC TRACE — NOT LLM RESULTS. Deterministic simulator checks establish compatibility, not successful autonomous agent behavior.
+Use the existing HOME `ai` environment. The focused tests cover A/B/C JSON and prose representations, scientific mutations, actual deterministic compilation/export/simulation, interface boundaries, all-controls-first scheduling, 30-session isolation, missing-token/retry handling, first-attempt/correction traces, factor-to-well associations, milestones, paired controls, Excel and figure export. Synthetic example outputs are explicitly labelled OFFLINE SYNTHETIC TRACE — NOT LLM RESULTS. Deterministic simulator checks establish compatibility, not successful autonomous agent behavior.
 
 ```powershell
 Set-Location 'C:\code\opentrons_home\ot2-lab-suite'
