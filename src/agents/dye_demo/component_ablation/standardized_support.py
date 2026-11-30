@@ -55,7 +55,7 @@ _PERMANENT_CONNECTION_ERROR = re.compile(
     r"proxy authentication required|\b407\b", re.I)
 _NETWORK_TRANSPORT_ERROR = re.compile(
     r"\b(?:TransportError|NameResolutionError|ConnectionError|ConnectTimeout|ReadTimeout|"
-    r"ConnectionResetError|ConnectionAbortedError|ConnectionRefusedError|RemoteDisconnected|ProxyError|gaierror)\b|"
+    r"ConnectionResetError|ConnectionAbortedError|ConnectionRefusedError|BrokenPipeError|TimeoutError|RemoteDisconnected|ProxyError|gaierror)\b|"
     r"getaddrinfo failed|failed to resolve|temporary failure in name resolution|"
     r"name or service not known|nodename nor servname|network is unreachable|"
     r"connection (?:reset|refused|aborted)|winerror\s*(?:10053|10054|10060|10061|11001)", re.I)

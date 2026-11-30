@@ -67,6 +67,17 @@ def test_local_software_errors_are_not_network_failures(exception):
     assert nd.classify_failure(nd.exception_evidence(exception), [])['category'] == 'software_implementation_failure'
 
 
+@pytest.mark.parametrize('exception', [ConnectionAbortedError('Windows connection aborted'),
+    ConnectionRefusedError('Connection refused'), ConnectionResetError('Connection reset'),
+    BrokenPipeError('Pipe closed'), TimeoutError('Operation exceeded deadline')])
+def test_native_connection_errors_trigger_diagnostics_and_remain_retryable(exception):
+    from src.agents.dye_demo.component_ablation.standardized_support import retryable_provider_error
+    original = nd.exception_evidence(exception)
+    assert nd.infrastructure_exception(original)
+    assert nd.classify_failure(original,[])['category'] != 'software_implementation_failure'
+    assert retryable_provider_error(nd.evidence_text(original))
+
+
 def test_probe_auth_rejection_can_stop_retry_without_replacing_original():
     original = evidence('TransportError: getaddrinfo failed')
     result = nd.classify_failure(original, [dict(check='adc', exception=evidence('RefreshError: invalid_grant'))])

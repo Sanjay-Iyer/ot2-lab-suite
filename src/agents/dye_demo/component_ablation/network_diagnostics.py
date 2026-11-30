@@ -84,7 +84,8 @@ def infrastructure_exception(evidence: dict) -> bool:
     text = evidence_text(evidence)
     return any(n['module'].startswith(('google.','requests.','urllib3.','grpc','socket','ssl')) or n['http_status']
                for n in evidence['chain']) or bool(re.search(
-        r'TransportError|NameResolutionError|ConnectionError|ConnectTimeout|ReadTimeout|gaierror|'
+        r'TransportError|NameResolutionError|ConnectionError|ConnectionAbortedError|ConnectionRefusedError|'
+        r'ConnectionResetError|BrokenPipeError|RemoteDisconnected|ProxyError|TimeoutError|ConnectTimeout|ReadTimeout|gaierror|'
         r'getaddrinfo|failed to resolve|certificate|SSL|invalid_grant|invalid_client|'
         r'429|RESOURCE_EXHAUSTED|50[0234]|UNAVAILABLE|DEADLINE_EXCEEDED|timed? ?out', text, re.I))
 
@@ -113,7 +114,7 @@ def classify_failure(evidence: dict, checks: list[dict]) -> dict:
         basis = ['Original resolver exception.'] + (['Windows resolved the same host while the Python DNS probe failed; this does not establish why.'] if disparity else [])
     elif re.search(r'certificate|SSLError|TLS', text, re.I):
         category = 'tls_https_connection_failure';basis = ['Original TLS/certificate exception.']
-    elif re.search(r'ConnectTimeout|ConnectionRefused|ConnectionReset|connection (?:refused|reset|aborted)|network is unreachable', text, re.I):
+    elif re.search(r'ConnectTimeout|ConnectionRefused|ConnectionReset|ConnectionAborted|BrokenPipeError|RemoteDisconnected|connection (?:refused|reset|aborted)|network is unreachable', text, re.I):
         category = 'tcp_connectivity_failure';basis = ['Original connection establishment/reset exception.']
     elif 504 in statuses or re.search(r'DEADLINE_EXCEEDED|DeadlineExceeded|ReadTimeout', text, re.I):
         category = 'provider_timeout';basis = ['Original request timeout/deadline evidence.']
