@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from src.agents.dye_demo.component_ablation.plans import facts
 
-HARNESS_VERSION = "standardized-1.3.1"
+HARNESS_VERSION = "standardized-1.4.0"
 EVALUATOR_VERSION = "standardized-evaluator-1.3.1"
 PART1_PROMPT = ("Follow our standardized NanoDrop mini-print procedure to prepare and print the dye dilution samples. "
                 "Calculate the required volumes, generate the OT-2 protocol, simulate the experiment and save the "
@@ -48,8 +48,37 @@ def now() -> str:
     return datetime.now().astimezone().isoformat(timespec="milliseconds")
 
 
+_PERMANENT_CONNECTION_ERROR = re.compile(
+    r"invalid_grant|invalid_client|invalid credentials|permission_denied|permission denied|"
+    r"certificate_verify_failed|certificate verify failed|SSLCertVerificationError|"
+    r"proxy authentication required|\b407\b", re.I)
+_NETWORK_TRANSPORT_ERROR = re.compile(
+    r"\b(?:TransportError|NameResolutionError|ConnectionError|ConnectTimeout|ReadTimeout|"
+    r"ConnectionResetError|ConnectionAbortedError|ConnectionRefusedError|RemoteDisconnected|ProxyError|gaierror)\b|"
+    r"getaddrinfo failed|failed to resolve|temporary failure in name resolution|"
+    r"name or service not known|nodename nor servname|network is unreachable|"
+    r"connection (?:reset|refused|aborted)|winerror\s*(?:10053|10054|10060|10061|11001)", re.I)
+
+
+def network_transport_error(error: str) -> bool:
+    """Transient transport failures, without retrying certificate/policy/login rejection."""
+    return not _PERMANENT_CONNECTION_ERROR.search(error) and bool(_NETWORK_TRANSPORT_ERROR.search(error))
+
+
 def retryable_provider_error(error: str) -> bool:
-    return bool(re.search(r"429|RESOURCE_EXHAUSTED|500|502|503|504|UNAVAILABLE|INTERNAL|DEADLINE_EXCEEDED|timed? ?out", error, re.I))
+    if _PERMANENT_CONNECTION_ERROR.search(error):
+        return False
+    return network_transport_error(error) or bool(re.search(
+        r"429|RESOURCE_EXHAUSTED|500|502|503|504|UNAVAILABLE|INTERNAL|DEADLINE_EXCEEDED|timed? ?out", error, re.I))
+
+
+def provider_error_origin(error: str) -> str | None:
+    if _NETWORK_TRANSPORT_ERROR.search(error) or _PERMANENT_CONNECTION_ERROR.search(error):
+        return "infrastructure"
+    if retryable_provider_error(error) or re.search(
+            r"ChatGoogleGenerativeAIError|\b(?:RefreshError|DefaultCredentialsError|PermissionDenied|Unauthenticated)\b", error):
+        return "provider"
+    return None
 
 
 def provider_retry_delay(error: str, attempt: int) -> float | None:
@@ -60,7 +89,7 @@ def provider_retry_delay(error: str, attempt: int) -> float | None:
     suggested = float(hint.group(1)) + 1 if hint else 0.0
     if suggested > 60:
         return None
-    return max(min(60.0, 15.0 * attempt), suggested)
+    return max(min(60.0, 30.0 * attempt), suggested)
 
 
 def parse_final_answer(text: str) -> tuple[dict[str, Any], bool]:
@@ -140,6 +169,48 @@ class Events:
         with (self.folder / "conversation.txt").open("a", encoding="utf-8") as stream:
             stream.write(f"\n[{event['timestamp']}] {kind}\n{json.dumps(scrub(data), ensure_ascii=False, indent=2)}\n")
         return event
+
+
+def logged_wait(events: Events, kind: str, seconds: float, **context: Any) -> float:
+    """Preserve scheduled and actual waits, including an interrupted sleep."""
+    events.emit(kind, seconds=seconds, **context)
+    started, completed = time.perf_counter(), False
+    try:
+        time.sleep(seconds)
+        completed = True
+    finally:
+        elapsed = time.perf_counter() - started
+        events.emit(kind + "_completed", requested_seconds=seconds, actual_seconds=elapsed,
+                    completed=completed, **context)
+    return elapsed
+
+
+class RequestPacer:
+    """One collection's sequential workers share timing only, never scientific state.
+
+    No project-wide or cross-collection coordination is implied. Direct worker/test
+    specs without a shared path retain within-session pacing.
+    """
+    def __init__(self, interval: float, state_path: str | None = None):
+        self.interval = interval
+        self.state_path = Path(state_path) if state_path else None
+        self.last_request: float | None = None
+
+    def before_request(self, events: Events) -> float:
+        previous = None
+        if self.state_path:
+            state = json.loads(self.state_path.read_text(encoding="utf-8")) if self.state_path.exists() else {}
+            previous = state.get("last_request_epoch")
+            delay = float(previous) + self.interval - time.time() if previous is not None else 0.0
+        else:
+            delay = self.last_request + self.interval - time.perf_counter() if self.last_request is not None else 0.0
+        elapsed = logged_wait(events, "request_pacing", delay,
+                              scope="collection" if self.state_path else "session") if delay > 0 else 0.0
+        if self.state_path:
+            write_json(self.state_path, {"last_request_epoch": time.time(), "last_request_at": now(),
+                                         "session_id": events.session_id})
+        self.last_request = time.perf_counter()
+        return elapsed
 
 
 class Sample(BaseModel):

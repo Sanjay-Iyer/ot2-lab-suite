@@ -5,6 +5,9 @@ entry points and datasets are preserved. Default execution is **one full-compone
 control**, containing two genuinely fresh OS processes/model conversations. This
 runner has no physical mode and never imports a robot HTTP/SSH runner.
 
+Current execution and connectivity-retry commands are in
+[WORK_ABLATION_QUICKSTART.md](WORK_ABLATION_QUICKSTART.md).
+
 ## Scientific design
 
 The agent retrieves `skills/ablation_procedures/nanodrop_standardized_ablation.md`:
@@ -302,3 +305,25 @@ Fixed-target scientific correctness and overall task success remain false for
 the skill-ablated trial. Original results/snapshots are unchanged; a separate
 correction annotation and regression tests document the change. No LLM trial
 was repeated. See [transfer commands](standardized_ablation_transfer.md) for WORK.
+
+## Connectivity recovery (harness 1.4.0; evaluator remains 1.3.1)
+
+The WORK DNS/authentication transport failure (`oauth2.googleapis.com`,
+`NameResolutionError`, `getaddrinfo failed`) is now retryable infrastructure,
+alongside temporary connection failures. The default two additional attempts
+use 30/60-second backoff, with actual/scheduled waits and all original exceptions
+retained. Permanent credential, certificate and proxy-policy errors are not
+treated as permission to bypass network restrictions. Authentication is unchanged.
+
+Collection-wide request pacing now carries timing metadata across sequential
+fresh workers, including retries. The configured interval can add waiting beyond
+backoff; it is not a project-wide limiter for other processes or invocations.
+No scientific state is shared by pacing. Exhausted network retries retain zero
+returned model turns when no response was received, and are classified as
+infrastructure rather than implementation/scientific failure.
+
+Selected-condition execution can replace infrastructure-interrupted ablations
+without rerunning a successful control, but starts new isolated trials and does
+not resume or overwrite old conversations. Preserve both collections and disclose
+the new transport policy when interpreting timing. Prompts, scientific parameters,
+component definitions, memory isolation and evaluation criteria are unchanged.

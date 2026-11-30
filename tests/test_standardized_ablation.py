@@ -201,8 +201,8 @@ def test_daily_quota_is_not_retried_and_short_provider_hint_is_respected():
     from src.agents.dye_demo.component_ablation.standardized_support import provider_retry_delay
     assert provider_retry_delay('429 requests per day limit exceeded', 1) is None
     assert provider_retry_delay('retry in 39701s', 1) is None
-    assert provider_retry_delay('429 Please retry in 24.6s', 1) == 25.6
-    assert provider_retry_delay('503 unavailable', 2) == 30
+    assert provider_retry_delay('429 Please retry in 24.6s', 1) == 30
+    assert provider_retry_delay('503 unavailable', 2) == 60
 
 
 @pytest.mark.parametrize('part,reporting_accurate', [(1, False), (2, True)])
@@ -389,3 +389,182 @@ def test_deadline_errors_use_bounded_logged_retry(spec, monkeypatch):
     events = [json.loads(line) for line in (Path(spec["folder"]) / "events.jsonl").read_text().splitlines()]
     assert any(e["type"] == "api_retry" for e in events)
     assert reporting_checks({"components": spec["components"], "final_response": ""})["manual_review_required"] is False
+
+
+DNS_ERROR = ("TransportError: HTTPSConnectionPool(host='oauth2.googleapis.com', port=443): "
+             "Max retries exceeded with url: /token (Caused by NameResolutionError("
+             "Failed to resolve 'oauth2.googleapis.com' ([Errno 11001] getaddrinfo failed)))")
+
+
+@pytest.fixture
+def fake_clock(monkeypatch):
+    class Clock:
+        value = 1000.0
+        sleeps = None
+        def __init__(self): self.sleeps = []
+        def sleep(self, seconds):
+            self.sleeps.append(seconds)
+            self.value += seconds
+    clock = Clock()
+    monkeypatch.setattr('src.agents.dye_demo.component_ablation.standardized_support.time.time', lambda: clock.value)
+    monkeypatch.setattr('src.agents.dye_demo.component_ablation.standardized_support.time.perf_counter', lambda: clock.value)
+    monkeypatch.setattr('src.agents.dye_demo.component_ablation.standardized_support.time.sleep', clock.sleep)
+    return clock
+
+
+@pytest.mark.parametrize('error', [DNS_ERROR, 'socket.gaierror: name or service not known',
+    'ConnectionError: connection reset by peer', 'ConnectTimeout: auth endpoint',
+    'ReadTimeout: HTTPS request', 'ConnectionRefusedError: remote server',
+    'Temporary failure in name resolution', 'TransportError: Connection aborted'])
+def test_temporary_transport_errors_are_retryable_infrastructure(error):
+    from src.agents.dye_demo.component_ablation.standardized_support import provider_error_origin
+    assert retryable_provider_error(error)
+    assert provider_error_origin(error) == 'infrastructure'
+
+
+@pytest.mark.parametrize('error', ['RefreshError: invalid_grant', 'TransportError: certificate verify failed',
+    'SSLCertVerificationError: CERTIFICATE_VERIFY_FAILED', 'TransportError: proxy authentication required 407',
+    'PermissionDenied: permission_denied', '400 invalid scientific request'])
+def test_retry_policy_does_not_retry_login_policy_certificate_or_bad_request(error):
+    assert not retryable_provider_error(error)
+
+
+@pytest.mark.parametrize('interval,pacing_wait', [(25, 0), (60, 30), (90, 90)])
+def test_dns_retries_keep_one_scientific_turn_and_respect_interval(spec, monkeypatch, fake_clock, interval, pacing_wait):
+    from langchain_core.messages import AIMessage
+    from src.core.config import Config
+    from src.agents.dye_demo.component_ablation.standardized_agent import run_session
+    class Scripted:
+        model_fields = {}
+        def __init__(self): self.attempts = 0
+        def bind_tools(self, tools): return self
+        def invoke(self, messages):
+            self.attempts += 1
+            if self.attempts < 3: raise RuntimeError(DNS_ERROR)
+            return AIMessage(content=json.dumps({'status': 'clarification', 'summary': 'No experimental action performed.'}),
+                             usage_metadata={'input_tokens': 10, 'output_tokens': 5, 'total_tokens': 15})
+    monkeypatch.setattr(Config, 'get_llm', staticmethod(lambda **kwargs: Scripted()))
+    result = run_session({**spec, 'max_turns': 1, 'max_retries': 2, 'request_interval': interval, 'temperature': 0})
+    assert not result['errors'] and result['metrics']['returned_model_turns'] == 1
+    assert result['metrics']['provider_api_requests'] == 3 and result['metrics']['api_retries'] == 2
+    assert result['metrics']['retry_wait_seconds'] == 90 and result['metrics']['request_pacing_seconds'] == pacing_wait
+    events = [json.loads(s) for s in (Path(spec['folder'])/'events.jsonl').read_text(encoding='utf-8').splitlines()]
+    requests = [e for e in events if e['type'] == 'model_request']
+    assert {e['turn'] for e in requests} == {1}
+    assert all(b['elapsed_seconds']-a['elapsed_seconds'] >= interval for a,b in zip(requests,requests[1:]))
+    assert [e['seconds'] for e in events if e['type'] == 'api_retry'] == [30, 60]
+    assert [e['actual_seconds'] for e in events if e['type'] == 'api_retry_completed'] == [30, 60]
+    assert len([e for e in events if e['type'] == 'model_exception' and DNS_ERROR in e['error']]) == 2
+
+
+def test_exhausted_dns_is_infrastructure_not_science_or_implementation(spec, monkeypatch, fake_clock):
+    from src.core.config import Config
+    from src.agents.dye_demo.component_ablation.standardized_agent import run_session
+    class Unreachable:
+        model_fields = {}
+        def bind_tools(self, tools): return self
+        def invoke(self, messages): raise RuntimeError(DNS_ERROR)
+    monkeypatch.setattr(Config, 'get_llm', staticmethod(lambda **kwargs: Unreachable()))
+    result = run_session({**spec, 'max_turns': 18, 'max_retries': 2, 'request_interval': 0, 'temperature': 0})
+    assert result['error_origin'] == 'infrastructure'
+    assert result['metrics']['returned_model_turns'] == 0 and result['metrics']['tool_calls'] == 0
+    assert result['metrics']['provider_api_requests'] == 3 and result['metrics']['api_retries'] == 2
+    assert not result['agent_generated_protocol'] and not result['memory_saved']
+    folder = Path(spec['folder']);base = load_config(DEFAULT_CONFIG)
+    result['evaluation'] = evaluate_session(result, base, folder)
+    comparison = compare_parts(result, {**copy.deepcopy(result), 'part': 2}, folder.parent, base)
+    assert result['evaluation']['checks']['scientific_correctness'] is None
+    assert comparison['first_failure_stage'] == 'part1/infrastructure'
+    assert 'infrastructure_or_evaluator_failure' in comparison['failure_categories']
+    assert 'incorrect_experimental_plan' not in comparison['failure_categories']
+    assert not (folder/'protocol.py').exists() and not (folder/'simulation.log').exists()
+    events = [json.loads(s) for s in (folder/'events.jsonl').read_text(encoding='utf-8').splitlines()]
+    stopped = next(e for e in events if e['type'] == 'api_retry_stopped')
+    assert stopped['attempts'] == 3 and stopped['reason'] == 'retry_budget_exhausted'
+
+
+def test_adc_factory_transport_failure_has_separate_bounded_retry(spec, monkeypatch, fake_clock):
+    from langchain_core.messages import AIMessage
+    from src.core.config import Config
+    from src.agents.dye_demo.component_ablation.standardized_agent import run_session
+    attempts = []
+    class Scripted:
+        model_fields = {}
+        def bind_tools(self, tools): return self
+        def invoke(self, messages):
+            return AIMessage(content=json.dumps({'status': 'clarification', 'summary': 'No action performed.'}))
+    def factory(**kwargs):
+        attempts.append(kwargs)
+        if len(attempts) == 1: raise RuntimeError(DNS_ERROR)
+        return Scripted()
+    monkeypatch.setattr(Config, 'get_llm', staticmethod(factory))
+    result = run_session({**spec, 'max_turns': 1, 'max_retries': 2, 'request_interval': 0, 'temperature': 0})
+    assert not result['errors'] and len(attempts) == 2
+    assert result['metrics']['initialization_retries'] == 1 and result['metrics']['api_retries'] == 0
+    assert result['metrics']['provider_api_requests'] == 1 and result['metrics']['returned_model_turns'] == 1
+    assert fake_clock.sleeps == [30]
+
+
+def test_adc_factory_retry_exhaustion_preserves_zero_model_turns(spec, monkeypatch, fake_clock):
+    from src.core.config import Config
+    from src.agents.dye_demo.component_ablation.standardized_agent import run_session
+    def unreachable(**kwargs): raise RuntimeError(DNS_ERROR)
+    monkeypatch.setattr(Config, 'get_llm', staticmethod(unreachable))
+    result = run_session({**spec, 'max_turns': 1, 'max_retries': 2, 'request_interval': 0, 'temperature': 0})
+    assert result['error_origin'] == 'infrastructure'
+    assert result['metrics']['returned_model_turns'] == result['metrics']['provider_api_requests'] == 0
+    assert result['metrics']['initialization_retries'] == 2 and fake_clock.sleeps == [30, 60]
+    events = [json.loads(s) for s in (Path(spec['folder'])/'events.jsonl').read_text(encoding='utf-8').splitlines()]
+    assert len([e for e in events if e['type'] == 'model_initialization_exception']) == 3
+    assert next(e for e in events if e['type'] == 'initialization_retry_stopped')['reason'] == 'retry_budget_exhausted'
+
+
+def test_request_pacing_survives_fresh_session_instances(tmp_path, fake_clock):
+    from src.agents.dye_demo.component_ablation.standardized_support import RequestPacer
+    state = tmp_path/'request_pacing_state.json'
+    first = Events(tmp_path/'part1', 'first');second = Events(tmp_path/'part2', 'second')
+    RequestPacer(25, str(state)).before_request(first)
+    fake_clock.value += 7
+    waited = RequestPacer(25, str(state)).before_request(second)
+    assert waited == 18 and fake_clock.sleeps == [18]
+    metadata = json.loads(state.read_text(encoding='utf-8'))
+    assert metadata['last_request_epoch'] == 1025
+    assert set(metadata) == {'last_request_epoch', 'last_request_at', 'session_id'}
+    event = json.loads((tmp_path/'part2/events.jsonl').read_text(encoding='utf-8').splitlines()[0])
+    assert event['type'] == 'request_pacing' and event['scope'] == 'collection'
+
+
+def test_interrupted_retry_wait_retains_actual_wait_log(tmp_path, monkeypatch, fake_clock):
+    from src.agents.dye_demo.component_ablation.standardized_support import logged_wait
+    def interrupt(seconds):
+        fake_clock.value += 7
+        raise KeyboardInterrupt()
+    monkeypatch.setattr('src.agents.dye_demo.component_ablation.standardized_support.time.sleep', interrupt)
+    events = Events(tmp_path/'interrupted', 'wait')
+    with pytest.raises(KeyboardInterrupt): logged_wait(events, 'api_retry', 30, error=DNS_ERROR)
+    last = json.loads((tmp_path/'interrupted/events.jsonl').read_text(encoding='utf-8').splitlines()[-1])
+    assert not last['completed'] and last['actual_seconds'] == 7 and last['requested_seconds'] == 30
+
+
+def test_selected_ablations_restart_without_control_and_share_only_pacing(tmp_path, monkeypatch):
+    import sys
+    from src.agents.dye_demo.component_ablation import standardized
+    seen = []
+    monkeypatch.setenv('GEMINI_MODEL', 'offline-test-placeholder')
+    def fake_part(specification):
+        seen.append(specification)
+        return {'session_id': specification['session_id'], 'part': specification['part'],
+                'components': specification['components'], 'configuration': load_config(DEFAULT_CONFIG),
+                'metrics': {}, 'errors': [], 'final_response': 'No real model call.'}
+    monkeypatch.setattr(standardized, 'launch_part', fake_part)
+    monkeypatch.setattr(standardized, 'evaluate_session', lambda *_: {'checks': {'scientific_correctness': None},
+                       'criteria': {}, 'execution_seconds': 0, 'reporting': {}})
+    monkeypatch.setattr(standardized, 'source_snapshot', lambda *_: {})
+    monkeypatch.setattr(standardized, 'simulator_version', lambda *_: '7.0.2')
+    assert standardized.main(['--output', str(tmp_path/'collection'), '--allow-ablations', '--conditions',
+        '02_without_schema', '03_without_skills', '--simulator-python', sys.executable]) == 1
+    assert [s['condition'] for s in seen] == ['02_without_schema']*2 + ['03_without_skills']*2
+    assert [s['part'] for s in seen] == [1,2,1,2] and len({s['session_id'] for s in seen}) == 4
+    assert len({s['memory_directory'] for s in seen}) == 2
+    assert len({s['request_pacing_state'] for s in seen}) == 1
+    assert all('01_control' not in s['memory_directory'] for s in seen)

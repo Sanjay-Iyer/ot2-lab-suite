@@ -430,7 +430,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--simulator-python", default=None)
     parser.add_argument("--max-turns", type=int, default=18)
     parser.add_argument("--max-retries", type=int, default=2)
-    parser.add_argument("--request-interval", type=float, default=8.0)
+    parser.add_argument("--request-interval", type=float, default=8.0,
+                        help="Minimum seconds between model request starts across this collection's sequential sessions, including retries.")
     parser.add_argument("--llm-timeout", type=float, default=60.0)
     args = parser.parse_args(argv)
     if args.worker:
@@ -469,12 +470,19 @@ def main(argv: list[str] | None = None) -> int:
     snapshot = provenance / "starting_config.yaml"
     snapshot.write_text(yaml.safe_dump(base, sort_keys=False), encoding="utf-8")
     shutil.copy2(profile_path, provenance / "launcher_profile.yaml")
+    pacing_state = root / "request_pacing_state.json"
+    write_json(pacing_state, {"last_request_epoch": None, "last_request_at": None})
     start = time.perf_counter()
     manifest = {"run_id": run_id, "started_at": now(), "finished_at": None, "harness_version": HARNESS_VERSION,
                 "evaluator_version": EVALUATOR_VERSION, "environment_label": profile.get("session_label"),
                 "provider": Config.get_llm_provider(), "model": Config.get_gemini_model(), "temperature": temperature,
                 "generation_settings": {"temperature": temperature, "sdk_max_retries": 0, "wrapper_max_retries": args.max_retries,
                                         "requested_timeout_seconds": args.llm_timeout},
+                "infrastructure_retry_policy": {"maximum_retries_per_stage": args.max_retries,
+                    "backoff_seconds": [30, 60], "long_provider_waits_and_daily_quotas_not_retried": True},
+                "request_pacing": {"scope": "collection_sequential_workers", "state_file": pacing_state.name,
+                    "minimum_interval_seconds": args.request_interval, "applies_to_retries": True,
+                    "shared_scientific_state": False, "cross_collection_coordination": False},
                 "conditions": {name: CONDITIONS[name] for name in selected}, "all_available_conditions": CONDITIONS,
                 "trials_per_condition": args.trials, "python": platform.python_version(), "platform": platform.platform(),
                 "dependencies": dependencies(), "simulator_version": simulator_version(simulator), "protocol_api_version": "2.15",
@@ -510,6 +518,7 @@ def main(argv: list[str] | None = None) -> int:
                         "starting_config": str(snapshot), "memory_directory": str(memory), "simulator": simulator,
                         "temperature": temperature, "max_turns": args.max_turns, "max_retries": args.max_retries,
                         "request_interval": args.request_interval, "llm_timeout": args.llm_timeout}
+                spec["request_pacing_state"] = str(pacing_state)
                 print(f"{condition} trial {trial_number} Part {part}: starting fresh process", flush=True)
                 result = launch_part(spec)
                 result["evaluation"] = evaluate_session(result, base, trial / name)

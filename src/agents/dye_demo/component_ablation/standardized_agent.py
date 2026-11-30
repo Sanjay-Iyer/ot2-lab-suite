@@ -20,7 +20,8 @@ from src.agents.dye_demo.component_ablation.plans import export_protocol, resolv
 from src.agents.dye_demo.component_ablation.text_plan import TextPlan, operations_for, read_text_plan
 from src.agents.dye_demo.component_ablation.standardized_support import (
     Events, FinalAnswer, ScientificPlan, SKILL_NAME, SKILL_RELATIVE, canonical, digest, now, normalize,
-    parse_final_answer, plan_evidence, provider_retry_delay, retryable_provider_error, scrub, sha_file, usage, write_json,
+    RequestPacer, logged_wait, parse_final_answer, plan_evidence, provider_error_origin,
+    provider_retry_delay, retryable_provider_error, scrub, sha_file, usage, write_json,
 )
 from src.agents.dye_demo.memory import load_index, load_run, save_run, user_id
 from src.agents.dye_demo.model import REPO, load_config
@@ -325,6 +326,7 @@ def run_session(spec: dict[str, Any]) -> dict[str, Any]:
     started = now()
     timer = time.perf_counter()
     metrics: dict[str, Any] = {"returned_model_turns": 0, "provider_api_requests": 0, "api_retries": 0,
+                               "initialization_retries": 0, "retry_wait_seconds": 0.0, "request_pacing_seconds": 0.0,
                                "native_transport_requests": None, "model_invocation_seconds": 0.0,
                                "estimated_api_cost": None, "cost_unavailable_reason": "No verified price/currency configuration.",
                                "request_counting_scope": "observable model.invoke calls; SDK retries configured to zero"}
@@ -338,11 +340,33 @@ def run_session(spec: dict[str, Any]) -> dict[str, Any]:
         context = "CURRENT STARTUP PLAN\n" + plain_plan(tools.initial) + "\n\nSCIENTIST'S MESSAGE\n" + spec["prompt"]
         events.emit("session_started", pid=os.getpid(), parent_pid=os.getppid(), components=spec["components"],
                     part=spec["part"], initial_configuration_sha256=digest(normalize(tools.initial)),
+                    request_pacing_scope="collection" if spec.get("request_pacing_state") else "session",
+                    minimum_request_interval_seconds=spec["request_interval"],
                     fresh_session={"conversation_history": False, "previous_working_plan": False, "previous_model_object": False,
                                    "previous_protocol_state": False, "prior_records_only_via_memory_tools": True})
         events.emit("system_prompt", content=prompt, sha256=digest(prompt))
         events.emit("user_prompt", content=spec["prompt"], supplied_context=context, sha256=digest(spec["prompt"]))
-        llm = Config.get_llm(temperature=spec["temperature"], max_retries=0)
+        # Factory construction may itself refresh ADC. Retry transport failures
+        # without changing credentials or counting an unreturned scientific turn.
+        for attempt in range(1, spec["max_retries"] + 2):
+            try:
+                llm = Config.get_llm(temperature=spec["temperature"], max_retries=0)
+                break
+            except Exception as exc:
+                error = scrub(f"{type(exc).__name__}: {exc}")
+                transient = retryable_provider_error(error)
+                events.emit("model_initialization_exception", attempt=attempt, error=error,
+                            error_origin=provider_error_origin(error), retryable=transient)
+                delay = provider_retry_delay(error, attempt) if transient else None
+                if attempt > spec["max_retries"] or delay is None:
+                    events.emit("initialization_retry_stopped", attempts=attempt, error=error,
+                                error_origin=provider_error_origin(error),
+                                reason="retry_budget_exhausted" if transient and delay is not None else "not_retryable_or_long_provider_wait")
+                    raise
+                metrics["initialization_retries"] += 1
+                metrics["retry_wait_seconds"] += logged_wait(events, "initialization_retry", delay,
+                    failed_attempt=attempt, next_attempt=attempt + 1, error=error,
+                    error_origin=provider_error_origin(error))
         timeout_field = next((key for key in ("timeout", "request_timeout") if key in type(llm).model_fields), None)
         if timeout_field:
             setattr(llm, timeout_field, spec.get("llm_timeout", 60.0))
@@ -355,16 +379,12 @@ def run_session(spec: dict[str, Any]) -> dict[str, Any]:
         model = llm.bind_tools(bound) if bound else llm
         by_name = {tool.name: tool for tool in bound}
         messages = [SystemMessage(prompt), HumanMessage(context)]
-        last_request = 0.0
+        pacer = RequestPacer(spec["request_interval"], spec.get("request_pacing_state"))
         for turn in range(1, spec["max_turns"] + 1):
             reply = None
             for attempt in range(1, spec["max_retries"] + 2):
-                delay = last_request + spec["request_interval"] - time.perf_counter()
-                if delay > 0:
-                    events.emit("request_pacing", seconds=delay)
-                    time.sleep(delay)
+                metrics["request_pacing_seconds"] += pacer.before_request(events)
                 metrics["provider_api_requests"] += 1
-                last_request = time.perf_counter()
                 events.emit("model_request", turn=turn, attempt=attempt, message_count=len(messages))
                 invocation = time.perf_counter()
                 try:
@@ -385,13 +405,18 @@ def run_session(spec: dict[str, Any]) -> dict[str, Any]:
                     metrics["model_invocation_seconds"] += elapsed
                     error = scrub(f"{type(exc).__name__}: {exc}")
                     transient = retryable_provider_error(error)
-                    events.emit("model_exception", turn=turn, attempt=attempt, seconds=elapsed, error=error)
+                    events.emit("model_exception", turn=turn, attempt=attempt, seconds=elapsed, error=error,
+                                error_origin=provider_error_origin(error), retryable=transient)
                     retry_delay = provider_retry_delay(error, attempt) if transient else None
                     if attempt > spec["max_retries"] or retry_delay is None:
+                        events.emit("api_retry_stopped", turn=turn, attempts=attempt, error=error,
+                                    error_origin=provider_error_origin(error),
+                                    reason="retry_budget_exhausted" if transient and retry_delay is not None else "not_retryable_or_long_provider_wait")
                         raise
                     metrics["api_retries"] += 1
-                    events.emit("api_retry", next_attempt=attempt + 1, seconds=retry_delay, error=error)
-                    time.sleep(retry_delay)
+                    metrics["retry_wait_seconds"] += logged_wait(events, "api_retry", retry_delay,
+                        turn=turn, failed_attempt=attempt, next_attempt=attempt + 1,
+                        error=error, error_origin=provider_error_origin(error))
             if reply is None:
                 raise RuntimeError("No model response returned.")
             messages.append(reply)
@@ -418,7 +443,7 @@ def run_session(spec: dict[str, Any]) -> dict[str, Any]:
             raise RuntimeError("No valid final answer within the bounded model-turn budget.")
     except Exception as exc:
         errors.append(scrub(f"{type(exc).__name__}: {exc}"))
-        error_origin = "provider" if retryable_provider_error(errors[-1]) or "ChatGoogleGenerativeAIError" in errors[-1] else (
+        error_origin = provider_error_origin(errors[-1]) or (
             "agent_turn_budget_or_output_contract" if "No valid final answer within" in errors[-1] else "implementation_or_unclassified")
         events.emit("session_exception", error=errors[-1], error_origin=error_origin)
     metrics.update(tool_calls=len(tools.calls), individual_tool_seconds=[{"name": c["name"], "seconds": c["seconds"]} for c in tools.calls],
