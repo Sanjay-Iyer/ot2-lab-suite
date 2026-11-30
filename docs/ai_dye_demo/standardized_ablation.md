@@ -282,3 +282,23 @@ control and all five conditions, temperature 0, timeout 120 seconds, 18 model
 turns, two wrapper retries and 15-second request pacing. Scientific parameters
 and user prompts are unchanged. If that provider is also unusable, complete
 offline verification/reporting and identify uncollected conditions explicitly.
+
+## Completed HOME collection and post-collection evaluator correction
+
+`ablation_results_standardized/20261129_184113_773452/` contains the completed
+one-trial, five-condition HOME study, including ten actual LLM sessions. Both
+control parts passed. Without schema completed after two recovered text-decoder
+failures; without skills executed and faithfully reproduced the wrong startup
+recipe; without laboratory tools produced a correct plan but no execution;
+without memory simulated correctly in Part 1 but could not persist or recall it.
+The complete standalone `FINAL_ABLATION_REPORT.md` and verification evidence are
+in that ignored timestamped directory and should be archived separately.
+
+All trials used frozen version 1.3.0, Gemini 3.5 Flash-Lite and the same settings.
+After all ten sessions and integrity checks completed, reviewer-confirmed version
+1.3.1 narrowed an overbroad reporting rule: a Part 1 scientific mismatch cannot
+make a truthful Part 2 claim of exact reproduction of that saved source false.
+Fixed-target scientific correctness and overall task success remain false for
+the skill-ablated trial. Original results/snapshots are unchanged; a separate
+correction annotation and regression tests document the change. No LLM trial
+was repeated. See [transfer commands](standardized_ablation_transfer.md) for WORK.

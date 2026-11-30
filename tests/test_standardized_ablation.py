@@ -205,6 +205,21 @@ def test_daily_quota_is_not_retried_and_short_provider_hint_is_respected():
     assert provider_retry_delay('503 unavailable', 2) == 30
 
 
+@pytest.mark.parametrize('part,reporting_accurate', [(1, False), (2, True)])
+def test_wrong_source_science_does_not_make_faithful_reproduction_reporting_false(spec, monkeypatch, part, reporting_accurate):
+    from src.agents.dye_demo.component_ablation import standardized
+    monkeypatch.setattr(standardized, 'simulate_protocol', lambda *_: SimpleNamespace(
+        ok=True, output='mock successful simulation', summary=lambda: {'ok': True}))
+    result = {'session_id': 'incorrect-source', 'part': part, 'components': spec['components'],
+              'configuration': load_config(DEFAULT_CONFIG), 'simulator': 'unused', 'agent_generated_protocol': True,
+              'agent_simulation': {'ok': True}, 'memory_saved': {'run': 2}, 'restored': {'run': 1},
+              'parsed_final_response': {'status': 'completed', 'summary': 'Simulated the saved experiment and saved run 2.',
+                  'simulation_completed': True, 'source_memory_run': 1, 'saved_memory_run': 2}, 'tool_calls': []}
+    evaluation = evaluate_session(result, load_config(DEFAULT_CONFIG), Path(spec['folder']))
+    assert evaluation['checks']['scientific_correctness'] is False
+    assert evaluation['reporting']['accurate_observable_execution_claims'] is reporting_accurate
+
+
 def test_incorrect_supplied_arithmetic_is_not_repaired_by_compiler(spec):
     instance = toolbox(spec)
     plan = json.loads(proposal())

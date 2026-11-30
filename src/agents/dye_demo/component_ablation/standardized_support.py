@@ -16,8 +16,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from src.agents.dye_demo.component_ablation.plans import facts
 
-HARNESS_VERSION = "standardized-1.3.0"
-EVALUATOR_VERSION = "standardized-evaluator-1.3.0"
+HARNESS_VERSION = "standardized-1.3.1"
+EVALUATOR_VERSION = "standardized-evaluator-1.3.1"
 PART1_PROMPT = ("Follow our standardized NanoDrop mini-print procedure to prepare and print the dye dilution samples. "
                 "Calculate the required volumes, generate the OT-2 protocol, simulate the experiment and save the "
                 "completed experimental configuration.")
