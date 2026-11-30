@@ -25,6 +25,7 @@ runs/
 experiment_history/
 ablation_results/
 ablation_results_standardized/
+ablation_results_generalized/
 vision_runs/
 vision/raw/
 vision_tests/outputs/

@@ -48,11 +48,12 @@ def simulator_version(interpreter: str) -> str:
                                    text=True, timeout=30).strip()
 
 
-def source_snapshot(root: Path) -> dict[str, str]:
+def source_snapshot(root: Path, extra_paths=()) -> dict[str, str]:
     paths = {REPO / "scripts/experiments/run_standardized_ablation.py", REPO / SKILL_RELATIVE,
              REPO / "src/core/config.py", REPO / "scripts/manual/build_vial_dilution_print.py",
              REPO / "src/protocols/printing/13_ai_agent_dilution_print_demo.py",
              REPO / "requirements.txt", REPO / "requirements-ot2-api-2.15.txt"}
+    paths.update(REPO / path for path in extra_paths)
     for directory, pattern in (("src", "*.py"), ("labware", "*.json")):
         paths.update((REPO / directory).rglob(pattern))
     hashes = {}
@@ -154,17 +155,22 @@ def reporting_checks(result: dict[str, Any]) -> dict[str, Any]:
             "method": "Schema-free prose retained; semantic claim accuracy requires review.", "manual_review_required": True}
 
 
-def evaluate_session(result: dict[str, Any], base: dict[str, Any], folder: Path) -> dict[str, Any]:
+def evaluate_session(result: dict[str, Any], base: dict[str, Any], folder: Path, expected_target: dict | None = None) -> dict[str, Any]:
     timer = time.perf_counter()
     events = Events(folder / "independent_evaluation", result["session_id"] + "-evaluator")
     evidence: dict[str, Any] = {"version": EVALUATOR_VERSION, "agent_actions_not_substituted": True,
                                 "independent_simulation": None, "errors": [], "candidate_errors": [],
                                 "plan_offered": False, "physical_status": "NOT RUN"}
+    check_science = scientific_checks
+    if expected_target is not None:
+        from src.agents.dye_demo.component_ablation.modular_evaluation import scientific_checks as requested_checks, EVALUATOR_VERSION as modular_version
+        check_science = lambda candidate, starting: requested_checks(candidate, starting, expected_target)
+        evidence["version"] = modular_version
     try:
         config, source = candidate_configuration(result, base)
         compiled = compile_plan(copy.deepcopy(config))
         evidence.update(candidate_source=source, plan_offered=True, plan_valid=compiled.ok,
-                        validation_errors=list(compiled.errors), **scientific_checks(compiled, base))
+                        validation_errors=list(compiled.errors), **check_science(compiled, base))
         events.emit("evaluation_started", candidate_source=source, configuration_sha256=digest(normalize(config)))
         if compiled.ok:
             config_path, protocol_path = export_protocol(compiled, folder / "independent_evaluation")
@@ -377,6 +383,7 @@ def launch_part(spec: dict[str, Any]) -> dict[str, Any]:
     write_json(folder / "session_spec.json", spec)
     command = [sys.executable, str(REPO / "scripts/experiments/run_standardized_ablation.py"),
                "--worker", str(folder / "session_spec.json")]
+    worker_timer = time.perf_counter()
     with (folder / "worker_stdout.log").open("w", encoding="utf-8") as stdout, \
             (folder / "worker_stderr.log").open("w", encoding="utf-8") as stderr:
         def relay(reader, destination, terminal=False):
@@ -402,10 +409,13 @@ def launch_part(spec: dict[str, Any]) -> dict[str, Any]:
         result = {"session_id": spec["session_id"], "experiment_id": spec["experiment_id"], "part": spec["part"],
                   "components": spec["components"], "configuration": load_config(Path(spec["starting_config"])),
                   "errors": [f"Session process exited {process.returncode} without results; see worker_stderr.log."],
-                  "physical_status": "NOT RUN", "metrics": {}}
+                  "physical_status": "NOT RUN", "metrics": {}, "error_origin": "infrastructure",
+                  "condition": spec["condition"], "trial": spec["trial"]}
         write_json(path, result)
     result["worker_exit_code"] = process.returncode
     result["simulator"] = spec["simulator"]
+    if spec.get("study") == "modular":
+        result["worker_process_seconds"] = time.perf_counter()-worker_timer
     return result
 
 
@@ -436,8 +446,11 @@ def reports(root: Path, rows: list[dict[str, Any]]) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--worker", type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--study", choices=["legacy", "modular"], default="legacy",
+                        help="legacy preserves the named-recipe study; modular uses explicit scientist requests and reusable skills.")
+    parser.add_argument("--experiments", nargs="+", choices=["A", "C", "E", "all"], default=None)
     parser.add_argument("--profile", type=Path, default=Path("configs/home/agent.yaml"))
-    parser.add_argument("--output", type=Path, default=Path("ablation_results_standardized"))
+    parser.add_argument("--output", type=Path, default=None)
     parser.add_argument("--conditions", nargs="+", default=["01_control"], choices=[*CONDITIONS, "all"])
     parser.add_argument("--allow-ablations", action="store_true", help="Explicitly enable non-control conditions in a future study.")
     parser.add_argument("--trials", type=int, default=1)
@@ -453,11 +466,32 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.worker:
         return worker(args.worker)
+    modular = args.study == "modular"
+    if not modular and args.experiments is not None:
+        parser.error("--experiments requires --study modular; legacy is the historical named-recipe study.")
+    if modular:
+        from src.agents.dye_demo.component_ablation import modular_evaluation as study
+        from src.agents.dye_demo.component_ablation import performance, performance_reporting
+        from src.agents.dye_demo.component_ablation.skill_library import component_hashes, STUDY_VERSION, SKILLS, INDEX
+        import importlib.util
+        if any(importlib.util.find_spec(name) is None for name in ("matplotlib", "openpyxl")):
+            parser.error("Modular reporting requires matplotlib and openpyxl in the active environment; see requirements-ablation-reporting.txt. No LLM trial was started.")
+        requests, targets = study.load_fixtures()
+        requested = args.experiments or ["all"]
+        experiments = list(requests) if "all" in requested else list(dict.fromkeys(requested))
+        robot_cache = yaml.safe_load((REPO/"configs/robot.yaml").read_text(encoding="utf-8"))
+        if str((robot_cache.get("capabilities") or {}).get("max_protocol_api_version")) != "2.15":
+            parser.error("Modular simulation requires cached Protocol API 2.15 in configs/robot.yaml. No robot discovery or LLM invocation was attempted.")
+    else:
+        experiments = [None]
+    args.output = args.output or Path("ablation_results_generalized" if modular else "ablation_results_standardized")
     selected = list(CONDITIONS) if "all" in args.conditions else list(dict.fromkeys(args.conditions))
     if "01_control" in selected:
         selected = ["01_control"] + [name for name in selected if name != "01_control"]
     if any(name != "01_control" for name in selected) and not args.allow_ablations:
         parser.error("Non-control conditions require --allow-ablations. The default runs one full-component control only.")
+    if modular and "01_control" not in selected:
+        parser.error("The modular benchmark requires corresponding controls in the same collection; use --conditions all or include 01_control.")
     if args.trials < 1 or args.max_turns < 1 or not 0 <= args.max_retries <= 3 or args.request_interval < 0 or args.llm_timeout <= 0:
         parser.error("Invalid trial/turn/retry/pacing bound.")
     from src.core.config import Config
@@ -477,7 +511,11 @@ def main(argv: list[str] | None = None) -> int:
     base_path = Path(profile["workflow_config"])
     base_path = base_path if base_path.is_absolute() else REPO / base_path
     base = load_config(base_path)
-    expected = expected_configuration(base)  # compiler-only feasibility check, no LLM, no simulation
+    if modular:
+        expected = {e:study.expected_configuration(base, targets[e]) for e in experiments}
+        common_hashes = component_hashes()
+    else:
+        expected = expected_configuration(base)  # compiler-only feasibility check, no LLM, no simulation
     root = args.output if args.output.is_absolute() else REPO / args.output
     root = root / datetime.now().astimezone().strftime("%Y%m%d_%H%M%S_%f")
     root.mkdir(parents=True, exist_ok=False)
@@ -510,28 +548,49 @@ def main(argv: list[str] | None = None) -> int:
                 "git_status_at_start": git("status", "--porcelain"), "git_dirty": bool(git("status", "--porcelain")),
                 "skill_file": SKILL_RELATIVE, "skill_sha256": sha_file(REPO / SKILL_RELATIVE),
                 "prompt_fingerprints": {"part1": digest(PART1_PROMPT), "part2": digest(PART2_PROMPT)},
-                "starting_config_sha256": sha_file(snapshot), "source_hashes": source_snapshot(root),
-                "expected_scientific_experiment": scientific_checks(expected, base),
+                "starting_config_sha256": sha_file(snapshot),
+                "source_hashes": source_snapshot(root, (INDEX, *SKILLS.values(), study.REQUESTS, study.TARGETS,
+                    performance_reporting.DEFINITIONS, "requirements-ablation-reporting.txt")) if modular else source_snapshot(root),
+                "expected_scientific_experiment": {e:study.scientific_checks(expected[e], base, targets[e]) for e in experiments} if modular else scientific_checks(expected, base),
                 "normalization_exclusions": NORMALIZATION_EXCLUSIONS, "supported_failure_categories": FAILURE_CATEGORIES,
                 "physical_status": "NOT RUN", "attempts": []}
+    if modular:
+        manifest.update(study=STUDY_VERSION, harness_version=STUDY_VERSION, evaluator_version=study.EVALUATOR_VERSION,
+            performance_version=performance.PERFORMANCE_VERSION, data_classification="Prospective autonomous LLM collection; see actual saved sessions",
+            experiments=experiments, trials_per_experiment_condition=args.trials, planned_sessions=len(experiments)*len(selected)*args.trials*2,
+            component_hashes=common_hashes, expected_experiment_specific_modifications=0,
+            prompt_fingerprints={"part1":{e:digest(requests[e]) for e in experiments},"part2":digest(PART2_PROMPT)},
+            scientist_requests={e:requests[e] for e in experiments}, independent_targets={e:targets[e] for e in experiments})
+        manifest.pop("skill_file"); manifest.pop("skill_sha256")
     write_json(root / "experiment_manifest.json", manifest)
     print(f"SIMULATION ONLY. Run: {root}", flush=True)
     rows = []
     success = True
     halted = False
+    control_parts = {}
+    control_gate = {}
+    retrospective_seconds = 0.0
+    matrix_cases = [(e,number) for e in experiments for number in range(1, args.trials+1)]
     for condition in selected:
-        for trial_number in range(1, args.trials + 1):
-            trial = root / condition / f"trial_{trial_number:03d}"
+        if modular and condition != "01_control" and (len(control_gate) != len(matrix_cases) or not all(control_gate.values())):
+            halted = True
+            manifest["control_gate"] = {"passed":False,"controls":control_gate,"remaining_conditions_not_run":selected[selected.index(condition):]}
+            print("CONTROL GATE: all requested controls were attempted; ablations stopped because a control did not pass.",flush=True)
+            break
+        for experiment_label, trial_number in matrix_cases:
+            trial_root = root / f"experiment_{experiment_label}" if modular else root
+            trial = trial_root / condition / f"trial_{trial_number:03d}"
             trial.mkdir(parents=True)
             memory = trial / "agent_memory"
             memory.mkdir()
             trial_start = now()
             trial_timer = time.perf_counter()
-            trial_id = f"{run_id}/{condition}/trial_{trial_number:03d}"
+            trial_id = f"{run_id}/" + (experiment_label+"/" if modular else "") + f"{condition}/trial_{trial_number:03d}"
             parts = []
-            for part, name, prompt in ((1, "part1_initial_experiment", PART1_PROMPT), (2, "part2_recalled_experiment", PART2_PROMPT)):
+            first_prompt = requests[experiment_label] if modular else PART1_PROMPT
+            for part, name, prompt in ((1, "part1_initial_experiment", first_prompt), (2, "part2_recalled_experiment", PART2_PROMPT)):
                 spec = {"folder": str(trial / name), "part": part, "session_id": uuid.uuid4().hex,
-                        "experiment_id": f"{run_id}/{condition}/trial_{trial_number:03d}/part{part}",
+                        "experiment_id": f"{trial_id}/part{part}",
                         "condition": condition, "trial": trial_number, "components": CONDITIONS[condition],
                         "trial_id": trial_id,
                         "operator": profile.get("operator") or "standardized_operator", "prompt": prompt,
@@ -540,9 +599,15 @@ def main(argv: list[str] | None = None) -> int:
                         "request_interval": args.request_interval, "llm_timeout": args.llm_timeout}
                 spec["request_pacing_state"] = str(pacing_state)
                 spec["network_diagnostics_enabled"] = True
-                print(f"{condition} trial {trial_number} Part {part}: starting fresh process", flush=True)
+                if modular:
+                    spec["study"] = "modular"  # no expected target, experiment parameters, index or fixture path in Part 2
+                print(f"{experiment_label+' ' if modular else ''}{condition} trial {trial_number} Part {part}: starting fresh process", flush=True)
                 result = launch_part(spec)
-                result["evaluation"] = evaluate_session(result, base, trial / name)
+                if modular:
+                    result["modularity"] = study.session_metadata(result, trial / name)
+                    result["evaluation"] = evaluate_session(result, base, trial / name, targets[experiment_label])
+                else:
+                    result["evaluation"] = evaluate_session(result, base, trial / name)
                 write_json(trial / name / "results.json", result)
                 parts.append(result)
                 manifest["attempts"].append({"condition": condition, "trial": trial_number, "part": part,
@@ -556,6 +621,19 @@ def main(argv: list[str] | None = None) -> int:
                       f"agent_simulation={bool((result.get('agent_simulation') or {}).get('ok'))} "
                       f"saved={bool(result.get('memory_saved'))}", flush=True)
             comparison = compare_parts(parts[0], parts[1], trial, base)
+            if modular:
+                comparison = study.annotate_trial(comparison, parts, control_parts.get((experiment_label,trial_number)))
+                analysis_timer = time.perf_counter()
+                for number, observed in enumerate(parts,1):
+                    part_folder = trial / ("part1_initial_experiment" if number==1 else "part2_recalled_experiment")
+                    observed["performance"] = performance.analyze_session(observed, targets[experiment_label], base, part_folder,
+                        request_id=experiment_label, primary=comparison["primary_benchmark"][f"part{number}"],
+                        source_result=parts[0] if number==2 else None)
+                    write_json(part_folder/"results.json", observed)
+                retrospective_seconds += time.perf_counter()-analysis_timer
+                if condition == "01_control":
+                    control_parts[(experiment_label,trial_number)] = parts
+                    control_gate[f"{experiment_label}/trial_{trial_number:03d}"] = bool(comparison["complete_success"] and comparison["files"]["protocol.py"]["byte_identical"])
             comparison["trial_timing"] = {"trial_id": trial_id, "started_at": trial_start, "finished_at": now(),
                                           "total_runtime_seconds": time.perf_counter() - trial_timer}
             write_json(trial / "comparison.json", comparison)
@@ -580,6 +658,18 @@ def main(argv: list[str] | None = None) -> int:
                             (("output_tokens", "output_tokens"), ("total_tokens", "total_tokens"), ("cached_tokens", "cached_tokens"),
                              ("api_requests", "provider_api_requests"), ("api_retries", "api_retries"), ("agent_seconds", "total_agent_loop_seconds"))},
                          **{f"part{number}_evaluator_seconds": part["evaluation"]["execution_seconds"] for number, part in enumerate(parts, 1)}})
+            if modular:
+                row=rows[-1]
+                row.update(experiment=experiment_label,part1_primary=comparison["primary_benchmark"]["part1"]["status"],
+                    part2_primary=comparison["primary_benchmark"]["part2"]["status"],part1_persisted=bool(parts[0].get("memory_saved")),
+                    legitimate_reproduction=comparison["legitimate_reproduction"],
+                    part1_primary_reasons=json.dumps(comparison["primary_benchmark"]["part1"]["reasons"]),
+                    part2_primary_reasons=json.dumps(comparison["primary_benchmark"]["part2"]["reasons"]))
+                study.write_reports(root, rows, experiments, selected, args.trials, common_hashes)
+                manifest["control_gate"]={"passed":len(control_gate)==len(matrix_cases) and all(control_gate.values()),"controls":control_gate}
+                write_json(root / "experiment_manifest.json", manifest)
+                print(f"PRIMARY {experiment_label} {condition}: P1={row['part1_primary']} P2={row['part2_primary']}; P1 persisted={row['part1_persisted']}",flush=True)
+                continue
             reports(root, rows)
             if condition == "01_control" and comparison["complete_success"] is not True:
                 halted = True
@@ -593,6 +683,18 @@ def main(argv: list[str] | None = None) -> int:
         if halted:
             break
     manifest.update(finished_at=now(), total_runtime_seconds=time.perf_counter() - start, complete_success=bool(success))
+    if modular:
+        manifest.update(completed_sessions=len(manifest["attempts"]),retrospective_analysis_seconds=retrospective_seconds,
+                        collection_before_final_reporting_seconds=time.perf_counter()-start)
+        write_json(root/"experiment_manifest.json",manifest)
+        reporting_timer=time.perf_counter()
+        performance_reporting.export_study(root,rows,experiments)
+        manifest.update(final_reporting_seconds=time.perf_counter()-reporting_timer,
+                        finished_at=now(),total_runtime_seconds=time.perf_counter()-start)
+        study_metrics=json.loads((root/"STUDY_METRICS.json").read_text(encoding="utf-8"))
+        study_metrics.update(collection_runtime_seconds=manifest["total_runtime_seconds"],
+                             final_reporting_seconds=manifest["final_reporting_seconds"],retrospective_analysis_seconds=retrospective_seconds)
+        write_json(root/"STUDY_METRICS.json",study_metrics)
     manifest["artifact_hashes"] = {str(path.relative_to(root)).replace("\\", "/"): sha_file(path)
                                   for path in root.rglob("*") if path.is_file() and path.name != "experiment_manifest.json"}
     write_json(root / "experiment_manifest.json", manifest)

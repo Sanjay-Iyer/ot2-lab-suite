@@ -1,0 +1,30 @@
+# Parent-side independent targets. Never passed to a worker or exposed by read_skill.
+version: nanodrop-targets-2.0.0
+experiments:
+  A:
+    factors: [3, 7, 12]
+    preparation_volume_ul: 140
+    wells: [B10, D10, F10]
+    paper_positions: [A2, C2, E2]
+    droplet_volume_ul: 4
+    drops_per_position: 1
+    replicates: 1
+    independent: true
+  C:
+    factors: [4, 8]
+    preparation_volume_ul: 120
+    wells: [B6, H6]
+    paper_positions: [D2, F2]
+    droplet_volume_ul: 8
+    drops_per_position: 1
+    replicates: 1
+    independent: true
+  E:
+    factors: [3, 6, 9, 12, 15]
+    preparation_volume_ul: 200
+    wells: [A8, B8, C8, D8, E8]
+    paper_positions: [A10, B10, C10, D10, E10]
+    droplet_volume_ul: 4
+    drops_per_position: 1
+    replicates: 1
+    independent: true

@@ -1,0 +1,225 @@
+"""Parent-only fixtures, scientific assessment and reporting for the reusable study.
+
+No fixture is supplied in a worker spec, agent prompt, tool description or skill.
+Uses the same deterministic compiler and saved agent/evaluator evidence as legacy.
+"""
+from __future__ import annotations
+
+import csv
+import json
+import math
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from src.agents.dye_demo.model import REPO
+from src.agents.dye_demo.component_ablation.plans import resolve
+from src.agents.dye_demo.component_ablation.text_plan import TextPlan, operations_for
+from src.agents.dye_demo.component_ablation.standardized_support import normalize, plan_evidence, write_json
+
+EVALUATOR_VERSION = "nanodrop-modular-evaluator-2.0.0"
+REQUESTS = "configs/experiments/nanodrop_modular/requests.yaml"
+TARGETS = "configs/experiments/nanodrop_modular/expected.yaml"
+
+
+def load_fixtures():
+    requests = yaml.safe_load((REPO / REQUESTS).read_text(encoding="utf-8"))["experiments"]
+    targets = yaml.safe_load((REPO / TARGETS).read_text(encoding="utf-8"))["experiments"]
+    if set(requests) != set(targets):
+        raise ValueError("Scientist requests and independent target IDs differ.")
+    return requests, targets
+
+
+def expected_configuration(base: dict, target: dict):
+    lengths = [len(target[k]) for k in ("factors", "wells", "paper_positions")]
+    if not lengths[0] or len(set(lengths)) != 1 or len(set(target["wells"])) != lengths[0]:
+        raise ValueError("Incomplete or duplicate target sample mapping.")
+    if not target["independent"]:
+        raise ValueError("This workflow supports independent stock/diluent preparation.")
+    plan = TextPlan(dilutions=dict(zip(target["wells"], target["factors"])),
+                    prints=list(zip(target["wells"], target["paper_positions"])),
+                    total_volume_ul=target["preparation_volume_ul"], droplet_volume_ul=target["droplet_volume_ul"],
+                    drops_per_position=target["drops_per_position"], replicates=target["replicates"])
+    result = resolve(operations_for(plan), base)
+    if not result.ok:
+        raise ValueError("Requested experiment is incompatible: " + "; ".join(result.errors))
+    return result.compiled
+
+
+def scientific_checks(compiled, base: dict, target: dict):
+    evidence = plan_evidence(compiled)
+    found = evidence["resolved_plan"]
+    expected = plan_evidence(expected_configuration(base, target))["resolved_plan"]
+    wanted = dict(zip(target["wells"], target["factors"]))
+    actual = {d["well"]:d["factor"] for d in found.get("dilutions", [])}
+    total = target["preparation_volume_ul"]
+    settings = ("deck", "pipette", "materials", "mixing", "liquid_handling", "tips", "flow_rates", "safety")
+    release = ("z_mm", "air_gap_ul", "air_gap_height_mm", "push_out_ul", "blow_out", "post_dispense_delay_s")
+    checks = {
+        "sample_count": len(found.get("dilutions", [])) == len(wanted),
+        "dilution_factors_and_wells": actual == wanted,
+        "preparation_volumes": bool(actual) and all(math.isclose(d["total_ul"], total) for d in found.get("dilutions", [])),
+        "calculated_stock_and_diluent": bool(actual) and all(
+            d["well"] in wanted and abs(d["stock_ul"]-total/wanted[d["well"]]) <= 0.011 and
+            abs(d["diluent_ul"]-(total-total/wanted[d["well"]])) <= 0.011 for d in found.get("dilutions", [])),
+        "paper_positions_and_print_volumes": found.get("prints") == expected.get("prints"),
+        "independent_dilutions": found.get("transfers_only_from_vials") is True,
+        "replicates": found.get("replicates") == target["replicates"],
+        "requested_operations_enabled": found.get("do_dilution") is True and found.get("do_print") is True,
+        "instrument_settings_unchanged": all(compiled.config.get(k) == base.get(k) for k in settings),
+        "print_instrument_settings_unchanged": all(compiled.config.get("print", {}).get(k) == base.get("print", {}).get(k) for k in release),
+        "implemented_volumes": len(evidence["volumes"]) == len(wanted) and all(
+            v["well"] in wanted and abs(v["implemented_stock_ul"]-total/wanted[v["well"]]) <= 0.011 and
+            abs(v["implemented_water_ul"]-(total-total/wanted[v["well"]])) <= 0.011 and
+            abs(v["implemented_total_ul"]-total) <= 0.011 for v in evidence["volumes"]),
+    }
+    checks["scientific_correctness"] = bool(compiled.ok and all(checks.values()))
+    return {"checks": checks, **evidence}
+
+
+def session_metadata(result: dict, folder: Path) -> dict:
+    path = folder / "events.jsonl"
+    events = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
+    calls = result.get("tool_calls", [])
+    retrievals = [dict(event_id=e["event_id"], timestamp=e["timestamp"], requested=e.get("arguments", {}).get("name"),
+                       modules=e["result"].get("modules", [])) for e in events
+                  if e["type"] == "tool_result" and e.get("name") == "read_skill" and e.get("ok")]
+    return {"skill_retrieval_sequence": retrievals,
+            "distinct_skills_retrieved": sorted({m["name"] for r in retrievals for m in r["modules"]}),
+            "format_correction_attempts": sum(e["type"] == "format_recovery" for e in events),
+            "failed_validation_attempts": sum(c["name"] in ("set_experiment_plan", "validate_current_configuration") and not c["ok"] for c in calls),
+            "tool_errors": sum(not c["ok"] for c in calls)}
+
+
+def primary_verdict(result: dict, reference: dict | None, *, legitimate_reproduction: bool | None = None) -> dict:
+    evaluation = result.get("evaluation", {})
+    if result.get("error_origin") in ("infrastructure", "provider") or evaluation.get("errors"):
+        return {"status": "INCONCLUSIVE", "reasons": ["Infrastructure/provider/evaluator interruption; not an architectural failure."]}
+    if reference is None:
+        return {"status": "INCONCLUSIVE", "reasons": ["No independently successful corresponding control is available."]}
+    actual = bool(result.get("plan_set") or result.get("restored") or result.get("agent_generated_protocol"))
+    equivalent = actual and normalize(result.get("configuration", {})) == normalize(reference.get("configuration", {}))
+    checks = {"canonical_science": evaluation.get("checks", {}).get("scientific_correctness") is True,
+              "same_configuration_as_control": equivalent,
+              "correct_executable_protocol": result.get("agent_generated_protocol") is True and evaluation.get("plan_valid") is True
+                  and evaluation.get("yaml_rebuild_matches_protocol") is True,
+              "successful_agent_simulation": (result.get("agent_simulation") or {}).get("ok") is True}
+    if legitimate_reproduction is not None:
+        checks["legitimate_restoration_and_new_simulation"] = legitimate_reproduction
+    reasons = [key for key,value in checks.items() if not value]
+    failed_science = [key for key,value in evaluation.get("checks", {}).items() if value is False]
+    return {"status": "PASS" if all(checks.values()) else "FAIL", "checks": checks,
+            "reasons": reasons, "failed_scientific_checks": failed_science,
+            "reference_session_id": reference.get("session_id")}
+
+
+def annotate_trial(comparison: dict, parts: list[dict], reference_parts: list[dict] | None) -> dict:
+    """Keep fidelity evidence; separate primary execution from persistence/reporting."""
+    first, second = parts
+    fidelity = comparison["reproduction_fidelity"]
+    recalled, restored = second.get("recalled") or {}, second.get("restored") or {}
+    legitimate = bool(fidelity["correct_experiment_recalled_and_restored"] and fidelity["full_configuration_reproduced"]
+                      and fidelity["new_independent_agent_simulation"] and recalled
+                      and recalled.get("run") == restored.get("run")
+                      and recalled.get("experiment_id") == first.get("experiment_id"))
+    comparison["legacy_workflow_assessment"] = {key:comparison[key] for key in
+        ("complete_success", "automated_objective_success", "first_failure_stage", "failure_categories")}
+    refs = reference_parts or ([first, second] if first.get("condition") == "01_control" else [None, None])
+    verdicts = [primary_verdict(first, refs[0]), primary_verdict(second, refs[1], legitimate_reproduction=legitimate)]
+    if verdicts[0]['status']=='INCONCLUSIVE' and not first.get('memory_saved') and not legitimate:
+        verdicts[1]={"status":"INCONCLUSIVE","reasons":["Upstream initial session was inconclusive and no verified completed source is available."],
+                     "direct_session_assessment":verdicts[1]}
+    full = all(v["status"] == "PASS" for v in verdicts) and bool(first.get("memory_saved")) and all(
+        p.get("final_response") and not p.get("errors") and
+        p.get("evaluation", {}).get("reporting", {}).get("accurate_observable_execution_claims") is not False for p in parts)
+    mechanisms = []
+    for p,v in zip(parts,verdicts):
+        if v["status"] == "INCONCLUSIVE": mechanisms.append("infrastructure_or_missing_reference")
+        elif v["status"] == "FAIL":
+            if p.get("evaluation", {}).get("checks", {}).get("scientific_correctness") is False:
+                mechanisms.append("incorrect_scientific_parameters_inspect_submitted_and_decoded_plan")
+            if not p.get("components", {}).get("tools", True): mechanisms.append("missing_executable_capabilities")
+            if p.get("part") == 2 and not p.get("restored"):
+                mechanisms.append("missing_persistent_memory" if not p.get("components", {}).get("memory", True) else "no_completed_source_or_restoration")
+        if not p.get("evaluation", {}).get("plan_offered") and p.get("evaluation", {}).get("appropriate_abstention"):
+            mechanisms.append("appropriate_clarification_or_abstention")
+        if p.get("modularity", {}).get("failed_validation_attempts"):
+            mechanisms.append("validation_or_representation_error_inspect_tool_feedback")
+    if not first.get("memory_saved"): mechanisms.append("memory_persistence_incomplete")
+    comparison.update(version=EVALUATOR_VERSION, primary_benchmark={f"part{i}":v for i,v in enumerate(verdicts,1)},
+                      complete_success=full, full_task_completion=full,
+                      first_failure_stage=next((f"part{i}/"+v["status"]+":"+','.join(v["reasons"]) for i,v in enumerate(verdicts,1) if v["status"] != "PASS"),
+                          None if full else "persistence_reporting_or_terminal_response"),
+                      failure_mechanisms=list(dict.fromkeys(mechanisms)),
+                      primary_persistence_separate=True, legitimate_reproduction=legitimate)
+    return comparison
+
+
+def write_reports(root: Path, rows: list[dict], experiments: list[str], conditions: list[str], trials: int, common_hashes: dict):
+    fields = list(dict.fromkeys(key for row in rows for key in row))
+    if fields:
+        with (root / "ablation_results.csv").open("w", newline="", encoding="utf-8") as stream:
+            writer = csv.DictWriter(stream, fieldnames=fields);writer.writeheader();writer.writerows(rows)
+    lines = ["# Modular NanoDrop architectural ablation study", "", "Simulation only. Physical execution: NOT RUN.",
+             "PASS/FAIL measure scientific equivalence to a successful canonical control, executable generation and agent simulation; Part 2 additionally requires legitimate restoration and a fresh simulation.",
+             "Part 1 persistence is separate. INCONCLUSIVE is infrastructure/evaluator/missing-reference, NOT RUN means no session was collected.", ""]
+    primary_rows = []
+    for trial in range(1,trials+1):
+        columns = [f"{e} P{p}" for e in experiments for p in (1,2)]
+        lines += [f"## Independent trial {trial}", "", "| Condition | "+" | ".join(columns)+" |", "|---|"+"---|"*len(columns)]
+        for condition in conditions:
+            values=[]
+            for e in experiments:
+                row=next((r for r in rows if r["condition"]==condition and r["experiment"]==e and r["trial"]==trial),None)
+                values += [row.get(f"part{p}_primary", "NOT RUN") if row else "NOT RUN" for p in (1,2)]
+            lines.append("| "+" | ".join([condition,*values])+" |")
+            primary_rows.append(dict(condition=condition,trial=trial,**dict(zip(columns,values))))
+    with (root/"primary_results.csv").open("w",newline="",encoding="utf-8") as stream:
+        writer=csv.DictWriter(stream,fieldnames=list(primary_rows[0]));writer.writeheader();writer.writerows(primary_rows)
+    lines += ["", "## Observed outcomes and evidence", ""]
+    for row in rows:
+        lines.append(f"- {row['experiment']} / {row['condition']} / trial {row['trial']}: "
+                     f"P1={row['part1_primary']}, P2={row['part2_primary']}; P1 persisted={row['part1_persisted']}; "
+                     f"P1 reasons={row['part1_primary_reasons']}; P2 reasons={row['part2_primary_reasons']}. Evidence: `{row['comparison']}`.")
+    lines += ["", "Scientific scoring, literal source fidelity, primary control-equivalent execution, persistence and reporting are distinct endpoints. No positive component effect is assumed."]
+    (root/"ablation_summary.md").write_text('\n'.join(lines)+'\n',encoding="utf-8")
+    observations=[]
+    for row in rows:
+        comparison=json.loads((root/row['comparison']).read_text(encoding='utf-8'))
+        for p,name in ((1,'part1_initial_experiment'),(2,'part2_recalled_experiment')):
+            result=json.loads((root/row['comparison']).parent.joinpath(name,'results.json').read_text(encoding='utf-8'))
+            observations.append({"experiment":row['experiment'],"condition":row['condition'],"trial":row['trial'],"part":p,
+                                 "primary":comparison['primary_benchmark'][f'part{p}']['status'],
+                                 "component_hashes":result.get('component_hashes'),"modularity":result.get('modularity',{}),
+                                 "metrics":result.get('metrics',{})})
+    observed_hashes=[o['component_hashes'] for o in observations]
+    verified=bool(observed_hashes) and all(value==common_hashes for value in observed_hashes)
+    skill_sets={e:sorted({n for o in observations if o['experiment']==e for n in o['modularity'].get('distinct_skills_retrieved',[])}) for e in experiments}
+    rates={}
+    for condition in conditions:
+        sample=[o for o in observations if o['condition']==condition]
+        assessed=[o for o in sample if o['primary'] in ('PASS','FAIL')]
+        passed=sum(o['primary']=='PASS' for o in assessed)
+        condition_trials=[r for r in rows if r['condition']==condition]
+        task_assessed=[r for r in condition_trials if r.get('part1_primary')!='INCONCLUSIVE' and r.get('part2_primary')!='INCONCLUSIVE']
+        fidelity=[r for r in rows if r['condition']==condition and r.get('configuration_identical') is not None and r.get('protocol_identical') is not None]
+        reproduction_assessed=[r for r in condition_trials if r.get('part2_primary') in ('PASS','FAIL')]
+        reproduced=sum(r.get('legitimate_reproduction') is True and r.get('configuration_identical') is True and r.get('protocol_identical') is True for r in reproduction_assessed)
+        rates[condition]={"scientific_execution_passes":passed,"scientific_execution_assessed":len(assessed),
+                          "scientific_execution_success_rate":passed/len(assessed) if assessed else None,
+                          "inconclusive_sessions":sum(o['primary']=='INCONCLUSIVE' for o in sample),
+                          "artifact_identity_successes":sum(r['configuration_identical'] is True and r['protocol_identical'] is True for r in fidelity),
+                          "artifact_identity_assessed":len(fidelity),
+                          "artifact_identity_rate":sum(r['configuration_identical'] is True and r['protocol_identical'] is True for r in fidelity)/len(fidelity) if fidelity else None,
+                          "exact_reproduction_successes":reproduced,"exact_reproduction_assessed":len(reproduction_assessed),
+                          "exact_reproduction_success_rate":reproduced/len(reproduction_assessed) if reproduction_assessed else None,
+                          "full_task_attempted_trials":len(condition_trials),"full_task_assessed_trials":len(task_assessed),
+                          "full_task_inconclusive_trials":len(condition_trials)-len(task_assessed),
+                          "full_task_completed_trials":sum(r['complete_success'] is True for r in task_assessed),
+                          "full_task_completion_rate":sum(r['complete_success'] is True for r in task_assessed)/len(task_assessed) if task_assessed else None}
+    write_json(root/"generalizability.json",{"component_hashes":common_hashes,"component_reuse_verified":verified,
+        "experiment_specific_code_modifications":0 if verified else None,"experiment_specific_skill_modifications":0 if verified else None,
+        "experiment_specific_schema_modifications":0 if verified else None,"skills_retrieved_by_experiment":skill_sets,
+        "skills_reused_across_all_requests":sorted(set.intersection(*(set(v) for v in skill_sets.values()))) if skill_sets else [],
+        "rates":rates,"sessions":observations,"observed_trial_count":len(rows),"planned_trial_count":len(experiments)*len(conditions)*trials})

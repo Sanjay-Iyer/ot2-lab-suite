@@ -48,9 +48,16 @@ class StandardTools:
         self.skill_read = False
         self.plan_set = False
         self.build_count = 0
+        self.trace_context = {}
+        self.available_names = set()
         (folder / "agent_memory").mkdir(exist_ok=True)
 
     def read_skill(self, name: str) -> dict[str, Any]:
+        if self.spec.get("study") == "modular":
+            from src.agents.dye_demo.component_ablation.skill_library import retrieve
+            result = retrieve(name)
+            self.skill_read |= result["found"]
+            return result
         if name != SKILL_NAME:
             return {"found": False, "available": [SKILL_NAME]}
         path = REPO / SKILL_RELATIVE
@@ -252,11 +259,13 @@ class StandardTools:
             wrapper.__signature__ = signature(function)
             wrapper.__annotations__ = get_type_hints(function)
             bound.append(StructuredTool.from_function(wrapper, name=name, description=description))
+        self.available_names = {tool.name for tool in bound}
         return bound
 
     def invoke(self, name: str, function: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         started = time.perf_counter()
-        self.events.emit("tool_request", tool=name, arguments=arguments)
+        trace = {**self.trace_context, "available": name in self.available_names} if self.spec.get("study") == "modular" else {}
+        self.events.emit("tool_request", tool=name, arguments=arguments, **trace)
         try:
             result = function(**arguments)
             primary = {"read_skill": "found", "set_experiment_plan": "valid", "validate_current_configuration": "valid",
@@ -271,7 +280,9 @@ class StandardTools:
         elapsed = time.perf_counter() - started
         call = scrub({"name": name, "arguments": arguments, "result": result, "ok": bool(ok), "seconds": elapsed})
         self.calls.append(call)
-        self.events.emit("tool_result", **call, exception_type=error)
+        if self.spec.get("study") == "modular" and name in ("set_experiment_plan", "restore_experiment_configuration") and ok:
+            self.events.emit("configuration_checkpoint", tool=name, arguments_sha256=digest(arguments), configuration=self.current, **trace)
+        self.events.emit("tool_result", **call, exception_type=error, **trace)
         return scrub(result)
 
     def dispatch(self, bound: dict[str, Any], name: str, arguments: dict[str, Any]) -> str:
@@ -289,6 +300,9 @@ class StandardTools:
 
 
 def system_prompt(tools: StandardTools) -> str:
+    if tools.spec.get("study") == "modular":
+        from src.agents.dye_demo.component_ablation.skill_library import system_prompt as modular_prompt
+        return modular_prompt(tools)
     enabled = tools.components
     common = ("You are Agent NanoDrop in a simulation-only laboratory study. Follow the scientist's exact task. "
               "The current startup plan is not a recipe for a named procedure. Never infer completion from missing history. "
@@ -341,6 +355,9 @@ def run_session(spec: dict[str, Any]) -> dict[str, Any]:
     errors = []
     error_origin = None
     retry_limit = min(3, spec["max_retries"])
+    modular = spec.get("study") == "modular"
+    if modular:
+        metrics["model_initialization_seconds"] = 0.0
     diagnostics = NetworkDiagnostics(folder, events, {'provider':Config.get_llm_provider(),
         'location':Config.get_google_cloud_location(),'transport':Config.get_vertex_api_transport()},
         enabled=spec.get('network_diagnostics_enabled', True))
@@ -357,7 +374,8 @@ def run_session(spec: dict[str, Any]) -> dict[str, Any]:
                       'checks':[],'diagnostic_status':'diagnostic_error',
                       'duration_seconds':time.perf_counter()-diagnostic_start}
             diagnostics.failures.append(record)
-            events.emit('network_diagnostics_failed',error=scrub(str(diagnostic_error)),original_exception=evidence)
+            events.emit('network_diagnostics_failed',error=scrub(str(diagnostic_error)),original_exception=evidence,
+                        duration_seconds=record['duration_seconds'],stage=stage,attempt=attempt,turn=turn)
             diagnostics.status('Diagnostics incomplete; preserving the original exception.')
         metrics['network_diagnostics_seconds'] += record['duration_seconds']
         return record
@@ -367,7 +385,8 @@ def run_session(spec: dict[str, Any]) -> dict[str, Any]:
             'authentication_failure','daily_quota_exhaustion','software_implementation_failure')
     try:
         prompt = system_prompt(tools)
-        context = "CURRENT STARTUP PLAN\n" + plain_plan(tools.initial) + "\n\nSCIENTIST'S MESSAGE\n" + spec["prompt"]
+        context = ("SCIENTIST'S MESSAGE\n" + spec["prompt"] if spec.get("study") == "modular" else
+                   "CURRENT STARTUP PLAN\n" + plain_plan(tools.initial) + "\n\nSCIENTIST'S MESSAGE\n" + spec["prompt"])
         events.emit("session_started", pid=os.getpid(), parent_pid=os.getppid(), components=spec["components"],
                     part=spec["part"], initial_configuration_sha256=digest(normalize(tools.initial)),
                     request_pacing_scope="collection" if spec.get("request_pacing_state") else "session",
@@ -379,17 +398,26 @@ def run_session(spec: dict[str, Any]) -> dict[str, Any]:
         # Factory construction may itself refresh ADC. Retry transport failures
         # without changing credentials or counting an unreturned scientific turn.
         for attempt in range(1, retry_limit + 2):
+            if modular:
+                events.emit("model_initialization_started", attempt=attempt)
             initialization_started = time.perf_counter()
             try:
                 llm = Config.get_llm(temperature=spec["temperature"], max_retries=0)
+                if modular:
+                    initialization_seconds = time.perf_counter()-initialization_started
+                    metrics["model_initialization_seconds"] += initialization_seconds
+                    events.emit("model_initialization_completed", attempt=attempt, seconds=initialization_seconds)
                 if attempt > 1: diagnostics.recovered(stage='model_initialization',attempt=attempt)
                 active_failure = None
                 break
             except Exception as exc:
                 failure_at = time.perf_counter()
+                if modular:
+                    metrics["model_initialization_seconds"] += failure_at-initialization_started
                 error = scrub(f"{type(exc).__name__}: {exc}")
                 events.emit("model_initialization_exception", attempt=attempt, error=error,
-                            error_origin=provider_error_origin(error), exception_chain=exception_evidence(exc))
+                            error_origin=provider_error_origin(error), exception_chain=exception_evidence(exc),
+                            **({"seconds":failure_at-initialization_started} if modular else {}))
                 record = diagnose(exc,'model_initialization',attempt)
                 interpretation = record['classification'];active_failure = (id(exc),interpretation)
                 if interpretation['category']!='software_implementation_failure':
@@ -417,6 +445,8 @@ def run_session(spec: dict[str, Any]) -> dict[str, Any]:
             setattr(llm, timeout_field, spec.get("llm_timeout", 60.0))
         generation = {key: getattr(llm, key, None) for key in
                       ("temperature", "top_p", "top_k", "max_output_tokens", "max_tokens", "seed", "max_retries", "timeout", "request_timeout")}
+        if modular:
+            generation.update({key:getattr(llm,key,None) for key in ("thinking_config","thinking_budget","include_thoughts","reasoning_effort")})
         events.emit("model_initialized", provider=Config.get_llm_provider(), model=Config.get_gemini_model(), generation_settings=generation)
         bound = tools.bound()
         events.emit("tools_bound", names=[tool.name for tool in bound],
@@ -440,7 +470,11 @@ def run_session(spec: dict[str, Any]) -> dict[str, Any]:
                     metrics["model_invocation_seconds"] += elapsed
                     metrics["returned_model_turns"] += 1
                     content, calls = message_text(reply), list(getattr(reply, "tool_calls", None) or [])
-                    measured = usage(reply)
+                    if modular:
+                        from src.agents.dye_demo.component_ablation.performance_usage import normalized_usage
+                        measured = normalized_usage(reply)
+                    else:
+                        measured = usage(reply)
                     tokens.append(measured)
                     events.emit("model_response", turn=turn, attempt=attempt, seconds=elapsed, content=content,
                                 tool_calls=calls, usage=measured,
@@ -480,6 +514,8 @@ def run_session(spec: dict[str, Any]) -> dict[str, Any]:
                 raise RuntimeError("No model response returned.")
             messages.append(reply)
             if calls:
+                if modular:
+                    tools.trace_context = {"model_turn":turn,"model_invocation":metrics["provider_api_requests"]}
                 for call in calls:
                     output = tools.dispatch(by_name, call["name"], call.get("args", {}))
                     messages.append(ToolMessage(str(output), tool_call_id=call.get("id") or call["name"]))
@@ -517,6 +553,11 @@ def run_session(spec: dict[str, Any]) -> dict[str, Any]:
     for key in ("input_tokens", "output_tokens", "total_tokens", "cached_tokens"):
         values = [entry[key] for entry in tokens]
         metrics[key] = sum(values) if values and all(v is not None for v in values) else None
+    if modular:
+        from src.agents.dye_demo.component_ablation.performance_usage import aggregate_usage
+        metrics.update(aggregate_usage(tokens))
+        metrics.update(successful_model_invocations=metrics["returned_model_turns"],
+                       failed_model_invocations=metrics["provider_api_requests"]-metrics["returned_model_turns"])
     build = tools.last_build
     result = {"session_id": spec["session_id"], "experiment_id": spec["experiment_id"], "part": spec["part"], "trial_id": spec.get("trial_id"),
               "condition": spec["condition"], "trial": spec["trial"], "components": spec["components"],
@@ -543,5 +584,9 @@ def run_session(spec: dict[str, Any]) -> dict[str, Any]:
         write_json(folder / "agent_response.json", parsed_final)
     events.emit("final_response", content=final, parsed=parsed_final)
     events.emit("session_completed", metrics=metrics, errors=errors, simulation_id=result["simulation_id"])
+    if spec.get("study") == "modular":
+        from src.agents.dye_demo.component_ablation.skill_library import component_hashes, STUDY_VERSION, SKILLS
+        result.update(study_version=STUDY_VERSION, component_hashes=component_hashes(), provider=Config.get_llm_provider(),
+                      model=Config.get_gemini_model(),available_skills=list(SKILLS) if spec['components']['skills'] else [])
     write_json(folder / "results.json", result)
     return result

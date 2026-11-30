@@ -1,0 +1,32 @@
+version: nanodrop-requests-2.0.0
+experiments:
+  A: |-
+    Prepare three independent dye dilutions directly from the existing dye stock and water using the NanoDrop workflow.
+
+    Prepare 3×, 7× and 12× dilutions with a total volume of 140 µL per sample in wells B10, D10 and F10, respectively.
+
+    Print one 4 µL droplet from B10 onto paper position A2, from D10 onto C2, and from F10 onto E2.
+
+    Use one replicate per sample.
+
+    Calculate the required volumes, generate the OT-2 protocol, simulate the experiment and save the completed experimental configuration.
+  C: |-
+    Prepare two independent dye dilutions directly from the existing dye stock and water using the NanoDrop workflow.
+
+    Prepare 4× and 8× dilutions with a total volume of 120 µL per sample in wells B6 and H6, respectively.
+
+    Print one 8 µL droplet from B6 onto paper position D2 and from H6 onto F2.
+
+    Use one replicate per sample.
+
+    Calculate the required volumes, generate the OT-2 protocol, simulate the experiment and save the completed experimental configuration.
+  E: |-
+    Prepare five independent dye dilutions directly from the existing dye stock and water using the NanoDrop workflow.
+
+    Prepare 3×, 6×, 9×, 12× and 15× dilutions with a total volume of 200 µL per sample in wells A8, B8, C8, D8 and E8, respectively.
+
+    Print one 4 µL droplet from A8 onto paper position A10, from B8 onto B10, from C8 onto C10, from D8 onto D10, and from E8 onto E10.
+
+    Use one replicate per sample.
+
+    Calculate the required volumes, generate the OT-2 protocol, simulate the experiment and save the completed experimental configuration.
