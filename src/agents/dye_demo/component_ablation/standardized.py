@@ -453,6 +453,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", type=Path, default=None)
     parser.add_argument("--conditions", nargs="+", default=["01_control"], choices=[*CONDITIONS, "all"])
     parser.add_argument("--allow-ablations", action="store_true", help="Explicitly enable non-control conditions in a future study.")
+    parser.add_argument("--control-reference", type=Path, default=None,
+                        help="Completed modular collection with passing corresponding controls; validate and reuse only as parent-side references.")
     parser.add_argument("--continue-after-failed-control", action="store_true",
                         help="Run the ablations even when a control did not pass (exploratory data). Every trial records "
                              "paired_control_passed; trials paired with a failed control are labelled in the reports.")
@@ -470,6 +472,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.worker:
         return worker(args.worker)
     modular = args.study == "modular"
+    if args.control_reference and (not modular or "01_control" in args.conditions or "all" in args.conditions or args.continue_after_failed_control):
+        parser.error("--control-reference requires --study modular, ablation-only --conditions, and no --continue-after-failed-control.")
     if not modular and args.experiments is not None:
         parser.error("--experiments requires --study modular; legacy is the historical named-recipe study.")
     if modular:
@@ -493,8 +497,8 @@ def main(argv: list[str] | None = None) -> int:
         selected = ["01_control"] + [name for name in selected if name != "01_control"]
     if any(name != "01_control" for name in selected) and not args.allow_ablations:
         parser.error("Non-control conditions require --allow-ablations. The default runs one full-component control only.")
-    if modular and "01_control" not in selected:
-        parser.error("The modular benchmark requires corresponding controls in the same collection; use --conditions all or include 01_control.")
+    if modular and "01_control" not in selected and not args.control_reference:
+        parser.error("The modular benchmark requires corresponding controls; include 01_control or supply a passing --control-reference collection.")
     if args.trials < 1 or args.max_turns < 1 or not 0 <= args.max_retries <= 3 or args.request_interval < 0 or args.llm_timeout <= 0:
         parser.error("Invalid trial/turn/retry/pacing bound.")
     from src.core.config import Config
@@ -519,6 +523,20 @@ def main(argv: list[str] | None = None) -> int:
         common_hashes = component_hashes()
     else:
         expected = expected_configuration(base)  # compiler-only feasibility check, no LLM, no simulation
+    environment_dependencies=dependencies()
+    actual_simulator_version=simulator_version(simulator)
+    control_parts={}
+    reference_capsule=None
+    if args.control_reference:
+        from src.agents.dye_demo.component_ablation.control_reference import load_reference
+        source=args.control_reference if args.control_reference.is_absolute() else REPO/args.control_reference
+        try:
+            control_parts,reference_capsule=load_reference(source,experiments,args.trials,base=base,requests=requests,targets=targets,
+                hashes=common_hashes,settings=dict(provider=Config.get_llm_provider(),model=Config.get_gemini_model(),temperature=temperature,
+                max_turns=args.max_turns,max_retries=args.max_retries,request_interval=args.request_interval,llm_timeout=args.llm_timeout,
+                simulator_version=actual_simulator_version,dependencies=environment_dependencies))
+        except (OSError,ValueError,KeyError,TypeError,yaml.YAMLError) as exc:
+            parser.error(str(exc))
     root = args.output if args.output.is_absolute() else REPO / args.output
     root = root / datetime.now().astimezone().strftime("%Y%m%d_%H%M%S_%f")
     root.mkdir(parents=True, exist_ok=False)
@@ -546,7 +564,7 @@ def main(argv: list[str] | None = None) -> int:
                     "shared_scientific_state": False, "cross_collection_coordination": False},
                 "conditions": {name: CONDITIONS[name] for name in selected}, "all_available_conditions": CONDITIONS,
                 "trials_per_condition": args.trials, "python": platform.python_version(), "platform": platform.platform(),
-                "dependencies": dependencies(), "simulator_version": simulator_version(simulator), "protocol_api_version": "2.15",
+                "dependencies": environment_dependencies, "simulator_version": actual_simulator_version, "protocol_api_version": "2.15",
                 "repository_commit": git("rev-parse", "HEAD"), "branch": git("branch", "--show-current"),
                 "git_status_at_start": git("status", "--porcelain"), "git_dirty": bool(git("status", "--porcelain")),
                 "skill_file": SKILL_RELATIVE, "skill_sha256": sha_file(REPO / SKILL_RELATIVE),
@@ -565,13 +583,17 @@ def main(argv: list[str] | None = None) -> int:
             prompt_fingerprints={"part1":{e:digest(requests[e]) for e in experiments},"part2":digest(PART2_PROMPT)},
             scientist_requests={e:requests[e] for e in experiments}, independent_targets={e:targets[e] for e in experiments})
         manifest.pop("skill_file"); manifest.pop("skill_sha256")
+    if reference_capsule:
+        write_json(root/'control_reference.json',reference_capsule)
+        manifest['control_reference']={key:reference_capsule[key] for key in ('source_collection','source_manifest_sha256','source_run_id','validated')}
     write_json(root / "experiment_manifest.json", manifest)
     print(f"SIMULATION ONLY. Run: {root}", flush=True)
     rows = []
     success = True
     halted = False
-    control_parts = {}
-    control_gate = {}
+    control_gate = {f'{experiment}/trial_{number:03d}':True for experiment,number in control_parts}
+    if reference_capsule:
+        print(f"CONTROL REFERENCE: validated {len(control_parts)} completed control trial(s); no control LLM sessions or memory stores reused.",flush=True)
     retrospective_seconds = 0.0
     matrix_cases = [(e,number) for e in experiments for number in range(1, args.trials+1)]
     gate_bypassed = False
@@ -651,6 +673,7 @@ def main(argv: list[str] | None = None) -> int:
                     control_gate[f"{experiment_label}/trial_{trial_number:03d}"] = bool(comparison["complete_success"] and comparison["files"]["protocol.py"]["byte_identical"])
                 # whether this trial's own control passed the gate (for the control itself: whether it passed)
                 comparison["paired_control_passed"] = control_gate.get(f"{experiment_label}/trial_{trial_number:03d}")
+                if reference_capsule:comparison['control_reference']=manifest['control_reference']
             comparison["trial_timing"] = {"trial_id": trial_id, "started_at": trial_start, "finished_at": now(),
                                           "total_runtime_seconds": time.perf_counter() - trial_timer}
             write_json(trial / "comparison.json", comparison)

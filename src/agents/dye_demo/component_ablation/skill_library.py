@@ -29,6 +29,7 @@ def component_hashes() -> dict[str, Any]:
             "implementation": {path: sha_file(REPO / path) for path in (
                 "src/agents/dye_demo/component_ablation/standardized_agent.py",
                 "src/agents/dye_demo/component_ablation/standardized.py",
+                "src/agents/dye_demo/component_ablation/control_reference.py",
                 "src/agents/dye_demo/component_ablation/standardized_support.py",
                 "src/agents/dye_demo/component_ablation/network_diagnostics.py",
                 "src/agents/dye_demo/component_ablation/performance_usage.py",

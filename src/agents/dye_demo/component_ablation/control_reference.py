@@ -1,0 +1,100 @@
+"""Parent-only validation of completed controls for separately launched ablations.
+
+Never supplies a control artifact, conversation or memory store to an agent.
+Reads the original evidence without modifying or re-running it.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import yaml
+
+from src.agents.dye_demo.compiler import compile_plan
+from src.agents.dye_demo.component_ablation import modular_evaluation as study
+from src.agents.dye_demo.component_ablation.standardized_support import CONDITIONS, PART2_PROMPT, normalize, sha_file
+
+
+def load_reference(source: Path, experiments: list[str], trials: int, *, base: dict,
+                   requests: dict, targets: dict, hashes: dict, settings: dict):
+    """Require matching evidence/settings before any new worker/model request."""
+    source=source.resolve()
+    def require(test,message):
+        if not test:raise ValueError('Control reference: '+message)
+    def read(path):return json.loads(path.read_text(encoding='utf-8'))
+    manifest=read(source/'experiment_manifest.json')
+    require(bool(manifest.get('finished_at')),'collection has not finished; wait for the control command to return.')
+    require(manifest.get('physical_status')=='NOT RUN','expected simulation-only evidence.')
+    require(manifest.get('component_hashes')==hashes,'implementation/skill/schema hashes differ; collect controls with this patch.')
+    require(manifest.get('evaluator_version')==study.EVALUATOR_VERSION,'evaluator versions differ.')
+    for key in ('provider','model','temperature','simulator_version','dependencies'):
+        require(manifest.get(key)==settings[key],f'{key} differs from this invocation.')
+    registry=manifest.get('artifact_hashes') or {}
+    evidence_hashes={}
+    def verify(path):
+        relative=path.relative_to(source).as_posix()
+        require(path.resolve().is_relative_to(source),f'path leaves collection: {relative}')
+        require(path.is_file(),f'missing evidence: {relative}')
+        value=sha_file(path)
+        require(registry.get(relative)==value,f'missing or changed recorded hash: {relative}')
+        evidence_hashes[relative]=value
+    starting=source/'provenance/starting_config.yaml'
+    verify(starting)
+    require(normalize(yaml.safe_load(starting.read_text(encoding='utf-8')))==normalize(base),'starting instrument configuration differs.')
+    parts_by_trial={};sessions=[]
+    for experiment in experiments:
+        require(manifest.get('scientist_requests',{}).get(experiment)==requests[experiment],f'{experiment}: scientist request differs (including renamed experiment IDs).')
+        require(manifest.get('independent_targets',{}).get(experiment)==targets[experiment],f'{experiment}: scientific target differs.')
+        for trial in range(1,trials+1):
+            folder=source/f'experiment_{experiment}/01_control/trial_{trial:03d}'
+            verify(folder/'comparison.json');comparison=read(folder/'comparison.json')
+            require(comparison.get('complete_success') is True,f'{experiment} trial {trial}: control did not complete successfully.')
+            require(comparison.get('legitimate_reproduction') is True,f'{experiment} trial {trial}: reproduction was not legitimate.')
+            parts=[];protocol_hashes=[]
+            for part,name in ((1,'part1_initial_experiment'),(2,'part2_recalled_experiment')):
+                session=folder/name
+                for filename in ('session_spec.json','results.json','events.jsonl','config.yaml','protocol.py','performance_metrics.json'):
+                    verify(session/filename)
+                result=read(session/'results.json');spec=read(session/'session_spec.json')
+                require(result.get('condition')=='01_control' and result.get('part')==part and result.get('trial')==trial,
+                        f'{experiment}: result identity mismatch.')
+                require(result.get('components')==CONDITIONS['01_control'] and result.get('component_hashes')==hashes,
+                        f'{experiment}: control components differ.')
+                require(spec.get('study')=='modular' and spec.get('components')==CONDITIONS['01_control'],f'{experiment}: session is not a modular control.')
+                require(spec.get('prompt')==(requests[experiment] if part==1 else PART2_PROMPT),f'{experiment}: session prompt differs.')
+                for key in ('temperature','max_turns','max_retries','request_interval','llm_timeout'):
+                    require(spec.get(key)==settings[key],f'{experiment}: {key} differs; keep settings identical across conditions.')
+                require(not result.get('errors'),f'{experiment}: control has unresolved session errors.')
+                checked=study.scientific_checks(compile_plan(result['configuration']),base,targets[experiment])
+                require(checked['checks']['scientific_correctness'],f'{experiment}: control does not satisfy the current canonical target.')
+                require(study.primary_verdict(result,result)['status']=='PASS',f'{experiment}: executable/simulation evidence is incomplete.')
+                require(comparison.get('primary_benchmark',{}).get(f'part{part}',{}).get('status')=='PASS',f'{experiment}: saved primary control did not pass.')
+                require(normalize(yaml.safe_load((session/'config.yaml').read_text(encoding='utf-8')))==normalize(result['configuration']),f'{experiment}: YAML/configuration mismatch.')
+                protocol_hash=sha_file(session/'protocol.py');protocol_hashes.append(protocol_hash)
+                require(protocol_hash==result.get('protocol_sha256'),f'{experiment}: protocol/result hash mismatch.')
+                perf=read(session/'performance_metrics.json');summary=perf['summary'];milestones={r['milestone']:r for r in perf['milestones']}
+                require(summary.get('primary_outcome')=='PASS' and summary.get('request_id')==experiment and
+                        summary.get('condition')=='01_control' and summary.get('part')==part and
+                        summary.get('session_id')==result['session_id'],f'{experiment}: performance identity/outcome mismatch.')
+                sessions.append({**summary,**perf['timing'],'row_type':'REFERENCE CONTROL; previously collected',
+                    'source_collection':str(source),'session_path':str(session),
+                    'time_to_correct_plan_seconds':milestones['correct_complete_plan'].get('elapsed_seconds'),
+                    'turns_to_correct_plan':milestones['correct_complete_plan'].get('returned_turns'),
+                    'tokens_to_correct_plan':milestones['correct_complete_plan'].get('total_tokens')})
+                parts.append(result)
+            require(protocol_hashes[0]==protocol_hashes[1],f'{experiment}: control Python protocols differ.')
+            require(normalize(parts[0]['configuration'])==normalize(parts[1]['configuration']),f'{experiment}: control configurations differ.')
+            fidelity=comparison.get('reproduction_fidelity',{})
+            require(fidelity.get('new_independent_agent_simulation') is True,f'{experiment}: no independent Part 2 simulation.')
+            require(parts[0].get('memory_saved') and parts[1].get('recalled') and parts[1].get('restored'),f'{experiment}: source memory evidence is incomplete.')
+            require(parts[1]['restored'].get('experiment_id')==parts[0]['experiment_id'] and
+                    parts[1]['recalled'].get('experiment_id')==parts[0]['experiment_id'] and
+                    parts[1]['restored'].get('run')==parts[1]['recalled'].get('run')==parts[0]['memory_saved'].get('run'),
+                    f'{experiment}: wrong restored source.')
+            parts_by_trial[(experiment,trial)]=parts
+    capsule={'source_collection':str(source),'source_manifest_sha256':sha_file(source/'experiment_manifest.json'),
+        'source_run_id':manifest.get('run_id'),'validated':True,'validation_settings':settings,
+        'verified_evidence_hashes':evidence_hashes,'reference_sessions':sessions,
+        'experimental_information_supplied_to_agent':False,'memory_reused_by_agent':False,
+        'interpretation':'Historical controls are references, not new trials; exclude their costs from this collection totals.'}
+    return parts_by_trial,capsule
