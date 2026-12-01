@@ -8,7 +8,7 @@ The short-root update passed 49 focused offline output/reference/scheduler tests
 
 Offline verification on HOME: 135 reference/legacy/network/metrics regression tests passed, following 36 focused reference/scheduler checks. No live LLM calls, network probes, physical robot contact, environment changes or Git commits/pushes were made. All 2,935 protected historical/configuration/source paths retained their SHA-256 hashes. The scientific fixtures, agent loop, retry/pacing implementation and authentication were unchanged.
 
-Use the new `--control-reference` option after transferring this patch. A completed, passing control is validated read-only by the parent evaluator. Model/provider, temperature, turn/retry/timeout/pacing settings, dependencies, simulator version, startup configuration, exact requests/targets, component hashes and evidence hashes must match. Both control parts must pass with legitimate reproduction and identical protocol files. Missing, unfinished, failed or incompatible references stop before a new LLM call. The control's conversations and memory are never supplied to the ablated agent. A control from an older code patch or before the request-ID rename is incompatible; run fresh controls with this same patch, then reuse those controls for all four ablations.
+Use the new `--control-reference` option after transferring this patch. A completed, passing control is validated read-only by the parent evaluator. Model/provider, temperature, turn/retry/timeout/pacing settings, dependencies, simulator version, startup configuration, exact requests/targets, agent/scientific component hashes and evidence hashes must match. Both control parts must pass with legitimate reproduction and identical protocol files. Missing, unfinished, failed or incompatible references stop before a new LLM call. The control's conversations and memory are never supplied to the ablated agent. Reporting-only updates do not require repeating a successful control: source snapshots verify recorded hashes, the controller's functions outside main/output-root selection must be AST-identical, and differences are restricted to controller/report/reference-validation files and disclosed in `parent_reporting_hash_differences`. Agent, tools, schemas, skills, compiler, performance rules and retry/pacing code still require exact hashes. Scientific changes or pre-rename requests remain incompatible.
 
 ## Transfer this patch
 
@@ -17,6 +17,7 @@ On HOME, review and transfer these paths. These commands are provided for the op
 ```powershell
 Set-Location 'C:\code\opentrons_home\ot2-lab-suite'
 $paths = @(
+    'requirements-ablation-reporting.txt'
     'src/agents/dye_demo/component_ablation/control_reference.py'
     'src/agents/dye_demo/component_ablation/standardized.py'
     'configs/work/agent.yaml'
@@ -24,6 +25,10 @@ $paths = @(
     'src/agents/dye_demo/component_ablation/performance_reporting.py'
     'tests/test_ablation_control_reference.py'
     'tests/test_ablation_output_root.py'
+    'scripts/experiments/regenerate_ablation_reports.py'
+    'tests/test_optional_ablation_figures.py'
+    'tests/test_modular_ablation.py'
+    'tests/test_modular_performance.py'
     'docs/ai_dye_demo/WORK_SEPARATE_ABLATIONS.md'
     'docs/ai_dye_demo/MODULAR_ABLATION_STUDY.md'
     'docs/ai_dye_demo/WORK_ABLATION_QUICKSTART.md'
@@ -129,3 +134,25 @@ For three or five independent replicates, change `--trials` in the common argume
 Each command creates its own timestamped directory and its own `STUDY_SUMMARY.md`, `STUDY_RESULTS.xlsx`, conversations, metrics and artifacts. Control-only collections are under `C:\01_agents\controls\A|B|C\TIMESTAMP\`; ablations use `C:\01_agents\TIMESTAMP\`. Open the individual `experiment_X/CONDITION/trial_001/part1_initial_experiment/performance_summary.md` and `part2_recalled_experiment/performance_summary.md` as before.
 
 An ablation collection additionally saves `control_reference.json` with source collection identity, verified hashes and saved reference metrics. Control-relative comparisons still work. Referenced controls appear as previously collected reference rows in the workbook and JSON; their model calls/tokens/time are **excluded** from new-session counts, condition totals, descriptive statistics and figures. Each command reports only its own newly collected trials; no automatic cross-collection pooled study is created. Preserve the original control directories alongside the ablation results.
+
+## Figures are optional; collect data first
+
+Normal runs do **not** generate figures. They still save conversations, event logs, protocols/configurations, all CSV/JSON metrics, Markdown summaries and `STUDY_RESULTS.xlsx`. Matplotlib is not a required reporting import in this mode. Add `--figures` to a modular experiment command only when plots are wanted. An optional plotting failure is recorded in `figure_generation_error.txt`, the collection manifest and `STUDY_METRICS.json`; it does not change scientific outcomes or prevent data/manifest finalization.
+
+Verification for this update: 164 offline regression tests passed, plus a fresh-process recovery test with NumPy and Matplotlib imports explicitly blocked. No live LLM or simulator trials were run for this reporting change. Original historical evidence and agent/scientific component files were preserved.
+
+To finish reports for the already collected, primary-PASS Control A after the previous plotting crash, run this on WORK after pulling the patch:
+
+```powershell
+python scripts/experiments/regenerate_ablation_reports.py --collection 'C:\01_agents\controls\A\20261130_211231_815670'
+```
+
+This is offline reporting only: **zero LLM calls and zero simulator calls**. It backs up the original manifest and previous derived exports under `reporting_recovery/TIMESTAMP/`, leaves conversations, results, protocols, memory and per-session metrics unchanged, verifies their hashes, and finalizes the collection's artifact inventory. Original scientific outcomes, component hashes and collection timing are retained; recovery time and code provenance are recorded separately. A failed scientific control is never changed into a passing control.
+
+To generate figures later from that same saved evidence:
+
+```powershell
+python scripts/experiments/regenerate_ablation_reports.py --collection 'C:\01_agents\controls\A\20261130_211231_815670' --figures
+```
+
+The recovery command does not add trials or silently recompute scientific evaluations. A valid recovered control can be reused via the existing `--control-reference` commands after the usual identity/settings/hash checks pass.

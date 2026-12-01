@@ -6,6 +6,7 @@ Reads the original evidence without modifying or re-running it.
 from __future__ import annotations
 
 import json
+import ast
 from pathlib import Path
 
 import yaml
@@ -13,6 +14,36 @@ import yaml
 from src.agents.dye_demo.compiler import compile_plan
 from src.agents.dye_demo.component_ablation import modular_evaluation as study
 from src.agents.dye_demo.component_ablation.standardized_support import CONDITIONS, PART2_PROMPT, normalize, sha_file
+from src.agents.dye_demo.model import REPO
+
+
+def parent_reporting_differences(recorded: dict,current: dict,source: Path) -> dict:
+    """Retain valid controls across post-session reporting-only updates.
+
+    Agent, skills, schemas, compiler, tools, retry/pacing and performance rules
+    still require exact hashes. Controller code outside main/output selection
+    must be AST-identical, including worker launch and scientific evaluation.
+    """
+    if recorded==current:return {}
+    if not isinstance(recorded,dict) or {k:v for k,v in recorded.items() if k!='implementation'}!={k:v for k,v in current.items() if k!='implementation'}:
+        raise ValueError('Control reference: agent-facing component hashes differ.')
+    old=recorded.get('implementation',{});new=current.get('implementation',{})
+    allowed={'src/agents/dye_demo/component_ablation/'+name for name in ('standardized.py','performance_reporting.py','control_reference.py')}
+    changed={key:{'recorded':old.get(key),'current':new.get(key)} for key in set(old)|set(new) if old.get(key)!=new.get(key)}
+    if set(old)!=set(new) or not set(changed)<=allowed:
+        raise ValueError('Control reference: scientific/agent implementation hashes differ; collect matching controls.')
+    for relative,values in changed.items():
+        snapshot=source/'provenance/source'/relative
+        if not snapshot.is_file() or sha_file(snapshot)!=values['recorded']:
+            raise ValueError('Control reference: original source snapshot missing or changed: '+relative)
+        if relative.endswith('/standardized.py'):
+            def scientific_body(path):
+                tree=ast.parse(path.read_text(encoding='utf-8-sig'))
+                tree.body=[node for node in tree.body if not isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)) or node.name not in ('main','collection_output_root')]
+                return ast.dump(tree,include_attributes=False)
+            if scientific_body(snapshot)!=scientific_body(REPO/relative):
+                raise ValueError('Control reference: controller scientific/worker implementation changed.')
+    return changed
 
 
 def load_reference(source: Path, experiments: list[str], trials: int, *, base: dict,
@@ -25,7 +56,7 @@ def load_reference(source: Path, experiments: list[str], trials: int, *, base: d
     manifest=read(source/'experiment_manifest.json')
     require(bool(manifest.get('finished_at')),'collection has not finished; wait for the control command to return.')
     require(manifest.get('physical_status')=='NOT RUN','expected simulation-only evidence.')
-    require(manifest.get('component_hashes')==hashes,'implementation/skill/schema hashes differ; collect controls with this patch.')
+    parent_differences=parent_reporting_differences(manifest.get('component_hashes'),hashes,source)
     require(manifest.get('evaluator_version')==study.EVALUATOR_VERSION,'evaluator versions differ.')
     for key in ('provider','model','temperature','simulator_version','dependencies'):
         require(manifest.get(key)==settings[key],f'{key} differs from this invocation.')
@@ -58,7 +89,7 @@ def load_reference(source: Path, experiments: list[str], trials: int, *, base: d
                 result=read(session/'results.json');spec=read(session/'session_spec.json')
                 require(result.get('condition')=='01_control' and result.get('part')==part and result.get('trial')==trial,
                         f'{experiment}: result identity mismatch.')
-                require(result.get('components')==CONDITIONS['01_control'] and result.get('component_hashes')==hashes,
+                require(result.get('components')==CONDITIONS['01_control'] and result.get('component_hashes')==manifest.get('component_hashes'),
                         f'{experiment}: control components differ.')
                 require(spec.get('study')=='modular' and spec.get('components')==CONDITIONS['01_control'],f'{experiment}: session is not a modular control.')
                 require(spec.get('prompt')==(requests[experiment] if part==1 else PART2_PROMPT),f'{experiment}: session prompt differs.')
@@ -93,6 +124,7 @@ def load_reference(source: Path, experiments: list[str], trials: int, *, base: d
                     f'{experiment}: wrong restored source.')
             parts_by_trial[(experiment,trial)]=parts
     capsule={'source_collection':str(source),'source_manifest_sha256':sha_file(source/'experiment_manifest.json'),
+        'parent_reporting_hash_differences':parent_differences,
         'source_run_id':manifest.get('run_id'),'validated':True,'validation_settings':settings,
         'verified_evidence_hashes':evidence_hashes,'reference_sessions':sessions,
         'experimental_information_supplied_to_agent':False,'memory_reused_by_agent':False,

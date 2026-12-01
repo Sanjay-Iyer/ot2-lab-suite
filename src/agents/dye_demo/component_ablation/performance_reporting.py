@@ -8,6 +8,7 @@ import json
 import math
 import statistics
 import textwrap
+import traceback
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
@@ -15,7 +16,7 @@ from typing import Any
 from src.agents.dye_demo.model import REPO
 from src.agents.dye_demo.component_ablation.performance import write_csv
 from src.agents.dye_demo.component_ablation.performance_usage import TOKEN_FIELDS
-from src.agents.dye_demo.component_ablation.standardized_support import write_json
+from src.agents.dye_demo.component_ablation.standardized_support import write_json, scrub
 
 CONDITIONS=('01_control','02_without_schema','03_without_skills','04_without_tools','05_without_memory')
 COLORS=('#245b80','#ce843b','#279285','#8a949d','#865ca6')
@@ -211,7 +212,7 @@ def write_workbook(path: Path, sheets: list[tuple[str,list[dict]]]):
     wb.save(path)
 
 
-def export_study(root: Path, trials: list[dict], experiments: list[str], *, make_figures=True):
+def export_study(root: Path, trials: list[dict], experiments: list[str], *, make_figures=False):
     tables=collect(root,trials);sessions=tables['sessions']
     reference_file=root/'control_reference.json'
     references=read_json(reference_file).get('reference_sessions',[]) if reference_file.exists() else []
@@ -230,6 +231,7 @@ def export_study(root: Path, trials: list[dict], experiments: list[str], *, make
     summary={'data_classification':label,'performance_version':'observable-performance-2.0.0','session_count':len(sessions),'trial_count':len(trials),
              'experiments':experiments,'sessions':sessions,'condition_totals':totals,'runtime_totals':runtimes,'descriptive_statistics':statistics_rows,
              'reference_sessions':references,'reference_session_count':len(references),
+             'figure_generation':{'requested':bool(make_figures),'status':'PENDING' if make_figures else 'NOT_REQUESTED'},
              'control_relative_comparisons':relative,'collection_runtime_seconds':manifest.get('total_runtime_seconds'),
              'limitations':['Incomplete-task costs are not successful-task efficiency.','Unavailable metrics are not zero.',
                 'Accuracy denominators and decision coverage must be read together.','Different scientific requests are not identical independent repetitions.']}
@@ -286,7 +288,17 @@ def export_study(root: Path, trials: list[dict], experiments: list[str], *, make
                ('Schema Analysis',tables['schema']),('Timing Breakdown',tables['timing']),('Component Reuse',tables['reuse']),
                ('Infrastructure',tables['infrastructure']),('Metric Definitions',definition_rows)]
     write_workbook(root/'STUDY_RESULTS.xlsx',sheets)
-    if make_figures:write_figures(root,tables,experiments,label)
+    if make_figures:
+        try:
+            write_figures(root,tables,experiments,label)
+            summary['figure_generation']['status']='COMPLETED'
+        except Exception as exc:
+            summary['figure_generation'].update(status='FAILED',error=scrub(f'{type(exc).__name__}: {exc}'))
+            (root/'figure_generation_error.txt').write_text(scrub(traceback.format_exc()),encoding='utf-8')
+            print('[reporting] Optional figures failed; data reports are saved. See figure_generation_error.txt.',flush=True)
+    write_json(root/'STUDY_METRICS.json',summary)
+    with (root/'STUDY_SUMMARY.md').open('a',encoding='utf-8') as stream:
+        stream.write('\nFigure generation: '+summary['figure_generation']['status']+'. Optional reporting; scientific outcomes are unchanged.\n')
     return summary
 
 

@@ -184,7 +184,7 @@ def test_matrix_uses_all_controls_before_ablations_and_distinct_memory(tmp_path,
     monkeypatch.setattr(standardized,'launch_part',fake_part);monkeypatch.setattr(standardized,'evaluate_session',evaluate)
     monkeypatch.setattr(standardized,'source_snapshot',lambda *a:{})
     monkeypatch.setattr(standardized,'simulator_version',lambda *a:'offline')
-    monkeypatch.setattr(performance_reporting,'export_study',lambda root,*a: (root/'STUDY_METRICS.json').write_text('{}',encoding='utf-8'))
+    monkeypatch.setattr(performance_reporting,'export_study',lambda root,*a,**k: (root/'STUDY_METRICS.json').write_text('{}',encoding='utf-8'))
     extra=['--continue-after-failed-control'] if continue_after else []
     assert standardized.main(['--study','modular','--output',str(tmp_path/'collection'),'--conditions','all','--allow-ablations','--simulator-python',sys.executable,*extra])==1
     assert len(seen)==(6 if failed_control and not continue_after else 30)

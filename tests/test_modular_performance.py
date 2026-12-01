@@ -378,7 +378,7 @@ def test_all_reporting_outputs_excel_and_sixteen_figures(tmp_path):
             part1_primary=v1['status'],part2_primary=v2['status'],part1_primary_reasons='[]',part2_primary_reasons='[]',part1_persisted=True,
             complete_success=True,configuration_identical=True,protocol_identical=True))
     perf.write_csv(root/'primary_results.csv',[dict(condition='01_control',**{f'{e} P{p}':'PASS' for e in ('A','B','C') for p in (1,2)})])
-    summary=reporting.export_study(root,trial_rows,['A','B','C'])
+    summary=reporting.export_study(root,trial_rows,['A','B','C'],make_figures=True)
     assert summary['session_count']==6
     from openpyxl import load_workbook
     wb=load_workbook(root/'STUDY_RESULTS.xlsx',read_only=False,data_only=False)

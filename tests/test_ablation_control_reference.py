@@ -111,7 +111,7 @@ def test_separate_ablation_runs_only_two_fresh_sessions_and_uses_reference_for_r
     monkeypatch.setattr(standardized,'launch_part',launch)
     monkeypatch.setattr(standardized,'evaluate_session',lambda *a:dict(checks={'scientific_correctness':None},errors=[],execution_seconds=0))
     original_export=reporting.export_study
-    monkeypatch.setattr(reporting,'export_study',lambda *a:original_export(*a,make_figures=False))
+    monkeypatch.setattr(reporting,'export_study',lambda *a,**k:original_export(*a,**{**k,'make_figures':False}))
     code=standardized.main(['--study','modular','--experiments','A','--conditions','02_without_schema','--allow-ablations',
         '--control-reference',str(root),'--output',str(tmp_path/'output'),'--simulator-python',sys.executable,
         '--max-turns','20','--max-retries','3','--request-interval','25','--llm-timeout','60','--temperature','0'])

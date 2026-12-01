@@ -459,6 +459,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--experiments", nargs="+", choices=["A", "B", "C", "all"], default=None)
     parser.add_argument("--profile", type=Path, default=Path("configs/home/agent.yaml"))
     parser.add_argument("--output", type=Path, default=None)
+    parser.add_argument("--figures", action="store_true", help="Opt in to PNG/SVG figure generation; data/log/CSV/JSON/XLSX exports are always produced.")
     parser.add_argument("--conditions", nargs="+", default=["01_control"], choices=[*CONDITIONS, "all"])
     parser.add_argument("--allow-ablations", action="store_true", help="Explicitly enable non-control conditions in a future study.")
     parser.add_argument("--control-reference", type=Path, default=None,
@@ -480,6 +481,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.worker:
         return worker(args.worker)
     modular = args.study == "modular"
+    if args.figures and not modular:
+        parser.error("--figures applies to --study modular.")
     if args.control_reference and (not modular or "01_control" in args.conditions or "all" in args.conditions or args.continue_after_failed_control):
         parser.error("--control-reference requires --study modular, ablation-only --conditions, and no --continue-after-failed-control.")
     if not modular and args.experiments is not None:
@@ -489,8 +492,8 @@ def main(argv: list[str] | None = None) -> int:
         from src.agents.dye_demo.component_ablation import performance, performance_reporting
         from src.agents.dye_demo.component_ablation.skill_library import component_hashes, STUDY_VERSION, SKILLS, INDEX
         import importlib.util
-        if any(importlib.util.find_spec(name) is None for name in ("matplotlib", "openpyxl")):
-            parser.error("Modular reporting requires matplotlib and openpyxl in the active environment; see requirements-ablation-reporting.txt. No LLM trial was started.")
+        if importlib.util.find_spec("openpyxl") is None:
+            parser.error("Modular data reporting requires openpyxl in the active environment. Figures are optional; see requirements-ablation-reporting.txt. No LLM trial was started.")
         requests, targets = study.load_fixtures()
         requested = args.experiments or ["all"]
         experiments = list(requests) if "all" in requested else list(dict.fromkeys(requested))
@@ -592,7 +595,7 @@ def main(argv: list[str] | None = None) -> int:
         manifest.pop("skill_file"); manifest.pop("skill_sha256")
     if reference_capsule:
         write_json(root/'control_reference.json',reference_capsule)
-        manifest['control_reference']={key:reference_capsule[key] for key in ('source_collection','source_manifest_sha256','source_run_id','validated')}
+        manifest['control_reference']={key:reference_capsule[key] for key in ('source_collection','source_manifest_sha256','source_run_id','validated','parent_reporting_hash_differences')}
     write_json(root / "experiment_manifest.json", manifest)
     print(f"SIMULATION ONLY. Run: {root}", flush=True)
     rows = []
@@ -601,6 +604,8 @@ def main(argv: list[str] | None = None) -> int:
     control_gate = {f'{experiment}/trial_{number:03d}':True for experiment,number in control_parts}
     if reference_capsule:
         print(f"CONTROL REFERENCE: validated {len(control_parts)} completed control trial(s); no control LLM sessions or memory stores reused.",flush=True)
+        if reference_capsule.get('parent_reporting_hash_differences'):
+            print('CONTROL REFERENCE: parent reporting/controller differences recorded; agent/scientific components match.',flush=True)
     retrospective_seconds = 0.0
     matrix_cases = [(e,number) for e in experiments for number in range(1, args.trials+1)]
     gate_bypassed = False
@@ -744,10 +749,11 @@ def main(argv: list[str] | None = None) -> int:
                         collection_before_final_reporting_seconds=time.perf_counter()-start)
         write_json(root/"experiment_manifest.json",manifest)
         reporting_timer=time.perf_counter()
-        performance_reporting.export_study(root,rows,experiments)
+        performance_reporting.export_study(root,rows,experiments,make_figures=args.figures)
         manifest.update(final_reporting_seconds=time.perf_counter()-reporting_timer,
                         finished_at=now(),total_runtime_seconds=time.perf_counter()-start)
         study_metrics=json.loads((root/"STUDY_METRICS.json").read_text(encoding="utf-8"))
+        manifest['figure_generation']=study_metrics.get('figure_generation',{'requested':args.figures})
         study_metrics.update(collection_runtime_seconds=manifest["total_runtime_seconds"],
                              final_reporting_seconds=manifest["final_reporting_seconds"],retrospective_analysis_seconds=retrospective_seconds)
         write_json(root/"STUDY_METRICS.json",study_metrics)
