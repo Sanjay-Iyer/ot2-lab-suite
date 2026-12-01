@@ -152,6 +152,16 @@ def test_model_dns_error_without_python_lookup_failure_points_outside_python():
     assert any("no Python lookup failed" in t for t in titles(found))
 
 
+def test_provider_503_is_not_blamed_on_the_client_or_dns():
+    assert dns.classify_text("ServerError: 503 UNAVAILABLE. This model is currently experiencing high demand") == "provider_unavailable"
+    records = [{"stage": "model", "probe": "model_call", "variant": "same_client", "call": 1, "ok": False,
+                "error_kind": "provider_unavailable", "error": "503 UNAVAILABLE", "lookups": []},
+               {"stage": "model", "probe": "model_call", "variant": "fresh_client", "call": 1, "ok": True, "lookups": []}]
+    found = dns.analyze(records, ctx())
+    assert not any("stuck to the client" in t for t in titles(found))
+    assert any("not with a DNS error (provider_unavailable)" in t for t in titles(found))
+
+
 def test_bad_location_value_is_a_problem():
     found = dns.analyze([], ctx(config={"location": "us-central1 ", "vertex_host": "us-central1 -aiplatform.googleapis.com"}))
     assert found[0]["level"] == "problem" and "GOOGLE_CLOUD_LOCATION" in found[0]["title"]
@@ -167,6 +177,26 @@ def test_ipv6_no_data_on_ipv4_only_network_is_not_a_warning():
     found = dns.analyze(records, ctx(snapshot=snapshot))
     assert not any("IPv6 (AAAA) lookups fail" in t for t in titles(found))
     assert any("IPv4-only" in t for t in titles(found))
+
+
+def test_interceptor_pattern_matches_whole_names_only():
+    import re
+    assert re.search(dns.INTERCEPTOR_PATTERN, "CodeSetup-stable-661626d0e72f", re.I) is None
+    for name in ("PanGPS", "PanGPA", "vpnagent", "ZSATunnel", "ekrn"):
+        assert re.search(dns.INTERCEPTOR_PATTERN, name, re.I), name
+    assert "GlobalProtect" in dns.describe_agents(["PanGPS"]) and "AnyConnect" in dns.describe_agents(["vpnagent"])
+
+
+def test_slow_first_answer_is_reported_as_not_dns():
+    records = [{"stage": "model", "probe": "model_import", "ok": True, "seconds": 5.0},
+               {"stage": "model", "probe": "model_init", "variant": "init", "ok": True, "ms": 80000,
+                "startup": [{"label": "init", "kind": "gcloud project lookup", "seconds": 70.0},
+                            {"label": "init", "kind": "google.auth.default", "seconds": 72.0}], "lookups": []},
+               {"stage": "model", "probe": "model_call", "variant": "same_client", "call": 1, "ok": True, "ms": 20000,
+                "startup": [], "lookups": [{"host": GOOGLE[0], "host_repr": repr(GOOGLE[0]), "ok": True, "ms": 40}]}]
+    found = [f for f in dns.analyze(records, ctx()) if "first model answer" in f["title"]]
+    assert found and "gcloud" in found[0]["bandaid"]
+    assert "gcloud project lookup x1 = 70.0s" in dns.summarize_startup(records[1]["startup"])
 
 
 def test_report_renders_from_synthetic_data(tmp_path):

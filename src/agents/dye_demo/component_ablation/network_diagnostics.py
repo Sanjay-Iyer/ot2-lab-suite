@@ -14,6 +14,7 @@ import re
 import socket
 import subprocess
 import sys
+import threading
 import time
 from datetime import datetime
 from typing import Any
@@ -21,6 +22,7 @@ from urllib.parse import urlsplit
 
 DIAGNOSTIC_TIMEOUT = 20.0
 PROBE_TIMEOUT = 3.0
+IN_PROCESS_TIMEOUT = 5.0
 
 
 def timestamp() -> str:
@@ -255,11 +257,59 @@ def _worker(context: dict) -> None:
     # subprocess deadline kills it and retains already flushed probe results.
 
 
+def named_google_hosts(evidence: dict) -> list[str]:
+    """Allowed Google hosts named in the original exception, e.g. "Failed to resolve '<host>'"."""
+    names = re.findall(r'[A-Za-z0-9.-]+\.googleapis\.com', evidence_text(evidence))
+    return list(dict.fromkeys(h for h in (_google_host(n.lower().lstrip('.-')) for n in names) if h))
+
+
+def process_scope(in_process: list[dict], checks: list[dict]) -> str:
+    """Whether a resolver failure is confined to the failing agent process or shared by a fresh process."""
+    failed = {c['host'] for c in in_process if c.get('ok') is False or c.get('status')=='blocked_beyond_deadline'}
+    worker = {c['host']:c.get('ok') for c in checks if c['check']=='python_dns'}
+    if any(worker.get(host) is True for host in failed): return 'agent_process_only'
+    if any(worker.get(host) is False for host in failed): return 'system_wide'
+    if failed: return 'agent_process_failed_without_worker_comparison'
+    if in_process and all(c.get('ok') is True for c in in_process): return 'agent_process_resolves_now'
+    return 'inconclusive'
+
+
 class NetworkDiagnostics:
-    def __init__(self,folder: Path,events: Any,context: dict,*,enabled: bool=True,runner=None):
+    def __init__(self,folder: Path,events: Any,context: dict,*,enabled: bool=True,runner=None,resolver=None):
         self.folder,self.events,self.context,self.enabled = folder,events,context,enabled
         self.runner = runner or subprocess.run
+        # The worker probes a fresh process; this resolves inside the failing agent process itself, so the
+        # two can be compared. A substituted runner (offline tests) disables it unless a resolver is given.
+        self.in_process = resolver is not None or runner is None
+        self.resolver = resolver
         self.failures: list[dict] = []
+
+    def _start_in_process(self,hosts: list[str]):
+        """Daemon threads with a deadline: a blocked getaddrinfo is reported, never waited on."""
+        results,lock = {},threading.Lock()
+        resolver = self.resolver or socket.getaddrinfo
+        def probe(host):
+            begin = time.perf_counter();started_at = timestamp()
+            try:
+                info = resolver(host,443,type=socket.SOCK_STREAM)
+                outcome = {'ok':True,'addresses':sorted({entry[4][0] for entry in info})}
+            except Exception as exc:
+                outcome = {'ok':False,'exception':exception_evidence(exc)}
+            with lock:
+                results[host] = {'kind':'probe_result','check':'in_process_dns','host':host,'started_at':started_at,
+                                 'finished_at':timestamp(),'duration_seconds':time.perf_counter()-begin,**outcome}
+        threads = [threading.Thread(target=probe,args=(host,),daemon=True,name='in-process-dns') for host in hosts]
+        for thread in threads: thread.start()
+        return threads,results,lock,time.monotonic()+IN_PROCESS_TIMEOUT,hosts
+
+    @staticmethod
+    def _finish_in_process(pending) -> list[dict]:
+        threads,results,lock,deadline,hosts = pending
+        for thread in threads: thread.join(max(0.0,deadline-time.monotonic()))
+        with lock: done = dict(results)
+        return [redact(done[host]) if host in done else
+                {'kind':'probe_result','check':'in_process_dns','host':host,'ok':None,
+                 'status':'blocked_beyond_deadline','duration_seconds':None} for host in hosts]
 
     def _append(self,record: dict) -> None:
         if not self.enabled: return
@@ -302,8 +352,15 @@ class NetworkDiagnostics:
         # Explicit rate/daily quota responses already explain the failure; avoid
         # refreshing credentials unnecessarily to diagnose a quota response.
         probe = self.enabled and applicable and initial['category'] not in ('api_rate_limit','daily_quota_exhaustion')
+        own_hosts = list(dict.fromkeys(diagnostic_targets(self.context)+named_google_hosts(evidence)))
+        pending = self._start_in_process(own_hosts) if probe and self.in_process else None
         checks,status = self._collect() if probe else ([], 'not_needed_or_disabled')
+        in_process = self._finish_in_process(pending) if pending else []
+        scope = process_scope(in_process,checks) if pending else 'not_probed'
         interpretation = classify_failure(evidence,checks)
+        if scope=='agent_process_only':  # evidence only; category and retry policy are unchanged
+            interpretation['evidence'] = interpretation['evidence']+[
+                'This agent process could not resolve a host that a fresh process resolved at the same moment.']
         required = [c for c in checks if c['check'] in ('python_dns','tcp','https','adc')]
         target_complete = self.context.get('provider')!='vertexai' or len(diagnostic_targets(self.context))>=2
         connectivity = 'reachable_now' if target_complete and required and all(c.get('ok') is True for c in required) else 'still_failing' if any(c.get('ok') is False for c in required) else 'inconclusive'
@@ -311,6 +368,7 @@ class NetworkDiagnostics:
         record = {'kind':'failure_diagnostics','timestamp':finished_at,'started_at':started_at,'finished_at':finished_at,
                   'stage':stage,'turn':turn,'attempt':attempt,
                   'original_exception':evidence,'classification':interpretation,'checks':checks,
+                  'in_process_checks':in_process,'process_scope':scope,'in_process_deadline_seconds':IN_PROCESS_TIMEOUT,
                   'diagnostic_status':status,'connectivity':connectivity,
                   'duration_seconds':time.perf_counter()-start,'diagnostic_deadline_seconds':DIAGNOSTIC_TIMEOUT,
                   'provider':self.context.get('provider'),'targets':diagnostic_targets(self.context),
@@ -322,6 +380,10 @@ class NetworkDiagnostics:
             self._append(record);self.events.emit('network_diagnostics',diagnostics=record)
             labels = ', '.join(f'{c["check"]}{"@"+c["host"] if c.get("host") else ""}={"PASS" if c.get("ok") is True else "FAIL" if c.get("ok") is False else "UNKNOWN"}' for c in checks)
             print(f'[network] {labels or "No active probes needed"}',flush=True)
+            if in_process:
+                own = ', '.join(f'in_process_dns@{c["host"]}={"PASS" if c.get("ok") is True else "FAIL" if c.get("ok") is False else "BLOCKED"}'
+                                for c in in_process)
+                print(f'[network] {own}; scope={scope}.',flush=True)
             print(f'[network] classification={interpretation["category"]}; connectivity={connectivity}; diagnostics={status}.',flush=True)
         return record
 

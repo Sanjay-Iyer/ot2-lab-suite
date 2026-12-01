@@ -199,6 +199,84 @@ def test_successful_probes_do_not_claim_original_failure_cause_disappeared(tmp_p
     assert result['classification']['category'] == 'dns_resolution_failure'
 
 
+VERTEX = dict(provider='vertexai', location='us-central1')
+
+
+def worker_output(python_dns_ok=True):
+    return '\n'.join(json.dumps(dict(kind='probe_result', check=name, host=host,
+                                     ok=python_dns_ok if name == 'python_dns' else True))
+                     for name, host, _ in nd._jobs(VERTEX))
+
+
+def diagnostics_with(tmp_path, resolver, python_dns_ok=True):
+    return nd.NetworkDiagnostics(tmp_path, Events(tmp_path, 'offline'), dict(VERTEX), resolver=resolver,
+        runner=lambda *a, **k: SimpleNamespace(stdout=worker_output(python_dns_ok), returncode=0))
+
+
+def failing_resolver(host, port, **kwargs):
+    raise socket.gaierror(11001, 'getaddrinfo failed')
+
+
+def test_in_process_failure_with_fresh_process_success_is_agent_process_only(tmp_path, capsys):
+    result = diagnostics_with(tmp_path, failing_resolver).inspect(
+        RuntimeError('TransportError: getaddrinfo failed'), stage='model_invocation', attempt=1, turn=1)
+    assert result['process_scope'] == 'agent_process_only'
+    assert {c['host'] for c in result['in_process_checks']} == {'oauth2.googleapis.com', 'us-central1-aiplatform.googleapis.com'}
+    assert all(c['ok'] is False and c['check'] == 'in_process_dns' for c in result['in_process_checks'])
+    # The category, retry policy inputs and worker checks are unchanged; only evidence is added.
+    assert result['classification']['category'] == 'dns_resolution_failure'
+    assert result['connectivity'] == 'reachable_now' and all(c['check'] != 'in_process_dns' for c in result['checks'])
+    assert any('fresh process resolved' in line for line in result['classification']['evidence'])
+    assert 'scope=agent_process_only' in capsys.readouterr().out
+    saved = json.loads((tmp_path/'network_diagnostics.jsonl').read_text(encoding='utf-8').splitlines()[-1])
+    assert saved['process_scope'] == 'agent_process_only'
+
+
+def test_failure_in_both_processes_is_system_wide(tmp_path):
+    result = diagnostics_with(tmp_path, failing_resolver, python_dns_ok=False).inspect(
+        RuntimeError('TransportError: getaddrinfo failed'), stage='model_invocation', attempt=1)
+    assert result['process_scope'] == 'system_wide'
+
+
+def test_successful_in_process_lookup_and_named_host_is_added(tmp_path):
+    seen = []
+    def resolver(host, port, **kwargs):
+        seen.append(host)
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, '', ('142.250.1.10', port))]
+    error = RuntimeError("NameResolutionError: Failed to resolve 'aiplatform.googleapis.com' (getaddrinfo failed)")
+    result = diagnostics_with(tmp_path, resolver).inspect(error, stage='model_invocation', attempt=1)
+    assert result['process_scope'] == 'agent_process_resolves_now'
+    assert 'aiplatform.googleapis.com' in seen and result['in_process_checks'][0]['addresses'] == ['142.250.1.10']
+
+
+def test_named_hosts_are_restricted_to_google_endpoints():
+    text = evidence("Failed to resolve 'us-east1-aiplatform.googleapis.com'; also evil.googleapis.com.attacker.test")
+    assert nd.named_google_hosts(text) == ['us-east1-aiplatform.googleapis.com']
+
+
+def test_blocked_in_process_lookup_is_reported_not_waited_on(tmp_path, monkeypatch):
+    import threading
+    release = threading.Event()
+    monkeypatch.setattr(nd, 'IN_PROCESS_TIMEOUT', 0.2)
+    def blocked(host, port, **kwargs):
+        release.wait(5)
+        raise socket.gaierror(11002, 'getaddrinfo failed')
+    try:
+        result = diagnostics_with(tmp_path, blocked).inspect(
+            RuntimeError('TransportError: getaddrinfo failed'), stage='model_invocation', attempt=1)
+    finally:
+        release.set()
+    assert all(c['status'] == 'blocked_beyond_deadline' for c in result['in_process_checks'])
+    assert result['process_scope'] == 'agent_process_only'
+
+
+def test_substituted_runner_without_resolver_never_resolves_in_process(tmp_path):
+    diagnostics = nd.NetworkDiagnostics(tmp_path, Events(tmp_path, 'offline'), dict(VERTEX),
+        runner=lambda *a, **k: SimpleNamespace(stdout=worker_output(), returncode=0))
+    result = diagnostics.inspect(RuntimeError('TransportError: getaddrinfo failed'), stage='model_invocation', attempt=1)
+    assert result['process_scope'] == 'not_probed' and result['in_process_checks'] == []
+
+
 def test_daily_quota_does_not_launch_adc_or_network_probe(tmp_path):
     diagnostics = nd.NetworkDiagnostics(tmp_path,Events(tmp_path,'offline'),dict(provider='vertexai'))
     result = diagnostics.inspect(RuntimeError('429 RequestsPerDay exhausted'),stage='model_invocation',attempt=1)

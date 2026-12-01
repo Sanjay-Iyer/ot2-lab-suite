@@ -64,12 +64,30 @@ PUBLIC_DNS = ["8.8.8.8", "1.1.1.1"]
 # Windows lists these site-local IPv6 defaults when no IPv6 DNS server is set.
 PLACEHOLDER_SERVERS = {"fec0:0:0:ffff::1", "fec0:0:0:ffff::2", "fec0:0:0:ffff::3"}
 
+# Whole process names only (anchored), so e.g. "CodeSetup" no longer matches "eset".
 INTERCEPTOR_PATTERN = (
-    r"zscaler|zsatunnel|zsaservice|netskope|stagent|umbrella|acumbrella|vpnagent|vpnui|"
-    r"globalprotect|pangp|pangps|forti|pulse|openvpn|wireguard|nordvpn|expressvpn|warp-svc|"
-    r"dnscrypt|adguard|nextdns|tailscale|zerotier|csfalcon|sentinel|cylance|mcafee|symantec|"
-    r"sophos|bitdefender|kaspersky|norton|avast|avg|eset|webroot|malwarebytes"
+    r"^(zsa\w*|zscaler\w*|stagent\w*|nsclient\w*|acumbrella\w*|vpnagent|vpnui|csc_ui|pangp[as]|forti\w*|"
+    r"pulse\w*|dsaccessservice|openvpn[\w-]*|wireguard|nordvpn[\w-]*|expressvpn\w*|warp-svc|dnscrypt-proxy|"
+    r"adguard\w*|nextdns|tailscale[\w-]*|zerotier\w*|csfalcon\w*|sentinelagent|cylancesvc|mfemms|mcshield|"
+    r"ccsvchst|sophos\w*|bdagent|vsserv|avp|nortonsecurity|avastsvc|avgsvc|ekrn|egui|wrsa|mbamservice)$"
 )
+AGENT_PRODUCTS = [
+    (r"^pangp", "Palo Alto GlobalProtect VPN"), (r"^(vpnagent|vpnui|csc_ui)$", "Cisco Secure Client / AnyConnect VPN"),
+    (r"^acumbrella", "Cisco Umbrella DNS filter"), (r"^(zsa|zscaler)", "Zscaler"), (r"^(stagent|nsclient)", "Netskope"),
+    (r"^forti", "FortiClient"), (r"^(pulse|dsaccess)", "Ivanti/Pulse Secure"), (r"^openvpn", "OpenVPN"),
+    (r"^wireguard", "WireGuard"), (r"^tailscale", "Tailscale"), (r"^zerotier", "ZeroTier"),
+    (r"^warp-svc", "Cloudflare WARP"), (r"^(adguard|nextdns|dnscrypt)", "DNS filter"),
+    (r"^csfalcon", "CrowdStrike Falcon"), (r"^sentinel", "SentinelOne"),
+]
+
+
+def describe_agents(names: list) -> str:
+    """Name the product behind each matched process (unknown names are listed as-is)."""
+    labels = []
+    for name in map(str, names):
+        product = next((label for pattern, label in AGENT_PRODUCTS if re.search(pattern, name, re.I)), None)
+        labels.append(f"{name} ({product})" if product else name)
+    return ", ".join(labels)
 VPN_ADAPTER_PATTERN = (
     r"vpn|anyconnect|globalprotect|pangp|fortinet|forticlient|juniper|pulse|wireguard|wintun|"
     r"tap-windows|openvpn|zscaler|netskope|tailscale|zerotier|cloudflare|nordlynx|hyper-v|"
@@ -159,6 +177,7 @@ KIND_MEANING = {
     "connect": "TCP connection refused/reset/unreachable",
     "quota": "rate limit / quota",
     "auth": "authentication / permission",
+    "provider_unavailable": "Google answered 5xx / UNAVAILABLE (busy or down) - the network worked",
 }
 
 
@@ -183,6 +202,8 @@ def classify_text(text: str) -> str:
         return "quota"
     if re.search(r"\b40[13]\b|unauthenticated|permission|credential|invalid_grant", t):
         return "auth"
+    if re.search(r"\b50[0234]\b|\bunavailable\b|high demand|overloaded", t):
+        return "provider_unavailable"
     return "other"
 
 
@@ -695,10 +716,11 @@ def legacy_ablation_probes(host: str, rounds: int = 2) -> list[dict]:
             return {"check": name, "ok": ok, "seconds": round(time.perf_counter() - start, 2),
                     "outcome": "PASS" if ok is True else "FAIL" if ok is False else "UNKNOWN",
                     "error": value.get("error") if isinstance(value, dict) else None}
-        except subprocess.TimeoutExpired as exc:
-            return {"check": name, "ok": False, "seconds": round(time.perf_counter() - start, 2),
-                    "outcome": "FAIL", "error": f"PowerShell exceeded the ablation's {exc.timeout:g}s limit",
-                    "timed_out": True}
+        except subprocess.TimeoutExpired:
+            # exc.timeout can hold the *remaining* time (e.g. 0.015s), so report the elapsed time instead.
+            elapsed = round(time.perf_counter() - start, 2)
+            return {"check": name, "ok": False, "seconds": elapsed, "outcome": "FAIL", "timed_out": True,
+                    "error": f"still running after {elapsed:.1f}s; the ablation kills it at 4s"}
         except Exception as exc:
             return {"check": name, "ok": False, "seconds": round(time.perf_counter() - start, 2),
                     "outcome": "FAIL", "error": f"{type(exc).__name__}: {exc}"[:300], "timed_out": False}
@@ -1057,6 +1079,74 @@ class LookupTracer:
             return [e for e in self.entries if e["label"] == label]
 
 
+class StartupTimer:
+    """Times the slow, non-network parts of using the client: google.auth.default(), the gcloud subprocess
+    google.auth runs to look up the project, and any other subprocess started meanwhile."""
+
+    def __init__(self):
+        self.events: list[dict] = []
+        self.label = "init"
+        self._restore: list[tuple] = []
+        self._lock = threading.Lock()
+
+    def _log(self, kind: str, seconds: float, **extra) -> None:
+        with self._lock:
+            self.events.append({"label": self.label, "kind": kind, "seconds": round(seconds, 2), **extra})
+
+    def _wrap(self, owner, name: str, kind: str) -> None:
+        original = getattr(owner, name)
+
+        def wrapped(*args, **kwargs):
+            start = time.perf_counter()
+            try:
+                return original(*args, **kwargs)
+            finally:
+                self._log(kind, time.perf_counter() - start)
+
+        setattr(owner, name, wrapped)
+        self._restore.append((owner, name, original))
+
+    def install(self) -> None:
+        try:
+            import google.auth
+            from google.auth import _cloud_sdk
+        except Exception:
+            return
+        self._wrap(google.auth, "default", "google.auth.default")
+        self._wrap(_cloud_sdk, "get_project_id", "gcloud project lookup")
+        original_init = subprocess.Popen.__init__
+        timer = self
+
+        def popen_init(popen, *args, **kwargs):
+            command = args[0] if args else kwargs.get("args", "")
+            first = command if isinstance(command, str) else (command[0] if command else "")
+            timer._log("subprocess started", 0.0, command=Path(str(first)).name[:60])
+            return original_init(popen, *args, **kwargs)
+
+        subprocess.Popen.__init__ = popen_init
+        self._restore.append((subprocess.Popen, "__init__", original_init))
+
+    def uninstall(self) -> None:
+        for owner, name, original in reversed(self._restore):
+            setattr(owner, name, original)
+
+    def take(self, label: str) -> list[dict]:
+        with self._lock:
+            return [e for e in self.events if e["label"] == label]
+
+
+def summarize_startup(events: list[dict]) -> str:
+    parts = []
+    for kind in ("google.auth.default", "gcloud project lookup"):
+        rows = [e for e in events if e["kind"] == kind]
+        if rows:
+            parts.append(f"{kind} x{len(rows)} = {sum(e['seconds'] for e in rows):.1f}s")
+    commands = Counter(e.get("command") for e in events if e["kind"] == "subprocess started")
+    if commands:
+        parts.append("subprocesses: " + ", ".join(f"{c} x{n}" for c, n in commands.items()))
+    return "; ".join(parts) or "no auth/subprocess activity"
+
+
 def model_stage(rec: Recorder, calls: int, interval: float, timeout: float) -> None:
     try:
         from src.core.config import Config
@@ -1067,9 +1157,22 @@ def model_stage(rec: Recorder, calls: int, interval: float, timeout: float) -> N
         return
     tracer = LookupTracer()
     tracer.install()
+    timer = StartupTimer()
+    timer.install()  # before the import, so `from google.auth import default` binds the timed version
+
+    # Import time on its own: the factory imports the client library lazily inside get_llm().
+    module = "langchain_google_vertexai" if Config.get_llm_provider() == "vertexai" else "langchain_google_genai"
+    start = time.perf_counter()
+    try:
+        __import__(module)
+        import_seconds = round(time.perf_counter() - start, 2)
+        rec.add(stage="model", probe="model_import", ok=True, module=module, seconds=import_seconds)
+        print(f"  import {module}: {import_seconds:.1f}s")
+    except Exception as exc:
+        rec.add(stage="model", probe="model_import", ok=False, module=module, error=f"{type(exc).__name__}: {exc}")
 
     def build(label: str):
-        tracer.label = label
+        tracer.label = timer.label = label
         start = time.perf_counter()
         try:
             llm = Config.get_llm(temperature=0, max_retries=0)
@@ -1078,18 +1181,21 @@ def model_stage(rec: Recorder, calls: int, interval: float, timeout: float) -> N
                 setattr(llm, field, timeout)
             details = {k: str(getattr(llm, k)) for k in ("model", "model_name", "location", "api_transport",
                                                           "api_endpoint", "base_url") if getattr(llm, k, None)}
+            startup = timer.take(label)
             rec.add(stage="model", probe="model_init", variant=label, ok=True, ms=ms_since(start),
-                    client=f"{type(llm).__module__}.{type(llm).__name__}", details=details, lookups=tracer.take(label))
+                    client=f"{type(llm).__module__}.{type(llm).__name__}", details=details, lookups=tracer.take(label),
+                    startup=startup)
+            print(f"  client built in {ms_since(start) / 1000:.1f}s ({summarize_startup(startup)})")
             return llm
         except Exception as exc:
             kind, text = classify_exception(exc)
             rec.add(stage="model", probe="model_init", variant=label, ok=False, ms=ms_since(start),
-                    error_kind=kind, error=text, lookups=tracer.take(label))
+                    error_kind=kind, error=text, lookups=tracer.take(label), startup=timer.take(label))
             print(f"  Client construction failed: {kind}: {text[:200]}")
             return None
 
     def invoke(llm, label: str, variant: str, call: int) -> bool:
-        tracer.label = label
+        tracer.label = timer.label = label
         start = time.perf_counter()
         try:
             reply = llm.invoke([HumanMessage(content="Reply with the single word OK.")])
@@ -1098,11 +1204,14 @@ def model_stage(rec: Recorder, calls: int, interval: float, timeout: float) -> N
             kind, text = classify_exception(exc)
             result = {"ok": False, "error_kind": kind, "error": text}
         lookups = tracer.take(label)
+        startup = timer.take(label)
         rec.add(stage="model", probe="model_call", variant=variant, call=call, ms=ms_since(start),
-                lookups=lookups, **result)
+                lookups=lookups, startup=startup, **result)
         hosts = ", ".join(sorted({f"{e['host_repr']}{'' if e['ok'] else ' FAILED'}" for e in lookups})) or "none seen by Python"
         status = "OK" if result["ok"] else f"FAIL {result['error_kind']}"
-        print(f"  model call {call} ({variant}): {status} in {ms_since(start) / 1000:.1f}s; lookups: {hosts}")
+        lookup_seconds = sum(e.get("ms", 0) for e in lookups) / 1000
+        print(f"  model call {call} ({variant}): {status} in {ms_since(start) / 1000:.1f}s; lookups: {hosts} "
+              f"({lookup_seconds:.1f}s in DNS); {summarize_startup(startup)}")
         if not result["ok"]:
             print(f"    error: {result['error'][:300]}")
         return result["ok"]
@@ -1124,6 +1233,7 @@ def model_stage(rec: Recorder, calls: int, interval: float, timeout: float) -> N
     except KeyboardInterrupt:
         print("\n  Model calls stopped by Ctrl+C.")
     finally:
+        timer.uninstall()
         tracer.uninstall()
 
 
@@ -1194,6 +1304,25 @@ def analyze(records: list[dict], ctx: dict) -> list[dict]:
         if not init.get("ok"):
             add("problem", f"Building the LLM client failed ({init.get('error_kind')})", init.get("error", "")[:400],
                 "client construction (ADC refresh / configuration)")
+    import_row = next((r for r in records if r.get("probe") == "model_import" and r.get("ok")), None)
+    first_init = next((r for r in model_inits if r.get("ok")), None)
+    first_call = next((r for r in records if r.get("probe") == "model_call"), None)
+    import_s = (import_row or {}).get("seconds") or 0.0
+    init_s = (first_init or {}).get("ms", 0) / 1000
+    call_s = (first_call or {}).get("ms", 0) / 1000
+    if import_s + init_s + call_s > 30:
+        startup = ((first_init or {}).get("startup") or []) + ((first_call or {}).get("startup") or [])
+        gcloud_s = sum(e["seconds"] for e in startup if e["kind"] == "gcloud project lookup")
+        dns_s = sum(e.get("ms", 0) for e in ((first_call or {}).get("lookups") or [])) / 1000
+        add("warning", f"Getting the first model answer takes {import_s + init_s + call_s:.0f}s, and it is not DNS",
+            f"Library import {import_s:.1f}s, client construction {init_s:.1f}s, first call {call_s:.1f}s "
+            f"(of which DNS {dns_s:.1f}s). Auth/subprocess work: {summarize_startup(startup)}.",
+            "client start-up: library import, google.auth.default() and the gcloud CLI it runs",
+            ("Most of it is google.auth running the gcloud CLI to look up the project. Pointing GOOGLE_APPLICATION_"
+             "CREDENTIALS at a copy of the ADC file (not the default path) should skip that call, since "
+             "GOOGLE_CLOUD_PROJECT is already set." if gcloud_s > 0.5 * (init_s + call_s) else
+             "Slow imports on a managed laptop usually mean antivirus scanning site-packages; a second run "
+             "in the same environment shows whether it is a one-off."))
     if model_calls:
         same = [r for r in model_calls if r.get("variant") == "same_client"]
         fresh = [r for r in model_calls if r.get("variant") == "fresh_client"]
@@ -1217,7 +1346,7 @@ def analyze(records: list[dict], ctx: dict) -> list[dict]:
             else:
                 add("warning", f"Model call {r.get('call')} failed, but not with a DNS error ({r.get('error_kind')})",
                     r.get("error", "")[:400], "not DNS: see the error kind")
-        if failed and fresh and all(r.get("ok") for r in fresh):
+        if any(r.get("error_kind") in DNS_KINDS for r in failed) and fresh and all(r.get("ok") for r in fresh):
             add("problem", "The failure stuck to the client object: a newly built client worked straight away",
                 "Retrying with the same client kept failing while a fresh client succeeded at the same moment.",
                 "state held by the client inside the long-running process",
@@ -1431,10 +1560,15 @@ def analyze(records: list[dict], ctx: dict) -> list[dict]:
     legacy = [r for r in ps.get("legacy") or [] if r.get("ok") is not None]
     legacy_fail = [r for r in legacy if r.get("ok") is False]
     if legacy_fail or (starts and statistics.median(starts) > 3.5):
+        timed_out = [r for r in legacy_fail if r.get("timed_out")]
+        slow = {name: (snapshot.get(name) or {}).get("ms") for name in ("adapters", "dns_servers", "ip_interfaces")}
+        slow_text = ", ".join(f"{k} {v / 1000:.1f}s" for k, v in slow.items() if isinstance(v, (int, float)))
+        always = len(legacy_fail) == len(legacy)
         add("info", "The ablation's windows_dns / windows_network_configuration FAIL lines are not evidence of DNS failure",
-            f"PowerShell start-up took {', '.join(f'{s:.1f}s' for s in starts)}; the ablation allows 4s. "
-            f"{len(legacy_fail)}/{len(legacy)} of its own probes failed here"
-            + (f" (e.g. {legacy_fail[0].get('error')})" if legacy_fail else "") + ".",
+            f"{len(legacy_fail)}/{len(legacy)} of its own probes failed here ({len(timed_out)} by its 4-second limit) "
+            f"while every real lookup worked. PowerShell itself starts in {', '.join(f'{s:.1f}s' for s in starts)}; "
+            f"the slow part is Windows' network cmdlets ({slow_text or 'n/a'})."
+            + (" On this PC those lines will say FAIL every time." if always else ""),
             "the diagnostics' own 4-second PowerShell limit", "Ignore those two lines; python_dns is the meaningful check.")
     elif legacy and not legacy_fail:
         add("info", "The ablation's PowerShell probes pass here", "So earlier FAIL lines were momentary.", "")
@@ -1447,8 +1581,12 @@ def analyze(records: list[dict], ctx: dict) -> list[dict]:
             "possible source: VPN/virtual adapters add their own DNS servers")
     agents = as_list(((snapshot.get("processes") or {}).get("data")))
     if agents:
-        add("info", "Network/security software that can intercept DNS is running", ", ".join(map(str, agents)),
-            "possible source: DNS filtering by this software")
+        vpn_clients = [a for a in map(str, agents) if re.search(r"^(pangp|vpnagent|vpnui|csc_ui|forti|pulse|openvpn|wireguard|nordvpn|expressvpn)", a, re.I)]
+        tunnel_note = (" VPN client service(s) are running but no VPN adapter is up: a background connect attempt, "
+                       "network check or reconnect would rewrite DNS settings for a moment."
+                       if vpn_clients and not vpn_adapters else "")
+        add("info", "Network/security software that can intercept DNS is running", describe_agents(agents) + "." + tunnel_note,
+            "possible source: VPN client or DNS filtering software")
     if section(snapshot, "nrpt"):
         add("info", "Name Resolution Policy Table (NRPT) rules are active",
             f"{len(section(snapshot, 'nrpt'))} rule(s): some names go to specific DNS servers (typical of VPN/DirectAccess).",
@@ -1542,7 +1680,7 @@ def render_report(ctx: dict, records: list[dict], findings: list[dict], folder: 
     timings = {name: (snapshot.get(name) or {}).get("ms") for name in ("adapters", "dns_servers", "ip_interfaces")}
     out.append(f"  PowerShell section times (ms): {timings}")
     agents = as_list((snapshot.get("processes") or {}).get("data"))
-    out.append(f"  DNS-capable network/security software running: {', '.join(map(str, agents)) or 'none matched'}")
+    out.append(f"  DNS-capable network/security software running: {describe_agents(agents) or 'none matched'}")
     hosts_info = ctx.get("hosts_file") or {}
     out.append(f"  hosts file google entries: {hosts_info.get('google_entries') or 'none'}")
     for entry in section(snapshot, "dns_cache")[:10]:
@@ -1625,10 +1763,15 @@ def render_report(ctx: dict, records: list[dict], findings: list[dict], folder: 
     if model_rows:
         out.append("TRACED MODEL CALLS")
         for r in model_rows:
+            if r.get("probe") == "model_import":
+                out.append(f"  import      {r.get('module')}: {'OK' if r.get('ok') else 'FAIL'} in {r.get('seconds', 0) or 0:.1f}s")
+                continue
             looked = ", ".join(f"{e['host_repr']}{'' if e['ok'] else ' FAILED(' + str(e.get('error_kind')) + ')'}"
                                for e in (r.get("lookups") or [])) or "no Python lookups"
             status = "OK" if r.get("ok") else f"FAIL {r.get('error_kind')}"
             out.append(f"  {r.get('probe'):<11} {str(r.get('variant')):<20} {status:<22} {r.get('ms', 0) / 1000:.1f}s  lookups: {looked[:200]}")
+            if r.get("startup") is not None:
+                out.append(f"      start-up work: {summarize_startup(r.get('startup') or [])}")
             if r.get("details"):
                 out.append(f"      client {r.get('client')} {r.get('details')}")
             if not r.get("ok") and r.get("error"):
