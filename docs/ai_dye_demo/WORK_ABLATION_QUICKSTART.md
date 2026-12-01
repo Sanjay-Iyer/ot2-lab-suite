@@ -2,6 +2,8 @@
 
 Use the existing WORK **LLM** environment for both the agent and Opentrons 9.0.0 simulation, with existing Vertex AI/ADC authentication. All commands run local simulations. The cached Protocol API 2.15 value is separate from the installed Opentrons package version.
 
+Future WORK collections default to **`C:\01_agents\TIMESTAMP\`** to keep Windows evidence paths short. Existing collections retain their original locations. For the redesigned A/B/C modular study and separate controls/ablations, use [WORK_SEPARATE_ABLATIONS.md](WORK_SEPARATE_ABLATIONS.md); the commands below describe the historical named-recipe study.
+
 ## Transfer the diagnostics/recovery patch first
 
 On HOME, review and commit only these files, then push manually:
@@ -60,6 +62,7 @@ $workModel = (python -c "from src.core.config import Config; print(Config.get_ge
 $ablationArgs = @(
     '--profile', 'configs/work/agent.yaml', '--model', $workModel
     '--simulator-python', $simPython
+    '--output', 'C:\01_agents'
     '--temperature', '0', '--max-turns', '18', '--max-retries', '3'
     '--request-interval', '25', '--llm-timeout', '120'
 )
@@ -113,7 +116,7 @@ Trials run sequentially in condition order, each with isolated memory and two fr
 ## Locate results
 
 ```powershell
-$latestStudy = Get-ChildItem -LiteralPath ablation_results_standardized -Directory |
+$latestStudy = Get-ChildItem -LiteralPath 'C:\01_agents' -Directory |
     Where-Object Name -Match '^\d{8}_\d{6}_\d{6}$' |
     Sort-Object Name -Descending | Select-Object -First 1
 $studyPath = $latestStudy.FullName
@@ -166,9 +169,9 @@ The older reference control and the new harness have different transport policie
 
 ## Exact file locations
 
-All paths below are relative to the WORK repository. Let:
+Source paths below are relative to the WORK repository; the collection root is absolute. Let:
 
-- `C = ablation_results_standardized/YYYYMMDD_HHMMSS_microseconds/`
+- `C = C:\01_agents\YYYYMMDD_HHMMSS_microseconds\`
 - `T = C/<condition>/trial_001/` (or `trial_002`, etc.)
 - `P = T/part1_initial_experiment/` or `T/part2_recalled_experiment/`
 

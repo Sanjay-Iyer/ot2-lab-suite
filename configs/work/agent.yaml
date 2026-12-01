@@ -6,6 +6,8 @@ offline: false
 workflow_config: configs/workflows/defaults/ai_agent_dilution_print_demo.yaml
 operator: null
 session_label: WORK
+# Short root for timestamped ablation evidence; avoids deep Windows paths.
+ablation_output_root: 'C:\01_agents'
 model: null                    # retain the existing WORK .env model
 temperature: 0
 host: 127.0.0.1

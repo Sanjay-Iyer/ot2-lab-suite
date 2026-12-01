@@ -17,7 +17,7 @@ The redesign reuses `scripts/experiments/run_standardized_ablation.py`, the exis
 | Harness | Existing orchestration, with a new versioned study mode and parent-side analysis |
 | Independent evaluator | A common implementation with inaccessible canonical fixtures; corresponding successful controls |
 
-The historical `skills/ablation_procedures/nanodrop_standardized_ablation.md` and all old collections/reports/snapshots remain intact. `--study legacy` (also the compatibility default) retains that previous route. Use **`--study modular`** for the redesigned study. New results default to **`ablation_results_generalized/`** so they cannot overwrite the old study.
+The historical `skills/ablation_procedures/nanodrop_standardized_ablation.md` and all old collections/reports/snapshots remain intact. `--study legacy` (also the compatibility default) retains that previous route. Use **`--study modular`** for the redesigned study. HOME results default to **`ablation_results_generalized/`**; the WORK profile defaults both studies to the short **`C:\01_agents`** root. An explicit `--output` wins. Every collection creates a new timestamped subdirectory; existing collections are preserved.
 
 The previous named-procedure task withheld recipe values when skills were removed. The new Part 1 prompts supply every scientific parameter in every condition. This tests the contribution of reusable guidance rather than whether a model can guess an undisclosed recipe. The new base system prompt retains hardware, truthful reporting and basic tool operation but moves substantial procedural sequencing into skills. It no longer supplies the startup scientific recipe in the HumanMessage. Generic native tool descriptions and hardware topology remain in every condition.
 
@@ -68,7 +68,7 @@ Each session saves existing conversation/events/results/protocol/YAML/simulation
 Collection layout:
 
 ```text
-ablation_results_generalized/TIMESTAMP/
+<COLLECTION_ROOT>/TIMESTAMP/  (HOME: ablation_results_generalized; WORK: C:\01_agents)
   experiment_A/01_control/trial_001/part1_initial_experiment/
   experiment_A/01_control/trial_001/part2_recalled_experiment/
   experiment_A/02_without_schema/...

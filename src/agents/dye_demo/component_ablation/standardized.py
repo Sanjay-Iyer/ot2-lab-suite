@@ -48,6 +48,14 @@ def simulator_version(interpreter: str) -> str:
                                    text=True, timeout=30).strip()
 
 
+def collection_output_root(requested: Path | None, profile: dict, *, modular: bool) -> Path:
+    """Explicit CLI output wins; otherwise use the laptop profile's short root."""
+    selected = requested if requested is not None else Path(
+        profile.get("ablation_output_root") or ("ablation_results_generalized" if modular else "ablation_results_standardized"))
+    selected = Path(selected)
+    return selected if selected.is_absolute() else REPO / selected
+
+
 def source_snapshot(root: Path, extra_paths=()) -> dict[str, str]:
     paths = {REPO / "scripts/experiments/run_standardized_ablation.py", REPO / SKILL_RELATIVE,
              REPO / "src/core/config.py", REPO / "scripts/manual/build_vial_dilution_print.py",
@@ -491,7 +499,6 @@ def main(argv: list[str] | None = None) -> int:
             parser.error("Modular simulation requires cached Protocol API 2.15 in configs/robot.yaml. No robot discovery or LLM invocation was attempted.")
     else:
         experiments = [None]
-    args.output = args.output or Path("ablation_results_generalized" if modular else "ablation_results_standardized")
     selected = list(CONDITIONS) if "all" in args.conditions else list(dict.fromkeys(args.conditions))
     if "01_control" in selected:
         selected = ["01_control"] + [name for name in selected if name != "01_control"]
@@ -537,7 +544,7 @@ def main(argv: list[str] | None = None) -> int:
                 simulator_version=actual_simulator_version,dependencies=environment_dependencies))
         except (OSError,ValueError,KeyError,TypeError,yaml.YAMLError) as exc:
             parser.error(str(exc))
-    root = args.output if args.output.is_absolute() else REPO / args.output
+    root = collection_output_root(args.output, profile, modular=modular)
     root = root / datetime.now().astimezone().strftime("%Y%m%d_%H%M%S_%f")
     root.mkdir(parents=True, exist_ok=False)
     run_id = root.name + "-" + uuid.uuid4().hex[:8]
