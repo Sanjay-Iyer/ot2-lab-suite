@@ -1,6 +1,6 @@
 # Reusable NanoDrop architecture and execution
 
-Implementation: `nanodrop-modular-2.0.0`; scientific evaluator: `nanodrop-modular-evaluator-2.0.0`; observational performance rules: `observable-performance-2.0.0`.
+Implementation: `nanodrop-modular-2.0.0`; scientific evaluator: `nanodrop-modular-evaluator-2.0.1`; observational performance rules: `observable-performance-2.0.0`.
 
 The redesign reuses `scripts/experiments/run_standardized_ablation.py`, the existing fresh-process model loop, deterministic calculator/compiler/exporter, local Opentrons simulator, verified YAML memory, event logger, network diagnostics, bounded retries and collection request pacing. Authentication, Conda environments, robot/network configuration and historical collections are unchanged. No autonomous LLM trials are run as part of implementation verification.
 
@@ -58,6 +58,8 @@ The full matrix is three requests (A, B, C) × five conditions × two parts = **
 Primary P1 PASS requires canonical scientific correctness, the same complete normalized configuration as the corresponding successful control, valid generated protocol and successful agent-triggered simulation. P1 persistence is reported separately: a memory-ablated P1 may PASS scientific execution while failing the save step. P2 additionally requires legitimate source-linked recall/restoration, unchanged source configuration and a new simulation. Guessing an identical recipe without memory cannot pass recall. Exact source YAML/Python fidelity remains a separate endpoint, including faithful reproduction of an incorrect source.
 
 No candidate -> scientific NOT ASSESSED, although missing execution/history may make the primary task FAIL. Network/provider/evaluator interruptions are INCONCLUSIVE and excluded from architectural success-rate denominators. If interrupted P1 leaves no verified source, source-dependent P2 is also INCONCLUSIVE rather than an architectural failure. No-schema/no-skills success, lower costs and valid alternative action ordering are preserved. Full normalized configuration equality is deliberately stricter than all possible meanings of scientific equivalence; this limitation is explicit.
+
+Evaluator correction 2.0.1: Part 2 reporting no longer requires saving another memory record, because the supplied prompt asks only for recall/restoration/reproduction. Part 1 saving and explicit false-claim checks are retained. Previously collected modular assessments are corrected only with the explicit offline `--correct-part2-reporting` option, with original assessments, before/after hashes and evaluator-source audit records preserved. Primary science is not rescored, and no new model/simulation trial is performed. See WORK_SEPARATE_ABLATIONS.md for the exact correction command and publication disclosure.
 
 ## Performance and evidence
 

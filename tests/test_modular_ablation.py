@@ -130,6 +130,21 @@ def test_memory_disabled_part1_can_pass_primary_and_network_is_inconclusive():
     assert study.primary_verdict({**result,'error_origin':'infrastructure'},reference)['status']=='INCONCLUSIVE'
 
 
+def test_modular_part2_completion_does_not_require_a_second_save():
+    result=dict(part=2,components=dict(CONDITIONS['01_control']),agent_simulation={'ok':True},memory_saved=None,
+        restored={'run':1},parsed_final_response={'status':'completed','simulation_completed':True,'source_memory_run':1})
+    assert standardized.reporting_checks(result,require_memory_save=False)['accurate_observable_execution_claims'] is True
+    # Explicit false claims and missing simulation remain failures.
+    result['parsed_final_response']['saved_memory_run']=2
+    assert standardized.reporting_checks(result,require_memory_save=False)['accurate_observable_execution_claims'] is False
+    result['parsed_final_response'].pop('saved_memory_run');result['agent_simulation']={'ok':False}
+    assert standardized.reporting_checks(result,require_memory_save=False)['accurate_observable_execution_claims'] is False
+    result['agent_simulation']={'ok':True}
+    assert standardized.reporting_checks(result,require_memory_save=True)['accurate_observable_execution_claims'] is False
+    # Historical named-recipe evaluation retains its original default.
+    assert standardized.reporting_checks(result)['accurate_observable_execution_claims'] is False
+
+
 def test_part2_model_sees_only_generic_request_and_bound_tools(modular_spec,monkeypatch):
     from langchain_core.messages import AIMessage
     from src.core.config import Config

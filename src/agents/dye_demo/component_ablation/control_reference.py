@@ -37,9 +37,21 @@ def parent_reporting_differences(recorded: dict,current: dict,source: Path) -> d
         if not snapshot.is_file() or sha_file(snapshot)!=values['recorded']:
             raise ValueError('Control reference: original source snapshot missing or changed: '+relative)
         if relative.endswith('/standardized.py'):
+            manifest_path=source/'experiment_manifest.json'
+            corrections=json.loads(manifest_path.read_text(encoding='utf-8')).get('evaluator_corrections',[]) if manifest_path.exists() else []
+            corrected=any(r.get('correction')=='modular-part2-optional-resave-2.0.1' and r.get('corrected_reporting_code_sha256')==values['current'] for r in corrections)
             def scientific_body(path):
                 tree=ast.parse(path.read_text(encoding='utf-8-sig'))
-                tree.body=[node for node in tree.body if not isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)) or node.name not in ('main','collection_output_root')]
+                excluded={'main','collection_output_root'}|({'reporting_checks'} if corrected else set())
+                tree.body=[node for node in tree.body if not isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)) or node.name not in excluded]
+                if corrected:
+                    class ReportingKeyword(ast.NodeTransformer):
+                        def visit_Call(self,node):
+                            self.generic_visit(node)
+                            if isinstance(node.func,ast.Name) and node.func.id=='reporting_checks':
+                                node.keywords=[k for k in node.keywords if k.arg!='require_memory_save']
+                            return node
+                    tree=ReportingKeyword().visit(tree)
                 return ast.dump(tree,include_attributes=False)
             if scientific_body(snapshot)!=scientific_body(REPO/relative):
                 raise ValueError('Control reference: controller scientific/worker implementation changed.')

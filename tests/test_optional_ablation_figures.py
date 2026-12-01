@@ -101,3 +101,17 @@ def test_data_only_recovery_works_without_numpy_or_matplotlib(collection):
     assert outcome.returncode==0,outcome.stdout+outcome.stderr
     assert json.loads((root/'experiment_manifest.json').read_text())['figure_generation']['status']=='NOT_REQUESTED'
     assert (root/'STUDY_RESULTS.xlsx').is_file()
+
+
+def test_reporting_correction_compatibility_requires_matching_audit_and_frozen_science(tmp_path):
+    current=component_hashes();recorded=copy.deepcopy(current);relative='src/agents/dye_demo/component_ablation/standardized.py'
+    snapshot=tmp_path/'provenance/source'/relative;snapshot.parent.mkdir(parents=True)
+    original=(REPO/relative).read_text(encoding='utf-8').replace('failures = []','failures = []\n        save_required = True',1)
+    snapshot.write_text(original,encoding='utf-8');recorded['implementation'][relative]=sha_file(snapshot)
+    with pytest.raises(ValueError,match='scientific/worker'):parent_reporting_differences(recorded,current,tmp_path)
+    write_json(tmp_path/'experiment_manifest.json',{'evaluator_corrections':[{'correction':'modular-part2-optional-resave-2.0.1',
+        'corrected_reporting_code_sha256':current['implementation'][relative]}]})
+    assert parent_reporting_differences(recorded,current,tmp_path)
+    snapshot.write_text(original.replace('def evaluate_session(', 'def evaluate_session(').replace('evidence["plan_offered"]','evidence["CHANGED_SCIENCE"]'),encoding='utf-8')
+    recorded['implementation'][relative]=sha_file(snapshot)
+    with pytest.raises(ValueError,match='scientific/worker'):parent_reporting_differences(recorded,current,tmp_path)

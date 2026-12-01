@@ -19,6 +19,8 @@ Set-Location 'C:\code\opentrons_home\ot2-lab-suite'
 $paths = @(
     'requirements-ablation-reporting.txt'
     'src/agents/dye_demo/component_ablation/control_reference.py'
+    'src/agents/dye_demo/component_ablation/evaluation_corrections.py'
+    'src/agents/dye_demo/component_ablation/modular_evaluation.py'
     'src/agents/dye_demo/component_ablation/standardized.py'
     'configs/work/agent.yaml'
     'src/agents/dye_demo/component_ablation/skill_library.py'
@@ -156,3 +158,17 @@ python scripts/experiments/regenerate_ablation_reports.py --collection 'C:\01_ag
 ```
 
 The recovery command does not add trials or silently recompute scientific evaluations. A valid recovered control can be reused via the existing `--control-reference` commands after the usual identity/settings/hash checks pass.
+
+## Explicit correction: Part 2 does not require saving a second record
+
+Modular evaluator 2.0.0 incorrectly applied the Part 1 memory-save completion requirement to Part 2. The exact Part 2 request asks for recall, restoration and reproduction in simulation, so saving another record is optional. Evaluator **2.0.1** corrects this requirement for future modular Part 2 sessions. Part 1 still requires its requested save; missing simulation, wrong protocol/source hashes and explicit false claims about saved memory remain failures. Legacy evaluation is unchanged.
+
+For the collected Control A whose scientific parts both passed but whose reporting check contains `Reported completion omits a required actual simulation or memory-save action.`, run this explicit offline correction after pulling the patch:
+
+```powershell
+python scripts/experiments/regenerate_ablation_reports.py --collection 'C:\01_agents\controls\A\20261130_211231_815670' --correct-part2-reporting
+```
+
+This does not call the model or simulator. It rechecks only the identified Part 2 reporting rule, keeps the primary scientific checks unchanged, and refreshes dependent completion metrics/reports. Original derived results and assessments are preserved as content-addressed files under `reporting_recovery/TIMESTAMP/eval/`; `correction_A_001.json` records old/new checks, outcomes, original filenames/hashes, source code and evaluator version. Conversations, raw events, protocols, simulation outputs and memory records are unchanged. The operation is idempotent; default report regeneration without this flag still preserves existing assessments. Other explicit false claims or scientific failures remain failures.
+
+Control reuse across this correction requires the explicit audit's reporting-code hash to match the current evaluator. The source snapshots must still show identical controller scientific/worker code after normalizing only the reporting call's `require_memory_save` keyword. Other scientific evaluator or agent changes remain incompatible. For the manuscript, disclose this as a post-collection evaluator correction, not an agent recovery or new experimental trial.

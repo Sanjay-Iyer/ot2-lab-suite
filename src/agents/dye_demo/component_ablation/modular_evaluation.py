@@ -18,7 +18,7 @@ from src.agents.dye_demo.component_ablation.plans import resolve
 from src.agents.dye_demo.component_ablation.text_plan import TextPlan, operations_for
 from src.agents.dye_demo.component_ablation.standardized_support import normalize, plan_evidence, write_json
 
-EVALUATOR_VERSION = "nanodrop-modular-evaluator-2.0.0"
+EVALUATOR_VERSION = "nanodrop-modular-evaluator-2.0.1"
 REQUESTS = "configs/experiments/nanodrop_modular/requests.yaml"
 TARGETS = "configs/experiments/nanodrop_modular/expected.yaml"
 
@@ -164,12 +164,18 @@ def write_reports(root: Path, rows: list[dict], experiments: list[str], conditio
     lines = ["# Modular NanoDrop architectural ablation study", "", "Simulation only. Physical execution: NOT RUN.",
              "PASS/FAIL measure scientific equivalence to a successful canonical control, executable generation and agent simulation; Part 2 additionally requires legitimate restoration and a fresh simulation.",
              "Part 1 persistence is separate. INCONCLUSIVE is infrastructure/evaluator/missing-reference, NOT RUN means no session was collected.", ""]
-    unvalidated = sorted({f"{r['experiment']}/trial_{r['trial']:03d}" for r in rows if r.get("paired_control_passed") is False})
+    unvalidated = sorted({f"{r['experiment']}/trial_{int(r['trial']):03d}" for r in rows if r.get("paired_control_passed") is False})
     if unvalidated:
         lines += [f"**Control gate bypassed (--continue-after-failed-control).** The control did not pass for "
                   f"{', '.join(unvalidated)}; every condition of those experiment/trial pairs is compared with a control "
                   "that failed the gate and is exploratory, not a control-validated result (column paired_control_passed "
                   "in ablation_results.csv).", ""]
+    revalidated = sorted({f"{r['experiment']}/trial_{int(r['trial']):03d}" for r in rows if r.get("paired_control_corrected")})
+    if revalidated:
+        lines += [f"**Controls passed only after an evaluator correction.** The ablations of {', '.join(revalidated)} were "
+                  "collected while the control gate was bypassed; their controls pass after correction "
+                  f"{sorted({r['paired_control_corrected'] for r in rows if r.get('paired_control_corrected')})[0]} "
+                  "(audit in experiment_manifest.json: evaluator_corrections, paired_control_updates).", ""]
     primary_rows = []
     for trial in range(1,trials+1):
         columns = [f"{e} P{p}" for e in experiments for p in (1,2)]

@@ -419,3 +419,113 @@ def test_experiment_condition_runtimes_use_disjoint_trial_windows_and_preserve_m
     assert next(r for r in totals if r['scope']=='EXPERIMENT' and r['name']=='B')['active_trial_runtime_seconds']==20
     condition=next(r for r in totals if r['scope']=='CONDITION')
     assert condition['active_trial_runtime_seconds'] is None and condition['measured_trials']==2 and condition['attempted_trials']==3
+
+
+def test_corrected_control_revalidates_its_paired_ablations(tmp_path,monkeypatch):
+    """A bypassed-gate collection: control A failed only on the Part 2 resave rule, ablations ran anyway. After the
+    correction the control passes, so its paired ablation row and comparison say so - backed up and audited - and the
+    summary keeps the history (collected under a bypass, validated by the correction)."""
+    from scripts.experiments.regenerate_ablation_reports import regenerate
+    from src.agents.dye_demo.component_ablation.standardized import reporting_checks
+    from src.core.config import Config
+    monkeypatch.setattr(Config,'get_llm',staticmethod(lambda *a,**k:pytest.fail('Offline correction must not call an LLM')))
+    root=tmp_path/'run';control=root/'experiment_A/01_control/trial_001';ablation=root/'experiment_A/02_without_schema/trial_001'
+    first,_,v1,_=make_session(control/'part1_initial_experiment',request='A')
+    second,_,v2,_=make_session(control/'part2_recalled_experiment',request='A',part=2,no_memory=True,source=first)
+    second['parsed_final_response'].update(simulation_completed=True,source_memory_run=1)
+    second['restored']={'run':1,'experiment_id':first['experiment_id']}
+    second['evaluation']['reporting']=reporting_checks(second)  # the original, overly strict check
+    write_json(control/'part2_recalled_experiment/results.json',second)
+    a1,_,w1,_=make_session(ablation/'part1_initial_experiment',request='A',condition='02_without_schema')
+    a2,_,w2,_=make_session(ablation/'part2_recalled_experiment',request='A',condition='02_without_schema',part=2,source=a1)
+    a2['evaluation']['reporting']={'accurate_observable_execution_claims':True,'errors':[]}
+    write_json(ablation/'part2_recalled_experiment/results.json',a2)
+    (root/'provenance').mkdir();(root/'provenance/starting_config.yaml').write_text(yaml.safe_dump(load_config(DEFAULT_CONFIG)),encoding='utf-8')
+    requests,targets=study.load_fixtures()
+    conditions={name:CONDITIONS[name] for name in ('01_control','02_without_schema')}
+    write_json(root/'experiment_manifest.json',dict(study='nanodrop-modular-2.0.0',experiments=['A'],conditions=conditions,
+        evaluator_version='nanodrop-modular-evaluator-2.0.0',scientist_requests={'A':requests['A']},independent_targets={'A':targets['A']},
+        component_hashes=component_hashes(),complete_success=False,finished_at='original-time',total_runtime_seconds=100,
+        control_gate={'passed':False,'controls':{'A/trial_001':False},'bypassed':True,'note':'collected with --continue-after-failed-control'},
+        data_classification='OFFLINE SYNTHETIC; NO MODEL'))
+    write_json(control/'comparison.json',dict(primary_benchmark={'part1':v1,'part2':v2},complete_success=False,full_task_completion=False,
+        first_failure_stage='persistence_reporting_or_terminal_response',failure_categories=['false_or_unsupported_success_claim'],
+        legitimate_reproduction=True,files={'protocol.py':{'byte_identical':True}},paired_control_passed=False))
+    write_json(ablation/'comparison.json',dict(primary_benchmark={'part1':w1,'part2':w2},complete_success=True,full_task_completion=True,
+        first_failure_stage=None,failure_categories=['complete_success'],legitimate_reproduction=True,
+        files={'protocol.py':{'byte_identical':True}},paired_control_passed=False))
+    original_ablation=(ablation/'comparison.json').read_bytes()
+    common=dict(experiment='A',trial=1,part1_primary='PASS',part2_primary='PASS',part1_primary_reasons='[]',part2_primary_reasons='[]',
+        part1_persisted=True,configuration_identical=True,protocol_identical=True,legitimate_reproduction=True,paired_control_passed=False)
+    rows=[dict(common,condition='01_control',comparison='experiment_A/01_control/trial_001/comparison.json',complete_success=False),
+          dict(common,condition='02_without_schema',comparison='experiment_A/02_without_schema/trial_001/comparison.json',complete_success=True)]
+    perf.write_csv(root/'ablation_results.csv',rows)
+    perf.write_csv(root/'primary_results.csv',[dict(condition=c,A_P1='PASS',A_P2='PASS') for c in conditions])
+    assert regenerate(root,correct_part2=True)['evaluator_corrections_applied']==1
+    after={r['condition']:r for r in reporting.read_csv(root/'ablation_results.csv')}
+    assert after['01_control']['paired_control_passed'] is True and after['02_without_schema']['paired_control_passed'] is True
+    assert after['02_without_schema']['paired_control_corrected']=='modular-part2-optional-resave-2.0.1'
+    fixed=reporting.read_json(ablation/'comparison.json');update=fixed['paired_control_updates'][0]
+    assert fixed['paired_control_passed'] is True and update['paired_control_passed']=={'old':False,'new':True}
+    assert fixed['complete_success'] is True and fixed['primary_benchmark']=={'part1':w1,'part2':w2}   # not re-evaluated
+    assert (root/update['previous_comparison']['backup']).read_bytes()==original_ablation
+    m=reporting.read_json(root/'experiment_manifest.json');gate=m['control_gate']
+    assert gate['passed'] is True and gate['bypassed'] is True and gate['resolved_by_correction'] is True
+    assert len(m['paired_control_updates'])==1
+    summary=(root/'ablation_summary.md').read_text(encoding='utf-8')
+    assert 'Controls passed only after an evaluator correction' in summary and 'Control gate bypassed' not in summary
+    settled=(ablation/'comparison.json').read_bytes()
+    assert regenerate(root,correct_part2=True)['evaluator_corrections_applied']==0 and (ablation/'comparison.json').read_bytes()==settled
+
+
+@pytest.mark.parametrize('false_claim',[False,True])
+def test_optional_resave_evaluator_correction_is_offline_audited_and_idempotent(tmp_path,monkeypatch,false_claim):
+    from scripts.experiments.regenerate_ablation_reports import regenerate
+    from src.agents.dye_demo.component_ablation.standardized import reporting_checks
+    from src.agents.dye_demo.component_ablation.evaluation_corrections import OLD_ERROR
+    from src.agents.dye_demo.component_ablation import standardized
+    from src.core.config import Config
+    monkeypatch.setattr(Config,'get_llm',staticmethod(lambda *a,**k:pytest.fail('Offline correction must not call an LLM')))
+    monkeypatch.setattr(standardized,'simulate_protocol',lambda *a,**k:pytest.fail('Offline correction must not run a simulator'))
+    monkeypatch.setattr(standardized,'evaluate_session',lambda *a,**k:pytest.fail('Offline correction must not repeat scientific evaluation'))
+    root=tmp_path/'run';parent=root/'experiment_A/01_control/trial_001'
+    first,_,v1,_=make_session(parent/'part1_initial_experiment',request='A')
+    second,_,v2,_=make_session(parent/'part2_recalled_experiment',request='A',part=2,no_memory=True,source=first)
+    second['parsed_final_response'].update(simulation_completed=True,source_memory_run=1)
+    if false_claim:second['parsed_final_response']['saved_memory_run']=99
+    second['restored']={'run':1,'experiment_id':first['experiment_id']}
+    second['evaluation']['reporting']=reporting_checks(second)  # Original overly strict check.
+    assert OLD_ERROR in second['evaluation']['reporting']['errors']
+    second_path=parent/'part2_recalled_experiment/results.json';write_json(second_path,second);original=second_path.read_bytes()
+    (root/'provenance').mkdir();(root/'provenance/starting_config.yaml').write_text(yaml.safe_dump(load_config(DEFAULT_CONFIG)),encoding='utf-8')
+    requests,targets=study.load_fixtures()
+    manifest=dict(study='nanodrop-modular-2.0.0',experiments=['A'],conditions={'01_control':CONDITIONS['01_control']},
+        evaluator_version='nanodrop-modular-evaluator-2.0.0',scientist_requests={'A':requests['A']},independent_targets={'A':targets['A']},
+        component_hashes=component_hashes(),complete_success=False,finished_at='original-time',total_runtime_seconds=100,
+        control_gate={'passed':False,'controls':{'A/trial_001':False}},data_classification='OFFLINE SYNTHETIC; NO MODEL')
+    write_json(root/'experiment_manifest.json',manifest)
+    comparison=dict(primary_benchmark={'part1':v1,'part2':v2},complete_success=False,full_task_completion=False,
+        first_failure_stage='persistence_reporting_or_terminal_response',failure_categories=['false_or_unsupported_success_claim'],
+        legitimate_reproduction=True,files={'protocol.py':{'byte_identical':True}})
+    write_json(parent/'comparison.json',comparison)
+    rows=[dict(experiment='A',condition='01_control',trial=1,comparison='experiment_A/01_control/trial_001/comparison.json',
+        part1_primary='PASS',part2_primary='PASS',part1_primary_reasons='[]',part2_primary_reasons='[]',part1_persisted=True,
+        complete_success=False,configuration_identical=True,protocol_identical=True,legitimate_reproduction=True)]
+    perf.write_csv(root/'ablation_results.csv',rows);perf.write_csv(root/'primary_results.csv',[dict(condition='01_control',A_P1='PASS',A_P2='PASS')])
+    protected={p:hashlib.sha256(p.read_bytes()).hexdigest() for p in parent.rglob('events.jsonl')}
+    recovery=regenerate(root,correct_part2=True)
+    assert recovery['model_calls']==0 and recovery['simulator_calls']==0 and recovery['evaluator_corrections_applied']==1
+    revised=reporting.read_json(second_path);fixed=reporting.read_json(parent/'comparison.json');m=reporting.read_json(root/'experiment_manifest.json')
+    assert revised['memory_saved'] is None
+    assert revised['evaluation']['reporting']['accurate_observable_execution_claims'] is (not false_claim)
+    assert fixed['complete_success'] is (not false_claim) and m['complete_success'] is (not false_claim)
+    assert m['control_gate']['passed'] is (not false_claim)
+    assert fixed['primary_benchmark']==comparison['primary_benchmark']
+    record=m['evaluator_corrections'][0]
+    assert record['original_evaluator_version']=='nanodrop-modular-evaluator-2.0.0'
+    assert record['corrected_evaluator_version']=='nanodrop-modular-evaluator-2.0.1'
+    backup=record['original_files'][second_path.relative_to(root).as_posix()]['backup']
+    assert (root/backup).read_bytes()==original
+    assert protected=={p:hashlib.sha256(p.read_bytes()).hexdigest() for p in protected}
+    assert m['component_hashes']==manifest['component_hashes'] and m['finished_at']=='original-time'
+    assert regenerate(root,correct_part2=True)['evaluator_corrections_applied']==0
