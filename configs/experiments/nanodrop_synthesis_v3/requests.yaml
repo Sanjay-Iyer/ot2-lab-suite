@@ -1,0 +1,85 @@
+# V3 Modular Synthesis & High-Throughput Printing Study
+# Runner: scripts/experiments/run_synthesis_ablation_v3.py
+# Preserves V1 (nanodrop_modular) and V2 (nanodrop_synthesis) untouched.
+version: nanodrop-synthesis-v3-requests-1.0.0
+experiments:
+  A: |-
+    Design and execute a 12-condition factorial gold nanoparticle synthesis matrix in a single coordinated hot-plate batch using the 24-tube heating block.
+
+    Vary two factors across all 12 combinations in row-major order, assigning tubes A1-A6 and B1-B6 (outer factor: gold precursor; inner factor: reducing agent):
+    - Gold precursor (HAuCl4): 40 µL, 60 µL, and 80 µL
+    - Reducing agent (sodium citrate): 10 µL, 20 µL, 30 µL, and 40 µL
+
+    Every reaction must include 20 µL of stabilizer (PVP solution) and enough water to bring each tube to a constant total reaction volume of 200 µL. Calculate the required water volume for each of the 12 reactions.
+
+    For every reaction, dispense reagents in this exact chemical order: water, then stabilizer, then gold precursor, then reducing agent. Mix each tube 3 times with 15 µL using contamination-free tip management (per_liquid).
+
+    After all additions and mixing complete, heat the aluminum block at 60 °C for 45 minutes, turn the heater off, and hold a 10-minute post-heating cooling period. Do not prepare plate dilutions or print onto paper.
+
+    Assign unique traceable sample IDs to all 12 reactions, validate the plan, generate the OT-2 protocol, simulate the experiment, and save the completed experimental configuration.
+
+  B: |-
+    Organize and execute a multi-sample, two-stage layered paper printing assay using the existing gold nanoparticle stock, crystal violet dye stock, and water, with contamination-free tip management (per_liquid).
+
+    Stage 1 — Sample and control preparation in the 96-well plate (120 µL total volume per well):
+    - Nanoparticle series and negative control in plate column 1:
+      * A1 (NP_1x): undiluted (1×) gold nanoparticle stock
+      * B1 (NP_2x): 2× independent dilution of gold nanoparticle stock in water
+      * C1 (NP_4x): 4× independent dilution of gold nanoparticle stock in water
+      * D1 (WATER_CTRL): water-only negative control (0× stock, 120 µL water)
+    - Dye dilution series in plate column 2:
+      * A2 (DYE_2x): 2× independent dilution of crystal violet dye stock in water
+      * B2 (DYE_5x): 5× independent dilution of crystal violet dye stock in water
+      * C2 (DYE_10x): 10× independent dilution of crystal violet dye stock in water
+
+    Stage 2 — Coordinated two-stage layered printing onto the paper substrate (2 replicates per condition):
+    - Base layers first (4 µL per droplet, 2 deposition layers with a 30-second drying interval between layers):
+      * A1 (NP_1x) -> paper positions A1 and A2
+      * B1 (NP_2x) -> paper positions B1 and B2
+      * C1 (NP_4x) -> paper positions C1 and C2
+    - Negative control spot (4 µL per droplet, 1 layer, 0 s drying):
+      * D1 (WATER_CTRL) -> paper positions D1 and D2
+    - Wait 60 seconds after the base layers finish, then overprint the dye dilutions (3 µL per droplet, 1 layer, 0 s drying) onto both the nanoparticle spots and dedicated dye-only reference spots:
+      * A2 (DYE_2x) -> paper positions A1, A2, E1, and E2
+      * B2 (DYE_5x) -> paper positions B1, B2, F1, and F2
+      * C2 (DYE_10x) -> paper positions C1, C2, G1, and G2
+
+    Do not run hot-plate synthesis. Calculate all stock and water volumes, validate the plan, generate the OT-2 protocol, simulate the experiment, and save the completed experimental configuration.
+
+  C: |-
+    Plan and execute an integrated three-stage workflow combining multi-condition nanoparticle synthesis, post-synthesis dilution and dye preparation, and traceable layered paper printing using contamination-free tip management (per_liquid).
+
+    Stage 1 — Coordinated 4-condition gold nanoparticle synthesis on the hot plate (tubes A1-A4, 240 µL total reaction volume per tube):
+    - Every reaction uses 20 µL stabilizer (PVP solution) and 80 µL gold precursor (HAuCl4).
+    - Vary reducing agent (sodium citrate) across the four tubes and calculate the balancing water volume so each tube totals 240 µL:
+      * A1 (SYN_1): 20 µL reducing agent
+      * A2 (SYN_2): 40 µL reducing agent
+      * A3 (SYN_3): 60 µL reducing agent
+      * A4 (SYN_4): 80 µL reducing agent
+    - Dispense in exact order: water, then stabilizer, then gold precursor, then reducing agent. Mix each tube 3 times with 15 µL.
+    - Heat the block at 55 °C for 45 minutes, turn off the heater, and hold a 10-minute cooling period before downstream transfers.
+
+    Stage 2 — Post-synthesis dilutions and dye preparation in the 96-well plate (100 µL total volume per well):
+    - Prepare independent 2× dilutions of each synthesized product in plate column 3, preserving 1-to-1 traceability:
+      * A3 (SYN_1_2x) from heater tube A1
+      * B3 (SYN_2_2x) from heater tube A2
+      * C3 (SYN_3_2x) from heater tube A3
+      * D3 (SYN_4_2x) from heater tube A4
+    - Prepare independent dye dilutions and a water control in plate column 4:
+      * A4 (DYE_2x): 2× crystal violet dye stock in water
+      * B4 (DYE_5x): 5× crystal violet dye stock in water
+      * C4 (WATER_CTRL): water-only negative control (100 µL water)
+
+    Stage 3 — Traceable two-stage layered printing onto paper:
+    - Print each diluted synthesized nanoparticle sample as base layers (4 µL per droplet, 2 layers with 30-second drying interval between layers, 2 replicates each):
+      * A3 (SYN_1_2x) -> paper A1 and A2
+      * B3 (SYN_2_2x) -> paper B1 and B2
+      * C3 (SYN_3_2x) -> paper C1 and C2
+      * D3 (SYN_4_2x) -> paper D1 and D2
+    - Print the water control (4 µL per droplet, 1 layer, 0 s drying):
+      * C4 (WATER_CTRL) -> paper E1 and E2
+    - Wait 60 seconds, then overprint the dye dilutions (3 µL per droplet, 1 layer, 0 s drying):
+      * A4 (DYE_2x) -> paper A1, B1, C1, and D1
+      * B4 (DYE_5x) -> paper A2, B2, C2, and D2
+
+    Verify dead-volume reserves and all calculated volumes, validate the complete plan, generate the OT-2 protocol, simulate the experiment, and save the completed experimental configuration.

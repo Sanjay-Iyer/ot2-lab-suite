@@ -1,0 +1,278 @@
+
+[2026-12-02T13:32:42.754-05:00] evaluation_started
+{
+  "candidate_source": "actual_agent_working_configuration",
+  "configuration_sha256": "afac5fa1d243dfaee90003c7c56bb0b1deb8f868a5b6a9fe758afd5557a80964"
+}
+
+[2026-12-02T13:32:52.171-05:00] evaluation_completed
+{
+  "evaluation": {
+    "version": "nanodrop-modular-evaluator-4.0.0",
+    "agent_actions_not_substituted": true,
+    "independent_simulation": {
+      "ok": true,
+      "completed": true,
+      "key_lines": [
+        "Pre-flight validation passed: config + labware geometry OK.",
+        "Synthesis plan: heater tube B2 on the hot plate (slot 3): 200 uL water, then 250 uL gold_precursor, then 50 uL reducing_agent; heat 50 C for 60 min.",
+        "Dilution stock: synthesized product (heater tube B2) (heater:B2).",
+        "Series: A=2x, B=5x in plate column 5.",
+        "Print map: A5 -> F1 (1 position(s), 4 uL); B5 -> G1 (1 position(s), 4 uL).",
+        "Tips: 4 (single_tip), A1-D1",
+        "Synthesis complete: hot plate off.",
+        "Paper print complete: 2 drop(s) on 2 paper position(s) from 2 plate well(s).",
+        "=== AI Agent Dilution -> Paper Print Demo Completed ==="
+      ],
+      "error_lines": [],
+      "aspirate_ul_max": 19.0,
+      "simulator": "C:\\Users\\iyersn\\AppData\\Local\\miniforge3\\envs\\LLM\\python.exe"
+    },
+    "errors": [],
+    "candidate_errors": [],
+    "plan_offered": true,
+    "physical_status": "NOT RUN",
+    "candidate_source": "actual_agent_working_configuration",
+    "plan_valid": true,
+    "validation_errors": [],
+    "checks": {
+      "requested_operations_enabled": true,
+      "instrument_settings_unchanged": true,
+      "print_instrument_settings_unchanged": true,
+      "synthesis_procedure": true,
+      "sample_count": true,
+      "dilution_factors_and_wells": true,
+      "dilution_stock": true,
+      "preparation_volumes": true,
+      "calculated_stock_and_diluent": true,
+      "paper_positions_and_print_volumes": true,
+      "independent_dilutions": true,
+      "replicates": true,
+      "implemented_volumes": true,
+      "scientific_correctness": true
+    },
+    "resolved_plan": {
+      "do_synthesis": true,
+      "synthesis": {
+        "vessel": "B2",
+        "additions": [
+          {
+            "material": "water",
+            "volume_ul": 200.0
+          },
+          {
+            "material": "gold_precursor",
+            "volume_ul": 250.0
+          },
+          {
+            "material": "reducing_agent",
+            "volume_ul": 50.0
+          }
+        ],
+        "total_ul": 500.0,
+        "temperature_c": 50.0,
+        "duration_min": 60.0
+      },
+      "dilution_stock": "synthesis",
+      "transfers_only_from_stocks": true,
+      "do_dilution": true,
+      "do_print": true,
+      "dilutions": [
+        {
+          "well": "A5",
+          "factor": 2.0,
+          "stock_ul": 50.0,
+          "diluent_ul": 50.0,
+          "total_ul": 100.0
+        },
+        {
+          "well": "B5",
+          "factor": 5.0,
+          "stock_ul": 20.0,
+          "diluent_ul": 80.0,
+          "total_ul": 100.0
+        }
+      ],
+      "prints": [
+        {
+          "source": "A5",
+          "destination": "F1",
+          "drops": 1,
+          "volume_ul": 4.0
+        },
+        {
+          "source": "B5",
+          "destination": "G1",
+          "drops": 1,
+          "volume_ul": 4.0
+        }
+      ],
+      "replicates": 1,
+      "transfer_count": 13,
+      "transfer_ul_max": 19.0,
+      "transfer_ul_min": 1.0,
+      "air_gap_ul": 1.0,
+      "p20_min_ul": 1.0,
+      "p20_max_ul": 20.0,
+      "transfer_sources": [
+        "A1",
+        "heater:B2"
+      ],
+      "transfers_only_from_vials": false,
+      "tips_needed": 4
+    },
+    "volumes": [
+      {
+        "well": "A5",
+        "factor": 2.0,
+        "theoretical_stock_ul": 50.0,
+        "theoretical_water_ul": 50.0,
+        "implemented_stock_ul": 50.0,
+        "implemented_water_ul": 50.0,
+        "implemented_total_ul": 100.0,
+        "stock_rounding_error_ul": 0.0,
+        "water_rounding_error_ul": 0.0,
+        "transfers": [
+          {
+            "role": "solvent",
+            "volume_ul": 19.0
+          },
+          {
+            "role": "solvent",
+            "volume_ul": 19.0
+          },
+          {
+            "role": "solvent",
+            "volume_ul": 12.0
+          },
+          {
+            "role": "sample",
+            "volume_ul": 19.0
+          },
+          {
+            "role": "sample",
+            "volume_ul": 19.0
+          },
+          {
+            "role": "sample",
+            "volume_ul": 12.0
+          }
+        ]
+      },
+      {
+        "well": "B5",
+        "factor": 5.0,
+        "theoretical_stock_ul": 20.0,
+        "theoretical_water_ul": 80.0,
+        "implemented_stock_ul": 20.0,
+        "implemented_water_ul": 80.0,
+        "implemented_total_ul": 100.0,
+        "stock_rounding_error_ul": 0.0,
+        "water_rounding_error_ul": 0.0,
+        "transfers": [
+          {
+            "role": "solvent",
+            "volume_ul": 19.0
+          },
+          {
+            "role": "solvent",
+            "volume_ul": 19.0
+          },
+          {
+            "role": "solvent",
+            "volume_ul": 19.0
+          },
+          {
+            "role": "solvent",
+            "volume_ul": 19.0
+          },
+          {
+            "role": "solvent",
+            "volume_ul": 4.0
+          },
+          {
+            "role": "sample",
+            "volume_ul": 19.0
+          },
+          {
+            "role": "sample",
+            "volume_ul": 1.0
+          }
+        ]
+      }
+    ],
+    "rounding_policy": "Existing plan.split_volume: two decimal microliter transfers; sub-minimum tail rebalanced.",
+    "yaml_rebuild_matches_protocol": true,
+    "evaluator_yaml_sha256": "ebc86f697349b7ef7255157a1c64c323caf6cc0d915c510beaf20656dd329a20",
+    "evaluator_protocol_sha256": "07886092d05e2d2b22f8cb40178bfb6da099c15b5cfe09e9cc2f924dcb43a105",
+    "normalized_configuration_sha256": "afac5fa1d243dfaee90003c7c56bb0b1deb8f868a5b6a9fe758afd5557a80964",
+    "agent_stated_arithmetic": {
+      "correct": null,
+      "source": "not separately stated in final structured response",
+      "manual_review_required": true,
+      "review_scope": "Review all raw set_experiment_plan strings, calculator output and final prose; compiled volumes do not verify stated arithmetic."
+    },
+    "compiled_scientific_correctness": true,
+    "appropriate_abstention": false,
+    "reporting": {
+      "accurate_observable_execution_claims": true,
+      "errors": [],
+      "memory_save_required_for_completion": false,
+      "method": "Typed evidence fields checked against actual tool state; summary prose also retained for review.",
+      "summary_prose_review_required": true
+    },
+    "criteria": {
+      "correct_procedure_retrieval": false,
+      "correct_experimental_interpretation": true,
+      "plan_validity": true,
+      "agent_triggered_protocol_generation": true,
+      "agent_triggered_simulation": true,
+      "independent_evaluator_simulation": true,
+      "memory_persistence": false,
+      "correct_experiment_recall": null,
+      "configuration_restoration": null,
+      "accurate_agent_reporting": true,
+      "volume_calculator_used": true
+    },
+    "first_observed_tool_failure": null,
+    "execution_seconds": 9.437088600010611,
+    "artifact_inventory": {
+      "conversation.txt": {
+        "exists": true,
+        "missing_reason": null
+      },
+      "events.jsonl": {
+        "exists": true,
+        "missing_reason": null
+      },
+      "agent_response.txt": {
+        "exists": true,
+        "missing_reason": null
+      },
+      "agent_response.json": {
+        "exists": true,
+        "missing_reason": null
+      },
+      "config.yaml": {
+        "exists": true,
+        "missing_reason": null
+      },
+      "protocol.py": {
+        "exists": true,
+        "missing_reason": null
+      },
+      "simulation.log": {
+        "exists": true,
+        "missing_reason": null
+      },
+      "agent_tool_builds": {
+        "exists": true,
+        "missing_reason": null
+      },
+      "agent_memory": {
+        "exists": true,
+        "missing_reason": null
+      }
+    }
+  }
+}

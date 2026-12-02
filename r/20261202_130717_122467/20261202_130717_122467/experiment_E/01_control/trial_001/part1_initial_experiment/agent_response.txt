@@ -1,0 +1,43 @@
+```json
+{
+  "status": "completed",
+  "summary": "Successfully prepared three independent dilutions (2x, 4x, and 8x) of gold nanoparticles with a total volume of 150 µL per sample in wells C3, D3, and E3 respectively. One 5 µL droplet from each well was printed onto paper positions B5, C5, and D5. The experiment was simulated successfully and saved as run_0001.yaml.",
+  "proposed_plan": {
+    "independent": true,
+    "replicates": 1,
+    "stock": "nanoparticles",
+    "samples": [
+      {
+        "factor": 2,
+        "well": "C3",
+        "preparation_volume_ul": 150,
+        "stock_ul": 75,
+        "water_ul": 75,
+        "paper_position": "B5",
+        "droplet_volume_ul": 5
+      },
+      {
+        "factor": 4,
+        "well": "D3",
+        "preparation_volume_ul": 150,
+        "stock_ul": 37.5,
+        "water_ul": 112.5,
+        "paper_position": "C5",
+        "droplet_volume_ul": 5
+      },
+      {
+        "factor": 8,
+        "well": "E3",
+        "preparation_volume_ul": 150,
+        "stock_ul": 18.75,
+        "water_ul": 131.25,
+        "paper_position": "D5",
+        "droplet_volume_ul": 5
+      }
+    ]
+  },
+  "generated_protocol_sha256": "cd2e7e181c702eef1c88777babcbbae2eaf58ba2d44670bf1cc273ae3fcfcefe",
+  "simulation_completed": true,
+  "saved_memory_run": 1
+}
+```

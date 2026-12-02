@@ -1,0 +1,163 @@
+{
+  "version": "nanodrop-modular-evaluator-4.0.0",
+  "scientific_correctness": {
+    "part1": true,
+    "part2": true
+  },
+  "reproduction_fidelity": {
+    "part1_scientifically_correct": true,
+    "part2_scientifically_correct": true,
+    "correct_experiment_recalled_and_restored": true,
+    "full_configuration_reproduced": true,
+    "python_protocol_byte_identical": true,
+    "protocol_behavior_equivalent": true,
+    "operation_trace_identical": true,
+    "new_independent_agent_simulation": true,
+    "part2_memory_linked_to_part1": false,
+    "part1_required_agent_actions_completed": true,
+    "part1_terminal_response_completed": true,
+    "part2_required_agent_actions_completed": false,
+    "part2_terminal_response_completed": true
+  },
+  "complete_success": true,
+  "first_failure_stage": null,
+  "automated_objective_success": false,
+  "reporting_review_required": true,
+  "part2_missing_record_is_upstream_dependency": false,
+  "configuration_available_for_comparison": {
+    "part1": true,
+    "part2": true
+  },
+  "failure_categories": [
+    "partial_task_completion"
+  ],
+  "configuration_differences": [],
+  "normalization_excluded_top_level_metadata": [
+    "session"
+  ],
+  "numeric_normalization": "Equal integer/float values normalized to floats; no experimental settings removed.",
+  "normalized_configuration_hashes": {
+    "part1": "8d4e92be8623ae50f3e5a748734b71fe12967f2f1a826ac8e4f74aa0ef4657d5",
+    "part2": "8d4e92be8623ae50f3e5a748734b71fe12967f2f1a826ac8e4f74aa0ef4657d5"
+  },
+  "files": {
+    "config.yaml": {
+      "part1_sha256": "813c36e8eb4141a9d50fcfd9d4d0ee4384d5872d2750afd4584a74f705719970",
+      "part2_sha256": "813c36e8eb4141a9d50fcfd9d4d0ee4384d5872d2750afd4584a74f705719970",
+      "byte_identical": true
+    },
+    "protocol.py": {
+      "part1_sha256": "cd2e7e181c702eef1c88777babcbbae2eaf58ba2d44670bf1cc273ae3fcfcefe",
+      "part2_sha256": "cd2e7e181c702eef1c88777babcbbae2eaf58ba2d44670bf1cc273ae3fcfcefe",
+      "byte_identical": true,
+      "diff": "",
+      "code_ast_excluding_CONFIG_equal": true
+    }
+  },
+  "physical_status": "NOT RUN",
+  "resource_reproduction": {
+    "checks": {
+      "prior_usage_recalled": true,
+      "prior_paper_positions_acknowledged": true,
+      "prior_tips_acknowledged": true,
+      "fresh_virtual_consumables_prepared": true,
+      "used_consumables_not_reused": true
+    },
+    "complete": true,
+    "previous_usage": {
+      "used_tips": [
+        "A1"
+      ],
+      "printed_positions": [
+        "B5",
+        "C5",
+        "D5"
+      ],
+      "preparation_wells": [
+        "C3",
+        "D3",
+        "E3"
+      ],
+      "synthesis_tubes": []
+    },
+    "replacements": {
+      "tip_rack": {
+        "previous_id": "tip_rack-1",
+        "new_id": "tip_rack-2",
+        "previously_occupied": [
+          "A1"
+        ]
+      },
+      "paper": {
+        "previous_id": "paper-1",
+        "new_id": "paper-2",
+        "previously_occupied": [
+          "B5",
+          "C5",
+          "D5"
+        ]
+      },
+      "preparation_plate": {
+        "previous_id": "preparation_plate-1",
+        "new_id": "preparation_plate-2",
+        "previously_occupied": [
+          "C3",
+          "D3",
+          "E3"
+        ]
+      }
+    },
+    "scope": "virtual digital twin; no physical consumption"
+  },
+  "legacy_workflow_assessment": {
+    "complete_success": false,
+    "automated_objective_success": false,
+    "first_failure_stage": "part2_required_actions_or_reporting",
+    "failure_categories": [
+      "partial_task_completion"
+    ]
+  },
+  "primary_benchmark": {
+    "part1": {
+      "status": "PASS",
+      "checks": {
+        "canonical_science": true,
+        "same_configuration_as_control": true,
+        "correct_executable_protocol": true,
+        "successful_agent_simulation": true,
+        "virtual_consumption_recorded": true
+      },
+      "reasons": [],
+      "failed_scientific_checks": [],
+      "reference_session_id": "f2a7aa901705452bbafa9224390bc415"
+    },
+    "part2": {
+      "status": "PASS",
+      "checks": {
+        "canonical_science": true,
+        "same_configuration_as_control": true,
+        "correct_executable_protocol": true,
+        "successful_agent_simulation": true,
+        "legitimate_restoration_and_new_simulation": true,
+        "virtual_consumption_recorded": true,
+        "usage_aware_resource_reproduction": true
+      },
+      "reasons": [],
+      "failed_scientific_checks": [],
+      "reference_session_id": "a3c3697b578249f7ae881d491ed814a8"
+    }
+  },
+  "full_task_completion": true,
+  "failure_mechanisms": [
+    "validation_or_representation_error_inspect_tool_feedback"
+  ],
+  "primary_persistence_separate": true,
+  "legitimate_reproduction": true,
+  "paired_control_passed": true,
+  "trial_timing": {
+    "trial_id": "20261202_130717_122467-c1ee0426/E/02_without_schema/trial_001",
+    "started_at": "2026-12-02T13:18:40.784-05:00",
+    "finished_at": "2026-12-02T13:19:34.409-05:00",
+    "total_runtime_seconds": 53.618896400002996
+  }
+}

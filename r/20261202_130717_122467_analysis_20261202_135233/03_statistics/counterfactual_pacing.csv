@@ -1,0 +1,4 @@
+minimum_request_interval_s,requests,measured_total_runtime_s,estimated_added_wait_s,estimated_total_runtime_s,estimated_total_runtime_min,requests_that_would_wait,status,method
+0.0,318,1571.4,0.0,1571.4,26.2,0,MEASURED,"sum over consecutive request starts of max(0, interval - measured gap); first request not paced"
+25.0,318,1571.4,6605.1,8176.4,136.3,317,"ESTIMATE (counterfactual, not measured)","sum over consecutive request starts of max(0, interval - measured gap); first request not paced"
+60.0,318,1571.4,17700.1,19271.4,321.2,317,"ESTIMATE (counterfactual, not measured)","sum over consecutive request starts of max(0, interval - measured gap); first request not paced"

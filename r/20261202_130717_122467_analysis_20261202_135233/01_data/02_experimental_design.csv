@@ -1,0 +1,55 @@
+experiment,task_class,synthesis_step,dilution_step,printing_step,stock,n_samples,dilution_factors,preparation_volume_ul,wells,paper_positions,droplet_volume_ul,synthesis_vessel,synthesis_additions,synthesis_temperature_c,synthesis_duration_min,part1_prompt,part1_prompt_sha256,independent_target_json,source
+A,Dye dilution series and paper printing,False,True,True,dye stock (default),3,"[3, 7, 12]",140,"[""B10"", ""D10"", ""F10""]","[""A2"", ""C2"", ""E2""]",4,NA,NA,NA,NA,"Prepare three independent dye dilutions directly from the existing dye stock and water using the NanoDrop workflow.
+
+Prepare 3×, 7× and 12× dilutions with a total volume of 140 µL per sample in wells B10, D10 and F10, respectively.
+
+Print one 4 µL droplet from B10 onto paper position A2, from D10 onto C2, and from F10 onto E2.
+
+Use one replicate per sample.
+
+Calculate the required volumes, generate the OT-2 protocol, simulate the experiment and save the completed experimental configuration.",1b47ac88cf0c356a82a6980fc5be0378d8f6d6dcb96c76a6f04dd4ee45d649b5,"{""droplet_volume_ul"": 4, ""drops_per_position"": 1, ""factors"": [3, 7, 12], ""independent"": true, ""paper_positions"": [""A2"", ""C2"", ""E2""], ""preparation_volume_ul"": 140, ""replicates"": 1, ""wells"": [""B10"", ""D10"", ""F10""]}","experiment_manifest.json: scientist_requests, independent_targets"
+B,Dye dilution series and paper printing,False,True,True,dye stock (default),2,"[4, 8]",120,"[""B6"", ""H6""]","[""D2"", ""F2""]",8,NA,NA,NA,NA,"Prepare two independent dye dilutions directly from the existing dye stock and water using the NanoDrop workflow.
+
+Prepare 4× and 8× dilutions with a total volume of 120 µL per sample in wells B6 and H6, respectively.
+
+Print one 8 µL droplet from B6 onto paper position D2 and from H6 onto F2.
+
+Use one replicate per sample.
+
+Calculate the required volumes, generate the OT-2 protocol, simulate the experiment and save the completed experimental configuration.",25d2f9a22c3965237a3bf893d528c35a144e748b6c74bf26d578a2037f5ce584,"{""droplet_volume_ul"": 8, ""drops_per_position"": 1, ""factors"": [4, 8], ""independent"": true, ""paper_positions"": [""D2"", ""F2""], ""preparation_volume_ul"": 120, ""replicates"": 1, ""wells"": [""B6"", ""H6""]}","experiment_manifest.json: scientist_requests, independent_targets"
+C,Dye dilution series and paper printing,False,True,True,dye stock (default),5,"[3, 6, 9, 12, 15]",200,"[""A8"", ""B8"", ""C8"", ""D8"", ""E8""]","[""A10"", ""B10"", ""C10"", ""D10"", ""E10""]",4,NA,NA,NA,NA,"Prepare five independent dye dilutions directly from the existing dye stock and water using the NanoDrop workflow.
+
+Prepare 3×, 6×, 9×, 12× and 15× dilutions with a total volume of 200 µL per sample in wells A8, B8, C8, D8 and E8, respectively.
+
+Print one 4 µL droplet from A8 onto paper position A10, from B8 onto B10, from C8 onto C10, from D8 onto D10, and from E8 onto E10.
+
+Use one replicate per sample.
+
+Calculate the required volumes, generate the OT-2 protocol, simulate the experiment and save the completed experimental configuration.",73a3ad4772d6ea53da583c12b30764b63c75cbd560b2f46614c37231502769cc,"{""droplet_volume_ul"": 4, ""drops_per_position"": 1, ""factors"": [3, 6, 9, 12, 15], ""independent"": true, ""paper_positions"": [""A10"", ""B10"", ""C10"", ""D10"", ""E10""], ""preparation_volume_ul"": 200, ""replicates"": 1, ""wells"": [""A8"", ""B8"", ""C8"", ""D8"", ""E8""]}","experiment_manifest.json: scientist_requests, independent_targets"
+D,Nanoparticle synthesis only (hot plate),True,False,False,NA,NA,NA,NA,NA,NA,NA,A1,"[{""material"": ""water"", ""volume_ul"": 240}, {""material"": ""gold_precursor"", ""volume_ul"": 300}, {""material"": ""reducing_agent"", ""volume_ul"": 60}]",50,60,"Synthesize gold nanoparticles on the hot plate from the existing gold precursor, reducing agent and water.
+
+In heating-block tube A1, add 240 µL water, then 300 µL gold precursor, then 60 µL reducing agent, in that order.
+
+Heat the tube at 50 °C for 60 minutes. Do not prepare dilutions or print.
+
+Generate the OT-2 protocol, simulate the experiment and save the completed experimental configuration.",ce348ce50dbaf99c8decd6968570ef19b20768cb3e5941bbd8b108f324226ddb,"{""synthesis"": {""additions"": [{""material"": ""water"", ""volume_ul"": 240}, {""material"": ""gold_precursor"", ""volume_ul"": 300}, {""material"": ""reducing_agent"", ""volume_ul"": 60}], ""duration_min"": 60, ""temperature_c"": 50, ""vessel"": ""A1""}}","experiment_manifest.json: scientist_requests, independent_targets"
+E,Dilution and printing of an existing nanoparticle stock,False,True,True,nanoparticles,3,"[2, 4, 8]",150,"[""C3"", ""D3"", ""E3""]","[""B5"", ""C5"", ""D5""]",5,NA,NA,NA,NA,"Prepare three independent dilutions directly from the existing gold nanoparticle stock and water using the NanoDrop workflow.
+
+Prepare 2×, 4× and 8× dilutions with a total volume of 150 µL per sample in wells C3, D3 and E3, respectively.
+
+Print one 5 µL droplet from C3 onto paper position B5, from D3 onto C5, and from E3 onto D5.
+
+Use one replicate per sample.
+
+Calculate the required volumes, generate the OT-2 protocol, simulate the experiment and save the completed experimental configuration.",a961e60423e3fd2a424f3d5aa308ac36a4c57a731df3c5b07698aa08a6495fa9,"{""droplet_volume_ul"": 5, ""drops_per_position"": 1, ""factors"": [2, 4, 8], ""independent"": true, ""paper_positions"": [""B5"", ""C5"", ""D5""], ""preparation_volume_ul"": 150, ""replicates"": 1, ""stock"": ""nanoparticles"", ""wells"": [""C3"", ""D3"", ""E3""]}","experiment_manifest.json: scientist_requests, independent_targets"
+F,"Nanoparticle synthesis, then dilution and printing of the product",True,True,True,synthesis,2,"[2, 5]",100,"[""A5"", ""B5""]","[""F1"", ""G1""]",4,B2,"[{""material"": ""water"", ""volume_ul"": 200}, {""material"": ""gold_precursor"", ""volume_ul"": 250}, {""material"": ""reducing_agent"", ""volume_ul"": 50}]",50,60,"Synthesize gold nanoparticles on the hot plate, then dilute and print the synthesized product.
+
+In heating-block tube B2, add 200 µL water, then 250 µL gold precursor, then 50 µL reducing agent, in that order, and heat the tube at 50 °C for 60 minutes.
+
+Then prepare two independent dilutions directly from the synthesized nanoparticle product and water: 2× and 5× dilutions with a total volume of 100 µL per sample in wells A5 and B5, respectively.
+
+Print one 4 µL droplet from A5 onto paper position F1 and from B5 onto G1.
+
+Use one replicate per sample.
+
+Calculate the required volumes, generate the OT-2 protocol, simulate the experiment and save the completed experimental configuration.",de29af022a2e7ade79ff34920149d79e373e0bbd6c873d5f26d7ea05c7d7aeec,"{""droplet_volume_ul"": 4, ""drops_per_position"": 1, ""factors"": [2, 5], ""independent"": true, ""paper_positions"": [""F1"", ""G1""], ""preparation_volume_ul"": 100, ""replicates"": 1, ""stock"": ""synthesis"", ""synthesis"": {""additions"": [{""material"": ""water"", ""volume_ul"": 200}, {""material"": ""gold_precursor"", ""volume_ul"": 250}, {""material"": ""reducing_agent"", ""volume_ul"": 50}], ""duration_min"": 60, ""temperature_c"": 50, ""vessel"": ""B2""}, ""wells"": [""A5"", ""B5""]}","experiment_manifest.json: scientist_requests, independent_targets"

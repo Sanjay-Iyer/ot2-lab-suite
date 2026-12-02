@@ -115,7 +115,10 @@ def load_reference(source: Path, experiments: list[str], trials: int, *, base: d
                 if 'execution_mode' in settings:
                     require(spec.get('execution_mode','subprocess')==settings['execution_mode'],f'{experiment}: execution mode differs; collect matching controls.')
                 require(not result.get('errors'),f'{experiment}: control has unresolved session errors.')
-                checked=study.scientific_checks(compile_plan(result['configuration']),base,targets[experiment])
+                from src.agents.dye_demo.component_ablation.v3_workflow import compile_v3_plan, is_v3_config
+                cfg = result['configuration']
+                compiled_ref = compile_v3_plan(cfg) if is_v3_config(cfg) else compile_plan(cfg)
+                checked=study.scientific_checks(compiled_ref,base,targets[experiment])
                 require(checked['checks']['scientific_correctness'],f'{experiment}: control does not satisfy the current canonical target.')
                 require(study.primary_verdict(result,result)['status']=='PASS',f'{experiment}: executable/simulation evidence is incomplete.')
                 require(comparison.get('primary_benchmark',{}).get(f'part{part}',{}).get('status')=='PASS',f'{experiment}: saved primary control did not pass.')

@@ -1,0 +1,38 @@
+{
+  "conversation.txt": {
+    "exists": true,
+    "missing_reason": null
+  },
+  "events.jsonl": {
+    "exists": true,
+    "missing_reason": null
+  },
+  "agent_response.txt": {
+    "exists": true,
+    "missing_reason": null
+  },
+  "agent_response.json": {
+    "exists": true,
+    "missing_reason": null
+  },
+  "config.yaml": {
+    "exists": false,
+    "missing_reason": "No agent protocol artifact was successfully generated; inspect tool results. Evaluator artifacts, if any, are separate."
+  },
+  "protocol.py": {
+    "exists": false,
+    "missing_reason": "No agent protocol artifact was successfully generated; inspect tool results. Evaluator artifacts, if any, are separate."
+  },
+  "simulation.log": {
+    "exists": false,
+    "missing_reason": "No agent-triggered simulation occurred; no placeholder log was created."
+  },
+  "agent_tool_builds": {
+    "exists": false,
+    "missing_reason": "No agent protocol artifact was successfully generated; inspect tool results. Evaluator artifacts, if any, are separate."
+  },
+  "agent_memory": {
+    "exists": true,
+    "missing_reason": null
+  }
+}

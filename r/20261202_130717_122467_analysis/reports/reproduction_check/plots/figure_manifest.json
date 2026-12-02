@@ -1,0 +1,79 @@
+[
+  {
+    "figure": "01_primary_outcome_heatmap",
+    "caption": "Primary PASS/FAIL, six fixed tasks \u00d7 five conditions \u00d7 two parts (n=60 sessions). FAIL is task noncompletion, not necessarily scientific reasoning error or software failure.",
+    "png": "01_primary_outcome_heatmap.png",
+    "svg": "01_primary_outcome_heatmap.svg",
+    "source_csv": "01_primary_outcome_heatmap_source.csv"
+  },
+  {
+    "figure": "02_success_rates",
+    "caption": "Six heterogeneous tasks per condition/part, one trial each. Fractions summarize this task set, not repeated estimates of a stochastic success probability.",
+    "png": "02_success_rates.png",
+    "svg": "02_success_rates.svg",
+    "source_csv": "02_success_rates_source.csv"
+  },
+  {
+    "figure": "03_science_execution_persistence",
+    "caption": "Saved evaluator science is true/false/unassessed; unassessed is not treated as wrong. Only F without-tools P1 has a final assessable plan, although all six P1 attempted plans can be independently checked. P2 re-saving is optional, so memory-save frequency is not primary success.",
+    "png": "03_science_execution_persistence.png",
+    "svg": "03_science_execution_persistence.svg",
+    "source_csv": "03_science_execution_persistence_source.csv"
+  },
+  {
+    "figure": "04_llm_turns",
+    "caption": "Each dot is one task/part; horizontal ticks are medians within part. No inferential error bars. Turns and tool calls are not independent experimental replicates.",
+    "png": "04_llm_turns.png",
+    "svg": "04_llm_turns.svg",
+    "source_csv": "04_llm_turns_source.csv"
+  },
+  {
+    "figure": "05_token_consumption",
+    "caption": "Cached tokens are a subset of input and are shown as a partition, not added twice. Candidate output excludes separately reported thoughts. These are experimental-session tokens; the startup probe is separate. Lower usage in incomplete sessions is not superior task efficiency.",
+    "png": "05_token_consumption.png",
+    "svg": "05_token_consumption.svg",
+    "source_csv": "05_token_consumption_source.csv"
+  },
+  {
+    "figure": "06_tool_calls",
+    "caption": "Tools condition removes execution/planning functions, not every read/memory function. Counts include attempted unavailable functions; inspect tool_calls.csv for dispatcher and domain outcomes.",
+    "png": "06_tool_calls.png",
+    "svg": "06_tool_calls.svg",
+    "source_csv": "06_tool_calls_source.csv"
+  },
+  {
+    "figure": "07_runtime_breakdown",
+    "caption": "Additive partition of worker plus independent evaluator time. Agent simulation is a subset of tool time. Shared startup and controller/reporting residual are excluded rather than arbitrarily assigned to a condition. Failed/abstaining tasks often finish earlier.",
+    "png": "07_runtime_breakdown.png",
+    "svg": "07_runtime_breakdown.svg",
+    "source_csv": "07_runtime_breakdown_source.csv"
+  },
+  {
+    "figure": "08_llm_latency",
+    "caption": "318 worker-observed invoke/response intervals include local IPC. Requests are nested in 60 sessions and are not independent task replicates. Successful SDK responses do not expose raw HTTP status; no request exception or retry was recorded.",
+    "png": "08_llm_latency.png",
+    "svg": "08_llm_latency.svg",
+    "source_csv": "08_llm_latency_source.csv"
+  },
+  {
+    "figure": "09_startup_timing",
+    "caption": "One readiness run, not repeated startup measurements. Per-check durations plus bookkeeping reconcile to 202.313 s. The separately recorded entry-point bootstrap of 11.450 s is outside this readiness total and the manifest stopwatch.",
+    "png": "09_startup_timing.png",
+    "svg": "09_startup_timing.svg",
+    "source_csv": "09_startup_timing_source.csv"
+  },
+  {
+    "figure": "10_failure_taxonomy",
+    "caption": "Twenty primary-failing parts in 13 experiment-condition combinations. Categories summarize observed task failure, not counts of network exceptions. Schema C is confounded by deterministic text parsing; tools/memory limitations can coexist with correct reasoning or appropriate abstention.",
+    "png": "10_failure_taxonomy.png",
+    "svg": "10_failure_taxonomy.svg",
+    "source_csv": "10_failure_taxonomy_source.csv"
+  },
+  {
+    "figure": "11_schema_C_parser_divergence",
+    "caption": "Experiment C without schema, Part 1: the first label \"Dilution 1: 3x\" is also read as ratio1:3 by the archived parser, leading to a factor/well multiplicity mismatch and omission of A8. The model submitted correct arithmetic; the accepted executable plan was wrong. No original evidence was repaired.",
+    "png": "11_schema_C_parser_divergence.png",
+    "svg": "11_schema_C_parser_divergence.svg",
+    "source_csv": "11_schema_C_parser_divergence_source.csv"
+  }
+]

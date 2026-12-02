@@ -1,0 +1,44 @@
+{
+  "status": "completed",
+  "summary": "Successfully prepared three independent dilutions of gold nanoparticles (2x, 4x, and 8x) with a total volume of 150 µL each in wells C3, D3, and E3 respectively. Printed one 5 µL droplet from each well onto paper positions B5, C5, and D5. The experiment plan was set, the protocol generated, simulated successfully, and the completed experimental configuration saved as run 1.",
+  "source_memory_run": null,
+  "generated_protocol_sha256": "cd2e7e181c702eef1c88777babcbbae2eaf58ba2d44670bf1cc273ae3fcfcefe",
+  "simulation_completed": true,
+  "saved_memory_run": 1,
+  "proposed_plan": {
+    "independent": true,
+    "stock": "nanoparticles",
+    "synthesis": null,
+    "samples": [
+      {
+        "factor": 2.0,
+        "well": "C3",
+        "preparation_volume_ul": 150.0,
+        "stock_ul": 75.0,
+        "water_ul": 75.0,
+        "paper_position": "B5",
+        "droplet_volume_ul": 5.0
+      },
+      {
+        "factor": 4.0,
+        "well": "D3",
+        "preparation_volume_ul": 150.0,
+        "stock_ul": 37.5,
+        "water_ul": 112.5,
+        "paper_position": "C5",
+        "droplet_volume_ul": 5.0
+      },
+      {
+        "factor": 8.0,
+        "well": "E3",
+        "preparation_volume_ul": 150.0,
+        "stock_ul": 18.75,
+        "water_ul": 131.25,
+        "paper_position": "D5",
+        "droplet_volume_ul": 5.0
+      }
+    ],
+    "drops_per_position": 1,
+    "replicates": 1
+  }
+}

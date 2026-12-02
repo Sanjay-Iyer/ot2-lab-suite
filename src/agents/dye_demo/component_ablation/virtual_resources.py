@@ -30,10 +30,16 @@ def active(spec: dict) -> bool:
 
 
 def planned_usage(plan) -> dict:
+    tubes = []
+    if plan.synthesis:
+        if plan.synthesis.get("vessels"):
+            tubes = sorted(plan.synthesis["vessels"])
+        elif plan.synthesis.get("vessel"):
+            tubes = [plan.synthesis["vessel"]]
     return dict(used_tips=[tip.tip for tip in plan.tips],
                 printed_positions=sorted({op.destination for op in plan.operations if op.kind == "print"}),
                 preparation_wells=sorted({op.destination for op in plan.operations if op.kind == "transfer"}),
-                synthesis_tubes=[plan.synthesis["vessel"]] if plan.synthesis else [])
+                synthesis_tubes=tubes)
 
 
 KINDS = {"tip_rack": "used_tips", "paper": "printed_positions",

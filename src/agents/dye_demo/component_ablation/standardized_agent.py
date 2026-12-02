@@ -59,6 +59,13 @@ class StandardTools:
         if self.resources:
             write_json(folder / "virtual_resources_initial.json", self.resources.read())
 
+    def list_skills(self) -> dict[str, Any]:
+        """Inspect the available procedural skill catalog before retrieving relevant skills."""
+        if self.spec.get("study") == "modular":
+            from src.agents.dye_demo.component_ablation.skill_library import list_catalog
+            return list_catalog()
+        return {"count": 1, "skills": [{"name": SKILL_NAME}]}
+
     def read_skill(self, name: str) -> dict[str, Any]:
         if self.spec.get("study") == "modular":
             from src.agents.dye_demo.component_ablation.skill_library import retrieve
@@ -71,13 +78,48 @@ class StandardTools:
         self.skill_read = True
         return {"found": True, "name": name, "sha256": sha_file(path), "procedure": path.read_text(encoding="utf-8")}
 
+    def _compile(self, config: dict[str, Any]):
+        from src.agents.dye_demo.component_ablation.v3_workflow import compile_v3_plan, is_v3_config
+        if is_v3_config(config):
+            return compile_v3_plan(config)
+        return compile_plan(config)
+
+    def _evidence(self, compiled):
+        from src.agents.dye_demo.component_ablation.v3_workflow import V3CompiledPlan, v3_plan_evidence
+        if isinstance(compiled, V3CompiledPlan):
+            return v3_plan_evidence(compiled)
+        return plan_evidence(compiled)
+
     def calculate_dilution_volumes(self, factors: list[float], total_volume_ul: float) -> dict[str, Any]:
+        from src.agents.dye_demo.component_ablation.v3_workflow import calculate_v3_dilution_volumes, is_v3_config
+        if is_v3_config(self.current):
+            result = calculate_v3_dilution_volumes(factors, total_volume_ul, self.current)
+            self.calculations.append(copy.deepcopy(result))
+            return result
         calculator = Toolbox(Components(), self.current, self.folder, self.spec["simulator"], self.spec["prompt"])
         result = calculator.calculate_dilution_volumes(factors, total_volume_ul)
         self.calculations.append(copy.deepcopy(result))
         return result
 
     def set_experiment_plan(self, plan: str) -> dict[str, Any]:
+        from src.agents.dye_demo.component_ablation.v3_workflow import (
+            V3ScientificPlan, apply_v3_plan_dict, compile_v3_plan, is_v3_config, read_v3_text_plan, v3_plan_evidence,
+        )
+        if is_v3_config(self.initial):
+            if self.components["schema"]:
+                doc = V3ScientificPlan.model_validate_json(plan)
+                plan_dict = doc.model_dump()
+            else:
+                plan_dict = read_v3_text_plan(plan, self.initial)
+            cfg = apply_v3_plan_dict(plan_dict, self.initial)
+            compiled = compile_v3_plan(cfg)
+            if not compiled.ok:
+                return {"valid": False, "errors": compiled.errors, "error_categories": compiled.error_categories}
+            self.current = copy.deepcopy(compiled.config)
+            self.last_build = None
+            self.plan_set = True
+            return {"valid": True, "errors": [], "configuration_sha256": digest(normalize(self.current)),
+                    **v3_plan_evidence(compiled)}
         if self.components["schema"]:
             document = ScientificPlan.model_validate_json(plan)
             arithmetic = [{"well": s.well, "stock_correct": abs(s.stock_ul - s.preparation_volume_ul / s.factor) <= 0.011,
@@ -108,17 +150,17 @@ class StandardTools:
                 **plan_evidence(resolution.compiled)}
 
     def validate_current_configuration(self) -> dict[str, Any]:
-        compiled = compile_plan(copy.deepcopy(self.current))
+        compiled = self._compile(copy.deepcopy(self.current))
         guard = self.resources.check(compiled.plan) if self.resources and compiled.ok else None
         errors = list(compiled.errors)
         if guard and not guard["safe"]:
             errors.append("Virtual consumables already used: " + str(guard["conflicts"]))
         return {"valid": compiled.ok and not errors, "errors": errors, "requirements": list(compiled.requirements),
                 "virtual_resource_guard": guard,
-                "configuration_sha256": digest(normalize(compiled.config)), **plan_evidence(compiled)}
+                "configuration_sha256": digest(normalize(compiled.config)), **self._evidence(compiled)}
 
     def generate_protocol(self) -> dict[str, Any]:
-        compiled = compile_plan(copy.deepcopy(self.current))
+        compiled = self._compile(copy.deepcopy(self.current))
         if not compiled.ok:
             return {"generated": False, "errors": list(compiled.errors)}
         self.build_count += 1
@@ -141,7 +183,7 @@ class StandardTools:
             return {"passed": False, "error": "No agent-generated protocol exists in this fresh session. Generate it first."}
         if digest(normalize(self.current)) != build["configuration_sha256"]:
             return {"passed": False, "error": "Configuration changed after generation; regenerate before simulation."}
-        plan = compile_plan(copy.deepcopy(build["config"])).plan if self.resources else None
+        plan = self._compile(copy.deepcopy(build["config"])).plan if self.resources else None
         if self.resources:
             guard = self.resources.check(plan)
             self.events.emit("virtual_resource_guard", **guard)
@@ -221,7 +263,7 @@ class StandardTools:
             if not usage:
                 raise ValueError("The saved experiment has no verified digital-twin consumable history.")
             from src.agents.dye_demo.component_ablation.virtual_resources import planned_usage
-            if usage.get("usage") != planned_usage(compile_plan(config).plan):
+            if usage.get("usage") != planned_usage(self._compile(config).plan):
                 raise ValueError("Saved tip/paper usage does not match the completed protocol.")
             for phase in ("before", "after"):
                 path = (self.trial / session["artifact_directory"] / f"resources_{phase}.json").resolve()
@@ -289,6 +331,9 @@ class StandardTools:
         from langchain_core.tools import StructuredTool
         functions = []
         if self.components["skills"]:
+            from src.agents.dye_demo.component_ablation.v3_workflow import is_v3_config
+            if is_v3_config(self.initial):
+                functions.append(("list_skills", self.list_skills, "Inspect the available reusable procedural skill catalog before retrieving relevant skills."))
             functions.append(("read_skill", self.read_skill, "Read a named laboratory procedure. Use the skill index."))
         if self.components["tools"]:
             functions += [
@@ -613,7 +658,11 @@ def run_session(spec: dict[str, Any], *, shared_client=None) -> dict[str, Any]:
             final = content.strip()
             if spec["components"]["schema"]:
                 try:
-                    parsed_final, envelope_normalized = parse_final_answer(final)
+                    from src.agents.dye_demo.component_ablation.v3_workflow import is_v3_config, parse_v3_final_answer
+                    if is_v3_config(tools.initial):
+                        parsed_final, envelope_normalized = parse_v3_final_answer(final)
+                    else:
+                        parsed_final, envelope_normalized = parse_final_answer(final)
                     if envelope_normalized:
                         events.emit("response_envelope_normalized", policy="single whole-response Markdown JSON fence; payload unchanged", raw_response_sha256=digest(final))
                 except ValueError as exc:

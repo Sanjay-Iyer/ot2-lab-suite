@@ -197,6 +197,7 @@ def test_part2_model_sees_only_generic_request_and_bound_tools(modular_spec,monk
 def test_matrix_uses_all_controls_before_ablations_and_distinct_memory(tmp_path,monkeypatch,failed_control,continue_after):
     from src.agents.dye_demo.component_ablation import performance_reporting
     _,targets=study.load_fixtures();base=instrument();seen=[];firsts={};hashes=component_hashes()
+    n=len(targets)  # 6 for the A-F study, 3 for the v2 synthesis set (ABLATION_REQUEST_SET=synthesis)
     def fake_part(spec, **kwargs):
         seen.append(spec);folder=Path(spec['folder']);folder.mkdir(parents=True)
         (folder/'events.jsonl').write_text('',encoding='utf-8')
@@ -232,15 +233,15 @@ def test_matrix_uses_all_controls_before_ablations_and_distinct_memory(tmp_path,
     monkeypatch.setattr(performance_reporting,'export_study',lambda root,*a,**k: (root/'STUDY_METRICS.json').write_text('{}',encoding='utf-8'))
     extra=['--continue-after-failed-control'] if continue_after else []
     assert standardized.main(['--study','modular','--output',str(tmp_path/'collection'),'--conditions','all','--allow-ablations','--simulator-python',sys.executable,*extra])==1
-    assert len(seen)==(12 if failed_control and not continue_after else 60)
-    assert [s['condition'] for s in seen[:12]]==['01_control']*12
-    if not failed_control or continue_after:assert len({s['memory_directory'] for s in seen})==30
+    assert len(seen)==(2*n if failed_control and not continue_after else 10*n)
+    assert [s['condition'] for s in seen[:2*n]]==['01_control']*(2*n)
+    if not failed_control or continue_after:assert len({s['memory_directory'] for s in seen})==5*n
     run=next((tmp_path/'collection').iterdir());gate=json.loads((run/'experiment_manifest.json').read_text(encoding='utf-8'))['control_gate']
     assert gate['passed'] is (not failed_control) and gate.get('bypassed',False) is (failed_control and continue_after)
     if failed_control and continue_after:
         # every condition of experiment A is paired with A's failed control and labelled; B and C stay validated
         with (run/'ablation_results.csv').open(encoding='utf-8') as stream:rows=list(csv.DictReader(stream))
-        assert len(rows)==30 and all(r['paired_control_passed']==str(r['experiment']!='A') for r in rows)
+        assert len(rows)==5*n and all(r['paired_control_passed']==str(r['experiment']!='A') for r in rows)
         assert 'Control gate bypassed' in (run/'ablation_summary.md').read_text(encoding='utf-8')
     assert len({s['session_id'] for s in seen})==len(seen)
     assert len({s['request_pacing_state'] for s in seen})==1

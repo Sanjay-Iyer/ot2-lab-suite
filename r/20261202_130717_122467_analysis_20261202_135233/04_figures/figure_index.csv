@@ -1,0 +1,19 @@
+requested_figure,name,title,collection,folder,source_data,formats
+1,fig01_workflow_architecture,Experimental workflow and ablation study architecture,main,04_figures/main/fig01_workflow_architecture,fig01_workflow_architecture_source_data.csv,pdf;svg;png300;png600
+2,fig02_outcome_heatmap,Complete experimental success/failure heatmap,main,04_figures/main/fig02_outcome_heatmap,fig02_outcome_heatmap_source_data.csv,pdf;svg;png300;png600
+3,fig03_part_success_rates,Part 1 and Part 2 success rates by condition,supplementary,04_figures/supplementary/fig03_part_success_rates,fig03_part_success_rates_source_data.csv,pdf;svg;png300;png600
+4,fig04_delta_vs_control,Individual component contribution relative to control,supplementary,04_figures/supplementary/fig04_delta_vs_control,fig04_delta_vs_control_source_data.csv,pdf;svg;png300;png600
+5,fig05_reasoning_vs_execution,Scientific correctness versus simulation and artifact completion,main,04_figures/main/fig05_reasoning_vs_execution,fig05_reasoning_vs_execution_source_data.csv,pdf;svg;png300;png600
+6,fig06_llm_turns,LLM turns required per experimental session,supplementary,04_figures/supplementary/fig06_llm_turns,fig06_llm_turns_source_data.csv,pdf;svg;png300;png600
+7,fig07_token_consumption,Input and output token consumption by condition,supplementary,04_figures/supplementary/fig07_token_consumption,fig07_token_consumption_source_data.csv,pdf;svg;png300;png600
+8,fig08_tool_calls,Tool execution frequency and success,supplementary,04_figures/supplementary/fig08_tool_calls,fig08_tool_calls_source_data.csv,pdf;svg;png300;png600
+9,fig09_memory_chain,Memory persistence and retrieval outcomes,main,04_figures/main/fig09_memory_chain,fig09_memory_chain_source_data.csv,pdf;svg;png300;png600
+10,fig10_errors_recovery,Schema errors and recovery behavior,supplementary,04_figures/supplementary/fig10_errors_recovery,fig10_errors_recovery_source_data.csv,pdf;svg;png300;png600
+11,fig11_failure_taxonomy,Experimental failure taxonomy,supplementary,04_figures/supplementary/fig11_failure_taxonomy,fig11_failure_taxonomy_source_data.csv,pdf;svg;png300;png600
+12,fig12_llm_latency,LLM request latency distribution,supplementary,04_figures/supplementary/fig12_llm_latency,fig12_llm_latency_source_data.csv,pdf;svg;png300;png600
+13,fig13_startup_timing,Startup initialization timing breakdown,supplementary,04_figures/supplementary/fig13_startup_timing,fig13_startup_timing_source_data.csv,pdf;svg;png300;png600
+14,fig14_runtime_breakdown,Runtime breakdown by experimental condition,supplementary,04_figures/supplementary/fig14_runtime_breakdown,fig14_runtime_breakdown_source_data.csv,pdf;svg;png300;png600
+15,fig15_pacing_counterfactual,Persistent runtime versus estimated previous pacing configurations,supplementary,04_figures/supplementary/fig15_pacing_counterfactual,fig15_pacing_counterfactual_source_data.csv,pdf;svg;png300;png600
+16,fig16_batch_timeline,Complete experimental batch execution timeline,supplementary,04_figures/supplementary/fig16_batch_timeline,fig16_batch_timeline_source_data.csv,pdf;svg;png300;png600
+17,fig17_tokens_latency_outcome,"Relationship between token consumption, latency and outcome",supplementary,04_figures/supplementary/fig17_tokens_latency_outcome,fig17_tokens_latency_outcome_source_data.csv,pdf;svg;png300;png600
+18,fig18_component_summary,Component-specific scientific contribution summary,main,04_figures/main/fig18_component_summary,fig18_component_summary_source_data.csv,pdf;svg;png300;png600

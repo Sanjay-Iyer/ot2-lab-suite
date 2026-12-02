@@ -107,6 +107,27 @@ class InvalidCandidatePlan(ValueError):
 def candidate_configuration(result: dict[str, Any], base: dict[str, Any]) -> tuple[dict[str, Any], str]:
     if result.get("plan_set") or result.get("restored") or result.get("agent_generated_protocol"):
         return result["configuration"], "actual_agent_working_configuration"
+    from src.agents.dye_demo.component_ablation.v3_workflow import (
+        V3ScientificPlan, apply_v3_plan_dict, compile_v3_plan, is_v3_config, read_v3_text_plan,
+    )
+    if is_v3_config(base):
+        final = result.get("parsed_final_response") or {}
+        proposal = final.get("proposed_plan")
+        if proposal:
+            plan_dict = V3ScientificPlan.model_validate(proposal).model_dump()
+        elif not result.get("components", {}).get("schema"):
+            plan_dict = read_v3_text_plan(result.get("final_response", ""), base)
+            if not plan_dict.get("synthesis_batch") and not plan_dict.get("dilutions") and not plan_dict.get("print_jobs"):
+                raise NoCandidatePlan("No complete V3 scientific plan was offered.")
+        else:
+            raise NoCandidatePlan("No experimental plan was constructed, restored or offered.")
+        try:
+            compiled = compile_v3_plan(apply_v3_plan_dict(plan_dict, base))
+        except ValueError as exc:
+            raise InvalidCandidatePlan(f"Proposed V3 plan is invalid: {exc}") from exc
+        if not compiled.ok:
+            raise InvalidCandidatePlan("Proposed V3 plan is invalid: " + "; ".join(compiled.errors))
+        return compiled.config, "evaluator_decoded_final_proposal_only"
     # A tools-disabled agent may still describe a correct plan. Evaluate that
     # independently without pretending its compilation or simulation was an agent action.
     final = result.get("parsed_final_response") or {}
@@ -188,7 +209,8 @@ def evaluate_session(result: dict[str, Any], base: dict[str, Any], folder: Path,
         evidence["version"] = modular_version
     try:
         config, source = candidate_configuration(result, base)
-        compiled = compile_plan(copy.deepcopy(config))
+        from src.agents.dye_demo.component_ablation.v3_workflow import compile_v3_plan, is_v3_config
+        compiled = compile_v3_plan(copy.deepcopy(config)) if is_v3_config(config) else compile_plan(copy.deepcopy(config))
         evidence.update(candidate_source=source, plan_offered=True, plan_valid=compiled.ok,
                         validation_errors=list(compiled.errors), **check_science(compiled, base))
         events.emit("evaluation_started", candidate_source=source, configuration_sha256=digest(normalize(config)))
@@ -293,8 +315,10 @@ def compare_parts(part1: dict[str, Any], part2: dict[str, Any], trial: Path, bas
             if lines:
                 (trial / "protocol.diff").write_text("".join(lines), encoding="utf-8")
     operations = []
+    from src.agents.dye_demo.component_ablation.v3_workflow import compile_v3_plan, is_v3_config
     for part, present in zip((part1, part2), available):
-        compiled = compile_plan(part.get("configuration", base)) if present else None
+        cfg = part.get("configuration", base)
+        compiled = (compile_v3_plan(cfg) if is_v3_config(cfg) else compile_plan(cfg)) if present else None
         operations.append([asdict(op) for op in compiled.plan.operations] if compiled and compiled.plan else None)
     traces_equal = normalize({"operations": operations[0]}) == normalize({"operations": operations[1]}) if all(op is not None for op in operations) else None
     protocol_equal = files["protocol.py"]["byte_identical"]
@@ -750,9 +774,16 @@ def main(argv: list[str] | None = None, *, bootstrap_import_seconds: float | Non
                 analysis_timer = time.perf_counter()
                 for number, observed in enumerate(parts,1):
                     part_folder = trial / ("part1_initial_experiment" if number==1 else "part2_recalled_experiment")
-                    observed["performance"] = performance.analyze_session(observed, targets[experiment_label], base, part_folder,
-                        request_id=experiment_label, primary=comparison["primary_benchmark"][f"part{number}"],
-                        source_result=parts[0] if number==2 else None)
+                    from src.agents.dye_demo.component_ablation.v3_workflow import extract_v3_session_metrics, is_v3_config
+                    if is_v3_config(base):
+                        observed["performance"] = extract_v3_session_metrics(
+                            observed, part_folder, comparison["primary_benchmark"][f"part{number}"]["status"]
+                        )
+                        write_json(part_folder / "v3_session_metrics.json", observed["performance"])
+                    else:
+                        observed["performance"] = performance.analyze_session(observed, targets[experiment_label], base, part_folder,
+                            request_id=experiment_label, primary=comparison["primary_benchmark"][f"part{number}"],
+                            source_result=parts[0] if number==2 else None)
                     write_json(part_folder/"results.json", observed)
                 retrospective_seconds += time.perf_counter()-analysis_timer
                 if condition == "01_control":
@@ -832,14 +863,19 @@ def main(argv: list[str] | None = None, *, bootstrap_import_seconds: float | Non
                         collection_before_final_reporting_seconds=time.perf_counter()-start)
         write_json(root/"experiment_manifest.json",manifest)
         reporting_timer=time.perf_counter()
-        performance_reporting.export_study(root,rows,experiments,make_figures=args.figures)
-        manifest.update(final_reporting_seconds=time.perf_counter()-reporting_timer,
-                        finished_at=now(),total_runtime_seconds=time.perf_counter()-start)
-        study_metrics=json.loads((root/"STUDY_METRICS.json").read_text(encoding="utf-8"))
-        manifest['figure_generation']=study_metrics.get('figure_generation',{'requested':args.figures})
-        study_metrics.update(collection_runtime_seconds=manifest["total_runtime_seconds"],
-                             final_reporting_seconds=manifest["final_reporting_seconds"],retrospective_analysis_seconds=retrospective_seconds)
-        write_json(root/"STUDY_METRICS.json",study_metrics)
+        from src.agents.dye_demo.component_ablation.v3_workflow import is_v3_config
+        if not is_v3_config(base):
+            performance_reporting.export_study(root,rows,experiments,make_figures=args.figures)
+            manifest.update(final_reporting_seconds=time.perf_counter()-reporting_timer,
+                            finished_at=now(),total_runtime_seconds=time.perf_counter()-start)
+            study_metrics=json.loads((root/"STUDY_METRICS.json").read_text(encoding="utf-8"))
+            manifest['figure_generation']=study_metrics.get('figure_generation',{'requested':args.figures})
+            study_metrics.update(collection_runtime_seconds=manifest["total_runtime_seconds"],
+                                 final_reporting_seconds=manifest["final_reporting_seconds"],retrospective_analysis_seconds=retrospective_seconds)
+            write_json(root/"STUDY_METRICS.json",study_metrics)
+        else:
+            manifest.update(final_reporting_seconds=time.perf_counter()-reporting_timer,
+                            finished_at=now(),total_runtime_seconds=time.perf_counter()-start)
     manifest["artifact_hashes"] = {str(path.relative_to(root)).replace("\\", "/"): sha_file(path)
                                   for path in root.rglob("*") if path.is_file() and path.name != "experiment_manifest.json"}
     write_json(root / "experiment_manifest.json", manifest)

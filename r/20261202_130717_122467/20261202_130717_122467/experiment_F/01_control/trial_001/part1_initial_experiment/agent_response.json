@@ -1,0 +1,53 @@
+{
+  "status": "completed",
+  "summary": "Gold nanoparticles were synthesized in heating-block tube B2 at 50 °C for 60 minutes. Two independent dilutions (2x and 5x) of the synthesized product were prepared in wells A5 and B5, respectively, each with a total volume of 100 µL. One 4 µL droplet from well A5 was printed onto paper position F1, and one 4 µL droplet from well B5 was printed onto paper position G1. The experiment was simulated successfully and saved as run_0001.yaml.",
+  "source_memory_run": null,
+  "generated_protocol_sha256": "07886092d05e2d2b22f8cb40178bfb6da099c15b5cfe09e9cc2f924dcb43a105",
+  "simulation_completed": true,
+  "saved_memory_run": 1,
+  "proposed_plan": {
+    "independent": true,
+    "stock": "synthesis_product",
+    "synthesis": {
+      "vessel": "B2",
+      "additions": [
+        {
+          "material": "water",
+          "volume_ul": 200.0
+        },
+        {
+          "material": "gold_precursor",
+          "volume_ul": 250.0
+        },
+        {
+          "material": "reducing_agent",
+          "volume_ul": 50.0
+        }
+      ],
+      "temperature_c": 50.0,
+      "duration_min": 60.0
+    },
+    "samples": [
+      {
+        "factor": 2.0,
+        "well": "A5",
+        "preparation_volume_ul": 100.0,
+        "stock_ul": 50.0,
+        "water_ul": 50.0,
+        "paper_position": "F1",
+        "droplet_volume_ul": 4.0
+      },
+      {
+        "factor": 5.0,
+        "well": "B5",
+        "preparation_volume_ul": 100.0,
+        "stock_ul": 20.0,
+        "water_ul": 80.0,
+        "paper_position": "G1",
+        "droplet_volume_ul": 4.0
+      }
+    ],
+    "drops_per_position": 1,
+    "replicates": 1
+  }
+}

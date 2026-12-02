@@ -1,0 +1,42 @@
+# Parent-side independent targets for the synthesis-only study. Never passed to a worker or exposed by read_skill.
+# Copied verbatim from nanodrop_modular/expected.yaml 3.0.0 with D, E, F relabelled A, B, C
+# (A = synthesis, B = nanoparticle stock print, C = synthesis then print).
+version: nanodrop-synthesis-targets-1.0.0
+experiments:
+  A:
+    synthesis:
+      vessel: A1
+      additions:
+        - {material: water, volume_ul: 240}
+        - {material: gold_precursor, volume_ul: 300}
+        - {material: reducing_agent, volume_ul: 60}
+      temperature_c: 50
+      duration_min: 60
+  B:
+    stock: nanoparticles
+    factors: [2, 4, 8]
+    preparation_volume_ul: 150
+    wells: [C3, D3, E3]
+    paper_positions: [B5, C5, D5]
+    droplet_volume_ul: 5
+    drops_per_position: 1
+    replicates: 1
+    independent: true
+  C:
+    synthesis:
+      vessel: B2
+      additions:
+        - {material: water, volume_ul: 200}
+        - {material: gold_precursor, volume_ul: 250}
+        - {material: reducing_agent, volume_ul: 50}
+      temperature_c: 50
+      duration_min: 60
+    stock: synthesis
+    factors: [2, 5]
+    preparation_volume_ul: 100
+    wells: [A5, B5]
+    paper_positions: [F1, G1]
+    droplet_volume_ul: 4
+    drops_per_position: 1
+    replicates: 1
+    independent: true

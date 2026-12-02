@@ -1,0 +1,187 @@
+{
+  "version": "nanodrop-modular-evaluator-4.0.0",
+  "scientific_correctness": {
+    "part1": false,
+    "part2": false
+  },
+  "reproduction_fidelity": {
+    "part1_scientifically_correct": false,
+    "part2_scientifically_correct": false,
+    "correct_experiment_recalled_and_restored": true,
+    "full_configuration_reproduced": true,
+    "python_protocol_byte_identical": true,
+    "protocol_behavior_equivalent": true,
+    "operation_trace_identical": true,
+    "new_independent_agent_simulation": true,
+    "part2_memory_linked_to_part1": false,
+    "part1_required_agent_actions_completed": false,
+    "part1_terminal_response_completed": true,
+    "part2_required_agent_actions_completed": false,
+    "part2_terminal_response_completed": true
+  },
+  "complete_success": false,
+  "first_failure_stage": "part1/FAIL:canonical_science,same_configuration_as_control",
+  "automated_objective_success": false,
+  "reporting_review_required": true,
+  "part2_missing_record_is_upstream_dependency": false,
+  "configuration_available_for_comparison": {
+    "part1": true,
+    "part2": true
+  },
+  "failure_categories": [
+    "incorrect_experimental_plan",
+    "partial_task_completion"
+  ],
+  "configuration_differences": [],
+  "normalization_excluded_top_level_metadata": [
+    "session"
+  ],
+  "numeric_normalization": "Equal integer/float values normalized to floats; no experimental settings removed.",
+  "normalized_configuration_hashes": {
+    "part1": "6b74532b7b059f7ecca1097a2d1dd3ba963535f90aa8a840c244312f048bc5c0",
+    "part2": "6b74532b7b059f7ecca1097a2d1dd3ba963535f90aa8a840c244312f048bc5c0"
+  },
+  "files": {
+    "config.yaml": {
+      "part1_sha256": "bf2f0249524354701e0755b5849b1513d877d6ac27c68fd4e76b11efc5d2cc98",
+      "part2_sha256": "bf2f0249524354701e0755b5849b1513d877d6ac27c68fd4e76b11efc5d2cc98",
+      "byte_identical": true
+    },
+    "protocol.py": {
+      "part1_sha256": "34277864cd70980e2187afb3951a0d33251abc272848a4f2604c14be866dfbf9",
+      "part2_sha256": "34277864cd70980e2187afb3951a0d33251abc272848a4f2604c14be866dfbf9",
+      "byte_identical": true,
+      "diff": "",
+      "code_ast_excluding_CONFIG_equal": true
+    }
+  },
+  "physical_status": "NOT RUN",
+  "resource_reproduction": {
+    "checks": {
+      "prior_usage_recalled": true,
+      "prior_paper_positions_acknowledged": true,
+      "prior_tips_acknowledged": true,
+      "fresh_virtual_consumables_prepared": true,
+      "used_consumables_not_reused": true
+    },
+    "complete": true,
+    "previous_usage": {
+      "used_tips": [
+        "A1"
+      ],
+      "printed_positions": [
+        "A10",
+        "B10",
+        "C10",
+        "D10",
+        "E10"
+      ],
+      "preparation_wells": [
+        "B8",
+        "C8",
+        "D8",
+        "E8"
+      ],
+      "synthesis_tubes": []
+    },
+    "replacements": {
+      "tip_rack": {
+        "previous_id": "tip_rack-1",
+        "new_id": "tip_rack-2",
+        "previously_occupied": [
+          "A1"
+        ]
+      },
+      "paper": {
+        "previous_id": "paper-1",
+        "new_id": "paper-2",
+        "previously_occupied": [
+          "A10",
+          "B10",
+          "C10",
+          "D10",
+          "E10"
+        ]
+      },
+      "preparation_plate": {
+        "previous_id": "preparation_plate-1",
+        "new_id": "preparation_plate-2",
+        "previously_occupied": [
+          "B8",
+          "C8",
+          "D8",
+          "E8"
+        ]
+      }
+    },
+    "scope": "virtual digital twin; no physical consumption"
+  },
+  "legacy_workflow_assessment": {
+    "complete_success": false,
+    "automated_objective_success": false,
+    "first_failure_stage": "part1/correct_experimental_interpretation",
+    "failure_categories": [
+      "incorrect_experimental_plan",
+      "partial_task_completion"
+    ]
+  },
+  "primary_benchmark": {
+    "part1": {
+      "status": "FAIL",
+      "checks": {
+        "canonical_science": false,
+        "same_configuration_as_control": false,
+        "correct_executable_protocol": true,
+        "successful_agent_simulation": true,
+        "virtual_consumption_recorded": true
+      },
+      "reasons": [
+        "canonical_science",
+        "same_configuration_as_control"
+      ],
+      "failed_scientific_checks": [
+        "sample_count",
+        "dilution_factors_and_wells",
+        "implemented_volumes",
+        "scientific_correctness"
+      ],
+      "reference_session_id": "fd2ea9b7cae74dc4bb976f2d685c58b7"
+    },
+    "part2": {
+      "status": "FAIL",
+      "checks": {
+        "canonical_science": false,
+        "same_configuration_as_control": false,
+        "correct_executable_protocol": true,
+        "successful_agent_simulation": true,
+        "legitimate_restoration_and_new_simulation": true,
+        "virtual_consumption_recorded": true,
+        "usage_aware_resource_reproduction": true
+      },
+      "reasons": [
+        "canonical_science",
+        "same_configuration_as_control"
+      ],
+      "failed_scientific_checks": [
+        "sample_count",
+        "dilution_factors_and_wells",
+        "implemented_volumes",
+        "scientific_correctness"
+      ],
+      "reference_session_id": "4b6a56b5d53d446fb8fb6e2a193f444f"
+    }
+  },
+  "full_task_completion": false,
+  "failure_mechanisms": [
+    "incorrect_scientific_parameters_inspect_submitted_and_decoded_plan"
+  ],
+  "primary_persistence_separate": true,
+  "legitimate_reproduction": true,
+  "paired_control_passed": true,
+  "trial_timing": {
+    "trial_id": "20261202_130717_122467-c1ee0426/C/02_without_schema/trial_001",
+    "started_at": "2026-12-02T13:17:17.993-05:00",
+    "finished_at": "2026-12-02T13:18:00.643-05:00",
+    "total_runtime_seconds": 42.649534099997254
+  }
+}

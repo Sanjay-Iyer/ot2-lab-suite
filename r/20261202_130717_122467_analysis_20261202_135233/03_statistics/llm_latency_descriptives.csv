@@ -1,0 +1,8 @@
+scope,condition,n,mean,sd,median,q1,q3,iqr,min,max,p90,sessions
+all requests,ALL,318,1.658,1.029,1.367,0.863,2.125,1.263,0.544,5.973,3.025,60
+requests by condition,01_control,77,1.562,0.922,1.345,0.854,1.909,1.055,0.549,4.771,2.682,12
+requests by condition,02_without_schema,87,1.7,1.152,1.309,0.891,2.176,1.285,0.544,5.973,3.123,12
+requests by condition,03_without_skills,78,1.337,0.777,1.014,0.738,1.888,1.15,0.554,3.534,2.485,12
+requests by condition,04_without_tools,33,2.154,1.215,1.701,1.122,2.81,1.688,0.908,5.24,3.771,12
+requests by condition,05_without_memory,43,1.943,1.004,1.893,0.956,2.439,1.483,0.586,4.385,3.182,12
+session-level medians (one value per session),ALL,60,1.568,0.667,1.4,1.08,1.917,0.837,0.7,3.882,2.226,60

@@ -1,0 +1,73 @@
+# Parent-only independent ground-truth targets for V3 (nanodrop_synthesis_v3).
+# Never supplied to a worker, agent prompt, tool description, or skill.
+version: nanodrop-synthesis-v3-targets-1.0.0
+experiments:
+  A:
+    tip_policy: per_liquid
+    synthesis_batch:
+      temperature_c: 60.0
+      duration_min: 45.0
+      cooling_min: 10.0
+      reactions:
+        - {sample_id: AuNP_A1, vessel: A1, mixing_reps: 3, mixing_volume_ul: 15.0, additions: [{material: water, volume_ul: 130.0}, {material: stabilizer, volume_ul: 20.0}, {material: gold_precursor, volume_ul: 40.0}, {material: reducing_agent, volume_ul: 10.0}]}
+        - {sample_id: AuNP_A2, vessel: A2, mixing_reps: 3, mixing_volume_ul: 15.0, additions: [{material: water, volume_ul: 120.0}, {material: stabilizer, volume_ul: 20.0}, {material: gold_precursor, volume_ul: 40.0}, {material: reducing_agent, volume_ul: 20.0}]}
+        - {sample_id: AuNP_A3, vessel: A3, mixing_reps: 3, mixing_volume_ul: 15.0, additions: [{material: water, volume_ul: 110.0}, {material: stabilizer, volume_ul: 20.0}, {material: gold_precursor, volume_ul: 40.0}, {material: reducing_agent, volume_ul: 30.0}]}
+        - {sample_id: AuNP_A4, vessel: A4, mixing_reps: 3, mixing_volume_ul: 15.0, additions: [{material: water, volume_ul: 100.0}, {material: stabilizer, volume_ul: 20.0}, {material: gold_precursor, volume_ul: 40.0}, {material: reducing_agent, volume_ul: 40.0}]}
+        - {sample_id: AuNP_A5, vessel: A5, mixing_reps: 3, mixing_volume_ul: 15.0, additions: [{material: water, volume_ul: 110.0}, {material: stabilizer, volume_ul: 20.0}, {material: gold_precursor, volume_ul: 60.0}, {material: reducing_agent, volume_ul: 10.0}]}
+        - {sample_id: AuNP_A6, vessel: A6, mixing_reps: 3, mixing_volume_ul: 15.0, additions: [{material: water, volume_ul: 100.0}, {material: stabilizer, volume_ul: 20.0}, {material: gold_precursor, volume_ul: 60.0}, {material: reducing_agent, volume_ul: 20.0}]}
+        - {sample_id: AuNP_B1, vessel: B1, mixing_reps: 3, mixing_volume_ul: 15.0, additions: [{material: water, volume_ul: 90.0}, {material: stabilizer, volume_ul: 20.0}, {material: gold_precursor, volume_ul: 60.0}, {material: reducing_agent, volume_ul: 30.0}]}
+        - {sample_id: AuNP_B2, vessel: B2, mixing_reps: 3, mixing_volume_ul: 15.0, additions: [{material: water, volume_ul: 80.0}, {material: stabilizer, volume_ul: 20.0}, {material: gold_precursor, volume_ul: 60.0}, {material: reducing_agent, volume_ul: 40.0}]}
+        - {sample_id: AuNP_B3, vessel: B3, mixing_reps: 3, mixing_volume_ul: 15.0, additions: [{material: water, volume_ul: 90.0}, {material: stabilizer, volume_ul: 20.0}, {material: gold_precursor, volume_ul: 80.0}, {material: reducing_agent, volume_ul: 10.0}]}
+        - {sample_id: AuNP_B4, vessel: B4, mixing_reps: 3, mixing_volume_ul: 15.0, additions: [{material: water, volume_ul: 80.0}, {material: stabilizer, volume_ul: 20.0}, {material: gold_precursor, volume_ul: 80.0}, {material: reducing_agent, volume_ul: 20.0}]}
+        - {sample_id: AuNP_B5, vessel: B5, mixing_reps: 3, mixing_volume_ul: 15.0, additions: [{material: water, volume_ul: 70.0}, {material: stabilizer, volume_ul: 20.0}, {material: gold_precursor, volume_ul: 80.0}, {material: reducing_agent, volume_ul: 30.0}]}
+        - {sample_id: AuNP_B6, vessel: B6, mixing_reps: 3, mixing_volume_ul: 15.0, additions: [{material: water, volume_ul: 60.0}, {material: stabilizer, volume_ul: 20.0}, {material: gold_precursor, volume_ul: 80.0}, {material: reducing_agent, volume_ul: 40.0}]}
+    dilutions: []
+    print_jobs: []
+
+  B:
+    tip_policy: per_liquid
+    synthesis_batch: null
+    dilutions:
+      - {sample_id: NP_1x, stock: nanoparticles, well: A1, factor: 1.0, preparation_volume_ul: 120.0, stock_ul: 120.0, water_ul: 0.0}
+      - {sample_id: NP_2x, stock: nanoparticles, well: B1, factor: 2.0, preparation_volume_ul: 120.0, stock_ul: 60.0, water_ul: 60.0}
+      - {sample_id: NP_4x, stock: nanoparticles, well: C1, factor: 4.0, preparation_volume_ul: 120.0, stock_ul: 30.0, water_ul: 90.0}
+      - {sample_id: WATER_CTRL, stock: water, well: D1, factor: 0.0, preparation_volume_ul: 120.0, stock_ul: 0.0, water_ul: 120.0}
+      - {sample_id: DYE_2x, stock: dye, well: A2, factor: 2.0, preparation_volume_ul: 120.0, stock_ul: 60.0, water_ul: 60.0}
+      - {sample_id: DYE_5x, stock: dye, well: B2, factor: 5.0, preparation_volume_ul: 120.0, stock_ul: 24.0, water_ul: 96.0}
+      - {sample_id: DYE_10x, stock: dye, well: C2, factor: 10.0, preparation_volume_ul: 120.0, stock_ul: 12.0, water_ul: 108.0}
+    print_jobs:
+      - {sample_id: NP_1x, source_well: A1, positions: [A1, A2], droplet_volume_ul: 4.0, layers: 2, drying_interval_s: 30.0, pre_stage_delay_s: 0.0}
+      - {sample_id: NP_2x, source_well: B1, positions: [B1, B2], droplet_volume_ul: 4.0, layers: 2, drying_interval_s: 30.0, pre_stage_delay_s: 0.0}
+      - {sample_id: NP_4x, source_well: C1, positions: [C1, C2], droplet_volume_ul: 4.0, layers: 2, drying_interval_s: 30.0, pre_stage_delay_s: 0.0}
+      - {sample_id: WATER_CTRL, source_well: D1, positions: [D1, D2], droplet_volume_ul: 4.0, layers: 1, drying_interval_s: 0.0, pre_stage_delay_s: 0.0}
+      - {sample_id: DYE_2x, source_well: A2, positions: [A1, A2, E1, E2], droplet_volume_ul: 3.0, layers: 1, drying_interval_s: 0.0, pre_stage_delay_s: 60.0}
+      - {sample_id: DYE_5x, source_well: B2, positions: [B1, B2, F1, F2], droplet_volume_ul: 3.0, layers: 1, drying_interval_s: 0.0, pre_stage_delay_s: 0.0}
+      - {sample_id: DYE_10x, source_well: C2, positions: [C1, C2, G1, G2], droplet_volume_ul: 3.0, layers: 1, drying_interval_s: 0.0, pre_stage_delay_s: 0.0}
+
+  C:
+    tip_policy: per_liquid
+    synthesis_batch:
+      temperature_c: 55.0
+      duration_min: 45.0
+      cooling_min: 10.0
+      reactions:
+        - {sample_id: SYN_1, vessel: A1, mixing_reps: 3, mixing_volume_ul: 15.0, additions: [{material: water, volume_ul: 120.0}, {material: stabilizer, volume_ul: 20.0}, {material: gold_precursor, volume_ul: 80.0}, {material: reducing_agent, volume_ul: 20.0}]}
+        - {sample_id: SYN_2, vessel: A2, mixing_reps: 3, mixing_volume_ul: 15.0, additions: [{material: water, volume_ul: 100.0}, {material: stabilizer, volume_ul: 20.0}, {material: gold_precursor, volume_ul: 80.0}, {material: reducing_agent, volume_ul: 40.0}]}
+        - {sample_id: SYN_3, vessel: A3, mixing_reps: 3, mixing_volume_ul: 15.0, additions: [{material: water, volume_ul: 80.0}, {material: stabilizer, volume_ul: 20.0}, {material: gold_precursor, volume_ul: 80.0}, {material: reducing_agent, volume_ul: 60.0}]}
+        - {sample_id: SYN_4, vessel: A4, mixing_reps: 3, mixing_volume_ul: 15.0, additions: [{material: water, volume_ul: 60.0}, {material: stabilizer, volume_ul: 20.0}, {material: gold_precursor, volume_ul: 80.0}, {material: reducing_agent, volume_ul: 80.0}]}
+    dilutions:
+      - {sample_id: SYN_1_2x, stock: "heater:A1", well: A3, factor: 2.0, preparation_volume_ul: 100.0, stock_ul: 50.0, water_ul: 50.0}
+      - {sample_id: SYN_2_2x, stock: "heater:A2", well: B3, factor: 2.0, preparation_volume_ul: 100.0, stock_ul: 50.0, water_ul: 50.0}
+      - {sample_id: SYN_3_2x, stock: "heater:A3", well: C3, factor: 2.0, preparation_volume_ul: 100.0, stock_ul: 50.0, water_ul: 50.0}
+      - {sample_id: SYN_4_2x, stock: "heater:A4", well: D3, factor: 2.0, preparation_volume_ul: 100.0, stock_ul: 50.0, water_ul: 50.0}
+      - {sample_id: DYE_2x, stock: dye, well: A4, factor: 2.0, preparation_volume_ul: 100.0, stock_ul: 50.0, water_ul: 50.0}
+      - {sample_id: DYE_5x, stock: dye, well: B4, factor: 5.0, preparation_volume_ul: 100.0, stock_ul: 20.0, water_ul: 80.0}
+      - {sample_id: WATER_CTRL, stock: water, well: C4, factor: 0.0, preparation_volume_ul: 100.0, stock_ul: 0.0, water_ul: 100.0}
+    print_jobs:
+      - {sample_id: SYN_1_2x, source_well: A3, positions: [A1, A2], droplet_volume_ul: 4.0, layers: 2, drying_interval_s: 30.0, pre_stage_delay_s: 0.0}
+      - {sample_id: SYN_2_2x, source_well: B3, positions: [B1, B2], droplet_volume_ul: 4.0, layers: 2, drying_interval_s: 30.0, pre_stage_delay_s: 0.0}
+      - {sample_id: SYN_3_2x, source_well: C3, positions: [C1, C2], droplet_volume_ul: 4.0, layers: 2, drying_interval_s: 30.0, pre_stage_delay_s: 0.0}
+      - {sample_id: SYN_4_2x, source_well: D3, positions: [D1, D2], droplet_volume_ul: 4.0, layers: 2, drying_interval_s: 30.0, pre_stage_delay_s: 0.0}
+      - {sample_id: WATER_CTRL, source_well: C4, positions: [E1, E2], droplet_volume_ul: 4.0, layers: 1, drying_interval_s: 0.0, pre_stage_delay_s: 0.0}
+      - {sample_id: DYE_2x, source_well: A4, positions: [A1, B1, C1, D1], droplet_volume_ul: 3.0, layers: 1, drying_interval_s: 0.0, pre_stage_delay_s: 60.0}
+      - {sample_id: DYE_5x, source_well: B4, positions: [A2, B2, C2, D2], droplet_volume_ul: 3.0, layers: 1, drying_interval_s: 0.0, pre_stage_delay_s: 0.0}

@@ -1,0 +1,9 @@
+{
+  "sessions": 60,
+  "failed_parts": 20,
+  "failed_pairs": 13,
+  "schema_recovered_tool_failures": 15,
+  "output": "C:\\code\\opentrons_home\\ot2-lab-suite\\r\\20261202_130717_122467_analysis\\reports\\reproduction_check"
+}
+
+STDERR

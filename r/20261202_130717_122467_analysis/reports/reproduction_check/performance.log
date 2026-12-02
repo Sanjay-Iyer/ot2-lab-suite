@@ -1,0 +1,81 @@
+{
+  "sessions": 60,
+  "requests": 318,
+  "manifest_wall_seconds": 1571.3683477999875,
+  "per_response_latency_seconds": {
+    "n": 318,
+    "mean": 1.6578539345910774,
+    "median": 1.366638650011737,
+    "sd": 1.0286131576212585,
+    "q1": 0.8626064000054612,
+    "q3": 2.125153599998157,
+    "p95": 3.691665350005493,
+    "iqr": 1.2625471999926958,
+    "min": 0.5443768999830354,
+    "max": 5.973272400005953,
+    "sum": 527.1975511999626
+  },
+  "additive_runtime_breakdown": {
+    "initialization_seconds": 202.31323390000034,
+    "model_invocation_seconds": 527.1975511999626,
+    "tool_execution_seconds": 293.97534380017896,
+    "other_agent_loop_seconds": 67.54196039988892,
+    "worker_outside_agent_loop_seconds": 142.32307169993874,
+    "evaluator_seconds": 271.84563880003407,
+    "controller_and_reporting_residual_seconds": 66.17154799998389
+  },
+  "counterfactuals": [
+    {
+      "minimum_start_spacing_seconds": 0,
+      "inserted_wait_seconds": 0.0,
+      "affected_gaps": 0,
+      "within_session_wait_seconds": 0.0,
+      "session_boundary_and_startup_wait_seconds": 0.0,
+      "estimated_manifest_wall_seconds": 1571.3683477999875,
+      "formula": "sum(max(0, interval - observed_start_to_start_gap)); first gap uses saved startup probe start",
+      "assumptions": "Same request sequence, model/tool/evaluator durations and ordering; added waits shift all downstream events; no changes to responses, contention, caching or stochastic decisions. Not a measured historical runtime."
+    },
+    {
+      "minimum_start_spacing_seconds": 2,
+      "inserted_wait_seconds": 104.34200048446655,
+      "affected_gaps": 144,
+      "within_session_wait_seconds": 104.34200048446655,
+      "session_boundary_and_startup_wait_seconds": 0.0,
+      "estimated_manifest_wall_seconds": 1675.710348284454,
+      "formula": "sum(max(0, interval - observed_start_to_start_gap)); first gap uses saved startup probe start",
+      "assumptions": "Same request sequence, model/tool/evaluator durations and ordering; added waits shift all downstream events; no changes to responses, contention, caching or stochastic decisions. Not a measured historical runtime."
+    },
+    {
+      "minimum_start_spacing_seconds": 5,
+      "inserted_wait_seconds": 679.3390002250671,
+      "affected_gaps": 212,
+      "within_session_wait_seconds": 679.3390002250671,
+      "session_boundary_and_startup_wait_seconds": 0.0,
+      "estimated_manifest_wall_seconds": 2250.7073480250547,
+      "formula": "sum(max(0, interval - observed_start_to_start_gap)); first gap uses saved startup probe start",
+      "assumptions": "Same request sequence, model/tool/evaluator durations and ordering; added waits shift all downstream events; no changes to responses, contention, caching or stochastic decisions. Not a measured historical runtime."
+    },
+    {
+      "minimum_start_spacing_seconds": 25,
+      "inserted_wait_seconds": 6605.055000066757,
+      "affected_gaps": 317,
+      "within_session_wait_seconds": 5740.493000268936,
+      "session_boundary_and_startup_wait_seconds": 864.561999797821,
+      "estimated_manifest_wall_seconds": 8176.423347866745,
+      "formula": "sum(max(0, interval - observed_start_to_start_gap)); first gap uses saved startup probe start",
+      "assumptions": "Same request sequence, model/tool/evaluator durations and ordering; added waits shift all downstream events; no changes to responses, contention, caching or stochastic decisions. Not a measured historical runtime."
+    },
+    {
+      "minimum_start_spacing_seconds": 60,
+      "inserted_wait_seconds": 17724.53041934967,
+      "affected_gaps": 318,
+      "within_session_wait_seconds": 14770.493000268936,
+      "session_boundary_and_startup_wait_seconds": 2954.0374190807343,
+      "estimated_manifest_wall_seconds": 19295.898767149658,
+      "formula": "sum(max(0, interval - observed_start_to_start_gap)); first gap uses saved startup probe start",
+      "assumptions": "Same request sequence, model/tool/evaluator durations and ordering; added waits shift all downstream events; no changes to responses, contention, caching or stochastic decisions. Not a measured historical runtime."
+    }
+  ]
+}
+
+STDERR

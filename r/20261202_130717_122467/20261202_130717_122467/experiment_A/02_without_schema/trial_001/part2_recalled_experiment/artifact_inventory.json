@@ -1,0 +1,38 @@
+{
+  "conversation.txt": {
+    "exists": true,
+    "missing_reason": null
+  },
+  "events.jsonl": {
+    "exists": true,
+    "missing_reason": null
+  },
+  "agent_response.txt": {
+    "exists": true,
+    "missing_reason": null
+  },
+  "agent_response.json": {
+    "exists": false,
+    "missing_reason": "Schema disabled: final response is ordinary text, preserved in agent_response.txt."
+  },
+  "config.yaml": {
+    "exists": true,
+    "missing_reason": null
+  },
+  "protocol.py": {
+    "exists": true,
+    "missing_reason": null
+  },
+  "simulation.log": {
+    "exists": true,
+    "missing_reason": null
+  },
+  "agent_tool_builds": {
+    "exists": true,
+    "missing_reason": null
+  },
+  "agent_memory": {
+    "exists": true,
+    "missing_reason": null
+  }
+}

@@ -1,0 +1,9 @@
+user: standardized_operator
+runs:
+- run: 1
+  saved_at: '2026-12-02T13:20:17-05:00'
+  mode: SIMULATION
+  summary: 'synthesis protocol in heater tube B2: 50 C for 60 min; 2 dilutions (2×,
+    5×) in plate column 5; printed on 2 paper positions (F1-G1), 1 total replicate,
+    2 drops; 4 tips used (A1-D1); dilution tip policy: single_tip'
+  file: run_0001.yaml

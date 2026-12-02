@@ -1,0 +1,226 @@
+{
+  "version": "virtual-resources-1.0.0",
+  "trial_identity": "5ba0dd3ac26cb198f8251c63072636fa77b03d1d0a1953e54bc2eecb8f669ab7",
+  "revision": 2,
+  "physical_status": "NOT RUN",
+  "scope": "virtual consumables only",
+  "assets": {
+    "tip_rack": {
+      "id": "tip_rack-2",
+      "generation": 2,
+      "occupied": []
+    },
+    "paper": {
+      "id": "paper-2",
+      "generation": 2,
+      "occupied": []
+    },
+    "preparation_plate": {
+      "id": "preparation_plate-2",
+      "generation": 2,
+      "occupied": []
+    },
+    "reaction_tubes": {
+      "id": "reaction_tubes-2",
+      "generation": 2,
+      "occupied": []
+    }
+  },
+  "history": [
+    {
+      "event_id": 1,
+      "timestamp": "2026-12-02T13:20:15.979-05:00",
+      "type": "virtual_resources_consumed",
+      "before_revision": 0,
+      "after_revision": 1,
+      "before_assets": {
+        "tip_rack": {
+          "id": "tip_rack-1",
+          "generation": 1,
+          "occupied": []
+        },
+        "paper": {
+          "id": "paper-1",
+          "generation": 1,
+          "occupied": []
+        },
+        "preparation_plate": {
+          "id": "preparation_plate-1",
+          "generation": 1,
+          "occupied": []
+        },
+        "reaction_tubes": {
+          "id": "reaction_tubes-1",
+          "generation": 1,
+          "occupied": []
+        }
+      },
+      "after_assets": {
+        "tip_rack": {
+          "id": "tip_rack-1",
+          "generation": 1,
+          "occupied": [
+            "A1",
+            "B1",
+            "C1",
+            "D1"
+          ]
+        },
+        "paper": {
+          "id": "paper-1",
+          "generation": 1,
+          "occupied": [
+            "F1",
+            "G1"
+          ]
+        },
+        "preparation_plate": {
+          "id": "preparation_plate-1",
+          "generation": 1,
+          "occupied": [
+            "A5",
+            "B5"
+          ]
+        },
+        "reaction_tubes": {
+          "id": "reaction_tubes-1",
+          "generation": 1,
+          "occupied": [
+            "B2"
+          ]
+        }
+      },
+      "simulation_id": "98cec85854884e4098192458dbad65b2",
+      "usage": {
+        "used_tips": [
+          "A1",
+          "B1",
+          "C1",
+          "D1"
+        ],
+        "printed_positions": [
+          "F1",
+          "G1"
+        ],
+        "preparation_wells": [
+          "A5",
+          "B5"
+        ],
+        "synthesis_tubes": [
+          "B2"
+        ]
+      },
+      "sha256": "f557319ac91479a95d76166a9ff3cc6fdaf11f71866b97156b4c8a432c55dfa5"
+    },
+    {
+      "event_id": 2,
+      "timestamp": "2026-12-02T13:20:30.528-05:00",
+      "type": "virtual_resources_prepared",
+      "before_revision": 1,
+      "after_revision": 2,
+      "before_assets": {
+        "tip_rack": {
+          "id": "tip_rack-1",
+          "generation": 1,
+          "occupied": [
+            "A1",
+            "B1",
+            "C1",
+            "D1"
+          ]
+        },
+        "paper": {
+          "id": "paper-1",
+          "generation": 1,
+          "occupied": [
+            "F1",
+            "G1"
+          ]
+        },
+        "preparation_plate": {
+          "id": "preparation_plate-1",
+          "generation": 1,
+          "occupied": [
+            "A5",
+            "B5"
+          ]
+        },
+        "reaction_tubes": {
+          "id": "reaction_tubes-1",
+          "generation": 1,
+          "occupied": [
+            "B2"
+          ]
+        }
+      },
+      "after_assets": {
+        "tip_rack": {
+          "id": "tip_rack-2",
+          "generation": 2,
+          "occupied": []
+        },
+        "paper": {
+          "id": "paper-2",
+          "generation": 2,
+          "occupied": []
+        },
+        "preparation_plate": {
+          "id": "preparation_plate-2",
+          "generation": 2,
+          "occupied": []
+        },
+        "reaction_tubes": {
+          "id": "reaction_tubes-2",
+          "generation": 2,
+          "occupied": []
+        }
+      },
+      "replacements": {
+        "tip_rack": {
+          "previous_id": "tip_rack-1",
+          "new_id": "tip_rack-2",
+          "previously_occupied": [
+            "A1",
+            "B1",
+            "C1",
+            "D1"
+          ]
+        },
+        "paper": {
+          "previous_id": "paper-1",
+          "new_id": "paper-2",
+          "previously_occupied": [
+            "F1",
+            "G1"
+          ]
+        },
+        "preparation_plate": {
+          "previous_id": "preparation_plate-1",
+          "new_id": "preparation_plate-2",
+          "previously_occupied": [
+            "A5",
+            "B5"
+          ]
+        },
+        "reaction_tubes": {
+          "previous_id": "reaction_tubes-1",
+          "new_id": "reaction_tubes-2",
+          "previously_occupied": [
+            "B2"
+          ]
+        }
+      },
+      "acknowledged_printed_positions": [
+        "F1",
+        "G1"
+      ],
+      "acknowledged_used_tips": [
+        "A1",
+        "B1",
+        "C1",
+        "D1"
+      ],
+      "sha256": "f08cf1cb7f5b32c54418e3d97f5c2e95c531b8608362f1258801d334e0330beb"
+    }
+  ]
+}

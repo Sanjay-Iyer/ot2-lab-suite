@@ -1,0 +1,167 @@
+{
+  "started_at": "2026-12-02T13:07:34.238-05:00",
+  "finished_at": "2026-12-02T13:10:56.548-05:00",
+  "pid": 25672,
+  "checks": [
+    {
+      "name": "import:langchain_core.messages",
+      "status": "PASS",
+      "critical": true,
+      "slow_initialization_warning": false,
+      "seconds": 6.6689619999961,
+      "finished_at": "2026-12-02T13:07:40.901-05:00",
+      "error": null,
+      "previously_loaded": false
+    },
+    {
+      "name": "import:langchain_core.tools",
+      "status": "PASS",
+      "critical": true,
+      "slow_initialization_warning": false,
+      "seconds": 0.039839600009145215,
+      "finished_at": "2026-12-02T13:07:40.966-05:00",
+      "error": null,
+      "previously_loaded": false
+    },
+    {
+      "name": "import:yaml",
+      "status": "PASS",
+      "critical": true,
+      "slow_initialization_warning": false,
+      "seconds": 0.00061779998941347,
+      "finished_at": "2026-12-02T13:07:40.979-05:00",
+      "error": null,
+      "previously_loaded": true
+    },
+    {
+      "name": "import:pydantic",
+      "status": "PASS",
+      "critical": true,
+      "slow_initialization_warning": false,
+      "seconds": 0.0017506000003777444,
+      "finished_at": "2026-12-02T13:07:40.988-05:00",
+      "error": null,
+      "previously_loaded": true
+    },
+    {
+      "name": "import:src.agents.dye_demo.component_ablation.standardized_agent",
+      "status": "PASS",
+      "critical": true,
+      "slow_initialization_warning": false,
+      "seconds": 0.13665770000079647,
+      "finished_at": "2026-12-02T13:07:41.135-05:00",
+      "error": null,
+      "previously_loaded": false
+    },
+    {
+      "name": "import:src.agents.dye_demo.llm",
+      "status": "PASS",
+      "critical": true,
+      "slow_initialization_warning": false,
+      "seconds": 0.0006630999851040542,
+      "finished_at": "2026-12-02T13:07:41.135-05:00",
+      "error": null,
+      "previously_loaded": true
+    },
+    {
+      "name": "import:src.agents.dye_demo.component_ablation.batch_transport",
+      "status": "PASS",
+      "critical": true,
+      "slow_initialization_warning": false,
+      "seconds": 0.30442329999641515,
+      "finished_at": "2026-12-02T13:07:41.458-05:00",
+      "error": null,
+      "previously_loaded": false
+    },
+    {
+      "name": "import:langchain_google_vertexai",
+      "status": "PASS",
+      "critical": true,
+      "slow_initialization_warning": false,
+      "seconds": 124.91122710000491,
+      "finished_at": "2026-12-02T13:09:46.379-05:00",
+      "error": null,
+      "previously_loaded": false
+    },
+    {
+      "name": "import:openpyxl",
+      "status": "PASS",
+      "critical": true,
+      "slow_initialization_warning": false,
+      "seconds": 7.000378600001568,
+      "finished_at": "2026-12-02T13:09:53.385-05:00",
+      "error": null,
+      "previously_loaded": false
+    },
+    {
+      "name": "configuration_validation",
+      "status": "PASS",
+      "critical": true,
+      "slow_initialization_warning": false,
+      "seconds": 0.009789400006411597,
+      "finished_at": "2026-12-02T13:09:53.417-05:00",
+      "error": null
+    },
+    {
+      "name": "output_directory",
+      "status": "PASS",
+      "critical": true,
+      "slow_initialization_warning": false,
+      "seconds": 0.003891300002578646,
+      "finished_at": "2026-12-02T13:09:53.438-05:00",
+      "error": null
+    },
+    {
+      "name": "adc_authentication",
+      "status": "PASS",
+      "critical": true,
+      "slow_initialization_warning": false,
+      "seconds": 29.917133100010687,
+      "finished_at": "2026-12-02T13:10:23.364-05:00",
+      "error": null
+    },
+    {
+      "name": "client_initialization",
+      "status": "PASS",
+      "critical": true,
+      "slow_initialization_warning": false,
+      "seconds": 0.0031618000066373497,
+      "finished_at": "2026-12-02T13:10:23.377-05:00",
+      "error": null
+    },
+    {
+      "name": "gemini_test_request",
+      "status": "PASS",
+      "critical": false,
+      "slow_initialization_warning": false,
+      "seconds": 1.2943637999997009,
+      "finished_at": "2026-12-02T13:10:24.681-05:00",
+      "error": null
+    },
+    {
+      "name": "opentrons_simulation",
+      "status": "PASS",
+      "critical": true,
+      "slow_initialization_warning": false,
+      "seconds": 31.840000299998792,
+      "finished_at": "2026-12-02T13:10:56.532-05:00",
+      "error": null
+    },
+    {
+      "name": "persistent_transport",
+      "status": "PASS",
+      "critical": false,
+      "slow_initialization_warning": false,
+      "seconds": 0.004251000005751848,
+      "finished_at": "2026-12-02T13:10:56.548-05:00",
+      "error": null
+    }
+  ],
+  "passed": true,
+  "scientific_sessions_started": 0,
+  "scope": "Startup only; no experimental memory or history",
+  "model_probe_requests": 1,
+  "last_probe_request_epoch": 1796235023.3894193,
+  "total_seconds": 202.31323390000034,
+  "import_seconds": 139.06451979998383
+}

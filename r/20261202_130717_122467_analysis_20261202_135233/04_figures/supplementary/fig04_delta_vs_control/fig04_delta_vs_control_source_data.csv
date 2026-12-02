@@ -1,0 +1,13 @@
+outcome,condition,condition_label,k,n,proportion,wilson95_low,wilson95_high,difference_vs_control_pp,discordant_control_pass_ablation_fail,discordant_control_fail_ablation_pass,exact_mcnemar_p_exploratory,unit
+part1_primary_pass,02_without_schema,No schema,5,6,0.8333,0.4365,0.9699,-16.7,1,0,1.0,task (experiment); n = tasks with evidence
+part1_primary_pass,03_without_skills,No skills,6,6,1.0,0.6097,1.0,0.0,0,0,1.0,task (experiment); n = tasks with evidence
+part1_primary_pass,04_without_tools,No tools,0,6,0.0,0.0,0.3903,-100.0,6,0,0.0312,task (experiment); n = tasks with evidence
+part1_primary_pass,05_without_memory,No memory,6,6,1.0,0.6097,1.0,0.0,0,0,1.0,task (experiment); n = tasks with evidence
+part2_primary_pass,02_without_schema,No schema,5,6,0.8333,0.4365,0.9699,-16.7,1,0,1.0,task (experiment); n = tasks with evidence
+part2_primary_pass,03_without_skills,No skills,6,6,1.0,0.6097,1.0,0.0,0,0,1.0,task (experiment); n = tasks with evidence
+part2_primary_pass,04_without_tools,No tools,0,6,0.0,0.0,0.3903,-100.0,6,0,0.0312,task (experiment); n = tasks with evidence
+part2_primary_pass,05_without_memory,No memory,0,6,0.0,0.0,0.3903,-100.0,6,0,0.0312,task (experiment); n = tasks with evidence
+both_parts_pass,02_without_schema,No schema,5,6,0.8333,0.4365,0.9699,-16.7,1,0,1.0,task (experiment); n = tasks with evidence
+both_parts_pass,03_without_skills,No skills,6,6,1.0,0.6097,1.0,0.0,0,0,1.0,task (experiment); n = tasks with evidence
+both_parts_pass,04_without_tools,No tools,0,6,0.0,0.0,0.3903,-100.0,6,0,0.0312,task (experiment); n = tasks with evidence
+both_parts_pass,05_without_memory,No memory,0,6,0.0,0.0,0.3903,-100.0,6,0,0.0312,task (experiment); n = tasks with evidence

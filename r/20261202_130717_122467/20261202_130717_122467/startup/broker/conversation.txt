@@ -1,0 +1,4134 @@
+
+[2026-12-02T13:10:58.914-05:00] broker_request
+{
+  "session_id_origin": "f19b68354c8845e28f9fbf50d988100e",
+  "message_count": 2
+}
+
+[2026-12-02T13:11:00.734-05:00] broker_response
+{
+  "session_id_origin": "f19b68354c8845e28f9fbf50d988100e",
+  "seconds": 1.8137227999977767,
+  "http_status": null
+}
+
+[2026-12-02T13:11:00.825-05:00] broker_request
+{
+  "session_id_origin": "f19b68354c8845e28f9fbf50d988100e",
+  "message_count": 4
+}
+
+[2026-12-02T13:11:03.351-05:00] broker_response
+{
+  "session_id_origin": "f19b68354c8845e28f9fbf50d988100e",
+  "seconds": 2.5342261999903712,
+  "http_status": null
+}
+
+[2026-12-02T13:11:03.424-05:00] broker_request
+{
+  "session_id_origin": "f19b68354c8845e28f9fbf50d988100e",
+  "message_count": 6
+}
+
+[2026-12-02T13:11:04.119-05:00] broker_response
+{
+  "session_id_origin": "f19b68354c8845e28f9fbf50d988100e",
+  "seconds": 0.6984580999996979,
+  "http_status": null
+}
+
+[2026-12-02T13:11:04.620-05:00] broker_request
+{
+  "session_id_origin": "f19b68354c8845e28f9fbf50d988100e",
+  "message_count": 8
+}
+
+[2026-12-02T13:11:05.435-05:00] broker_response
+{
+  "session_id_origin": "f19b68354c8845e28f9fbf50d988100e",
+  "seconds": 0.8170737999898847,
+  "http_status": null
+}
+
+[2026-12-02T13:11:14.372-05:00] broker_request
+{
+  "session_id_origin": "f19b68354c8845e28f9fbf50d988100e",
+  "message_count": 10
+}
+
+[2026-12-02T13:11:15.469-05:00] broker_response
+{
+  "session_id_origin": "f19b68354c8845e28f9fbf50d988100e",
+  "seconds": 1.1007008000160567,
+  "http_status": null
+}
+
+[2026-12-02T13:11:15.557-05:00] broker_request
+{
+  "session_id_origin": "f19b68354c8845e28f9fbf50d988100e",
+  "message_count": 12
+}
+
+[2026-12-02T13:11:16.849-05:00] broker_response
+{
+  "session_id_origin": "f19b68354c8845e28f9fbf50d988100e",
+  "seconds": 1.2927296000125352,
+  "http_status": null
+}
+
+[2026-12-02T13:11:30.834-05:00] broker_request
+{
+  "session_id_origin": "fe12d6e9ba3f4d7ead96b9591fa6b4b4",
+  "message_count": 2
+}
+
+[2026-12-02T13:11:34.485-05:00] broker_response
+{
+  "session_id_origin": "fe12d6e9ba3f4d7ead96b9591fa6b4b4",
+  "seconds": 3.664872599998489,
+  "http_status": null
+}
+
+[2026-12-02T13:11:34.947-05:00] broker_request
+{
+  "session_id_origin": "fe12d6e9ba3f4d7ead96b9591fa6b4b4",
+  "message_count": 4
+}
+
+[2026-12-02T13:11:36.498-05:00] broker_response
+{
+  "session_id_origin": "fe12d6e9ba3f4d7ead96b9591fa6b4b4",
+  "seconds": 1.5580326999770477,
+  "http_status": null
+}
+
+[2026-12-02T13:11:36.597-05:00] broker_request
+{
+  "session_id_origin": "fe12d6e9ba3f4d7ead96b9591fa6b4b4",
+  "message_count": 6
+}
+
+[2026-12-02T13:11:38.146-05:00] broker_response
+{
+  "session_id_origin": "fe12d6e9ba3f4d7ead96b9591fa6b4b4",
+  "seconds": 1.549091499997303,
+  "http_status": null
+}
+
+[2026-12-02T13:11:38.300-05:00] broker_request
+{
+  "session_id_origin": "fe12d6e9ba3f4d7ead96b9591fa6b4b4",
+  "message_count": 8
+}
+
+[2026-12-02T13:11:41.182-05:00] broker_response
+{
+  "session_id_origin": "fe12d6e9ba3f4d7ead96b9591fa6b4b4",
+  "seconds": 2.8767785000090953,
+  "http_status": null
+}
+
+[2026-12-02T13:11:41.654-05:00] broker_request
+{
+  "session_id_origin": "fe12d6e9ba3f4d7ead96b9591fa6b4b4",
+  "message_count": 10
+}
+
+[2026-12-02T13:11:42.417-05:00] broker_response
+{
+  "session_id_origin": "fe12d6e9ba3f4d7ead96b9591fa6b4b4",
+  "seconds": 0.7718379000143614,
+  "http_status": null
+}
+
+[2026-12-02T13:11:51.510-05:00] broker_request
+{
+  "session_id_origin": "fe12d6e9ba3f4d7ead96b9591fa6b4b4",
+  "message_count": 12
+}
+
+[2026-12-02T13:11:52.591-05:00] broker_response
+{
+  "session_id_origin": "fe12d6e9ba3f4d7ead96b9591fa6b4b4",
+  "seconds": 1.0931642999930773,
+  "http_status": null
+}
+
+[2026-12-02T13:11:52.710-05:00] broker_request
+{
+  "session_id_origin": "fe12d6e9ba3f4d7ead96b9591fa6b4b4",
+  "message_count": 14
+}
+
+[2026-12-02T13:11:54.677-05:00] broker_response
+{
+  "session_id_origin": "fe12d6e9ba3f4d7ead96b9591fa6b4b4",
+  "seconds": 1.9703085999935865,
+  "http_status": null
+}
+
+[2026-12-02T13:12:08.377-05:00] broker_request
+{
+  "session_id_origin": "74f5c8714f714a1eb22b3596bd87c31d",
+  "message_count": 2
+}
+
+[2026-12-02T13:12:09.963-05:00] broker_response
+{
+  "session_id_origin": "74f5c8714f714a1eb22b3596bd87c31d",
+  "seconds": 1.5818583000218496,
+  "http_status": null
+}
+
+[2026-12-02T13:12:10.102-05:00] broker_request
+{
+  "session_id_origin": "74f5c8714f714a1eb22b3596bd87c31d",
+  "message_count": 4
+}
+
+[2026-12-02T13:12:12.532-05:00] broker_response
+{
+  "session_id_origin": "74f5c8714f714a1eb22b3596bd87c31d",
+  "seconds": 2.4412587999831885,
+  "http_status": null
+}
+
+[2026-12-02T13:12:12.627-05:00] broker_request
+{
+  "session_id_origin": "74f5c8714f714a1eb22b3596bd87c31d",
+  "message_count": 6
+}
+
+[2026-12-02T13:12:17.384-05:00] broker_response
+{
+  "session_id_origin": "74f5c8714f714a1eb22b3596bd87c31d",
+  "seconds": 4.763483700022334,
+  "http_status": null
+}
+
+[2026-12-02T13:12:17.878-05:00] broker_request
+{
+  "session_id_origin": "74f5c8714f714a1eb22b3596bd87c31d",
+  "message_count": 8
+}
+
+[2026-12-02T13:12:18.898-05:00] broker_response
+{
+  "session_id_origin": "74f5c8714f714a1eb22b3596bd87c31d",
+  "seconds": 1.0192395000194665,
+  "http_status": null
+}
+
+[2026-12-02T13:12:26.861-05:00] broker_request
+{
+  "session_id_origin": "74f5c8714f714a1eb22b3596bd87c31d",
+  "message_count": 10
+}
+
+[2026-12-02T13:12:27.727-05:00] broker_response
+{
+  "session_id_origin": "74f5c8714f714a1eb22b3596bd87c31d",
+  "seconds": 0.8635642999724951,
+  "http_status": null
+}
+
+[2026-12-02T13:12:27.750-05:00] broker_request
+{
+  "session_id_origin": "74f5c8714f714a1eb22b3596bd87c31d",
+  "message_count": 12
+}
+
+[2026-12-02T13:12:28.992-05:00] broker_response
+{
+  "session_id_origin": "74f5c8714f714a1eb22b3596bd87c31d",
+  "seconds": 1.240956499997992,
+  "http_status": null
+}
+
+[2026-12-02T13:12:36.110-05:00] broker_request
+{
+  "session_id_origin": "22ae701d7d5c4a62a49d96bbb4180fd2",
+  "message_count": 2
+}
+
+[2026-12-02T13:12:38.149-05:00] broker_response
+{
+  "session_id_origin": "22ae701d7d5c4a62a49d96bbb4180fd2",
+  "seconds": 2.0359394999977667,
+  "http_status": null
+}
+
+[2026-12-02T13:12:38.357-05:00] broker_request
+{
+  "session_id_origin": "22ae701d7d5c4a62a49d96bbb4180fd2",
+  "message_count": 4
+}
+
+[2026-12-02T13:12:40.249-05:00] broker_response
+{
+  "session_id_origin": "22ae701d7d5c4a62a49d96bbb4180fd2",
+  "seconds": 1.9034042000130285,
+  "http_status": null
+}
+
+[2026-12-02T13:12:40.313-05:00] broker_request
+{
+  "session_id_origin": "22ae701d7d5c4a62a49d96bbb4180fd2",
+  "message_count": 6
+}
+
+[2026-12-02T13:12:41.738-05:00] broker_response
+{
+  "session_id_origin": "22ae701d7d5c4a62a49d96bbb4180fd2",
+  "seconds": 1.4261205999937374,
+  "http_status": null
+}
+
+[2026-12-02T13:12:41.826-05:00] broker_request
+{
+  "session_id_origin": "22ae701d7d5c4a62a49d96bbb4180fd2",
+  "message_count": 8
+}
+
+[2026-12-02T13:12:43.153-05:00] broker_response
+{
+  "session_id_origin": "22ae701d7d5c4a62a49d96bbb4180fd2",
+  "seconds": 1.3398884999915026,
+  "http_status": null
+}
+
+[2026-12-02T13:12:43.356-05:00] broker_request
+{
+  "session_id_origin": "22ae701d7d5c4a62a49d96bbb4180fd2",
+  "message_count": 10
+}
+
+[2026-12-02T13:12:44.143-05:00] broker_response
+{
+  "session_id_origin": "22ae701d7d5c4a62a49d96bbb4180fd2",
+  "seconds": 0.7798617999942508,
+  "http_status": null
+}
+
+[2026-12-02T13:12:48.729-05:00] broker_request
+{
+  "session_id_origin": "22ae701d7d5c4a62a49d96bbb4180fd2",
+  "message_count": 12
+}
+
+[2026-12-02T13:12:52.995-05:00] broker_response
+{
+  "session_id_origin": "22ae701d7d5c4a62a49d96bbb4180fd2",
+  "seconds": 4.255216000019573,
+  "http_status": null
+}
+
+[2026-12-02T13:12:53.035-05:00] broker_request
+{
+  "session_id_origin": "22ae701d7d5c4a62a49d96bbb4180fd2",
+  "message_count": 14
+}
+
+[2026-12-02T13:12:55.940-05:00] broker_response
+{
+  "session_id_origin": "22ae701d7d5c4a62a49d96bbb4180fd2",
+  "seconds": 2.9151532000105362,
+  "http_status": null
+}
+
+[2026-12-02T13:13:02.996-05:00] broker_request
+{
+  "session_id_origin": "fd2ea9b7cae74dc4bb976f2d685c58b7",
+  "message_count": 2
+}
+
+[2026-12-02T13:13:05.177-05:00] broker_response
+{
+  "session_id_origin": "fd2ea9b7cae74dc4bb976f2d685c58b7",
+  "seconds": 2.180047400004696,
+  "http_status": null
+}
+
+[2026-12-02T13:13:05.223-05:00] broker_request
+{
+  "session_id_origin": "fd2ea9b7cae74dc4bb976f2d685c58b7",
+  "message_count": 4
+}
+
+[2026-12-02T13:13:08.891-05:00] broker_response
+{
+  "session_id_origin": "fd2ea9b7cae74dc4bb976f2d685c58b7",
+  "seconds": 3.664481899992097,
+  "http_status": null
+}
+
+[2026-12-02T13:13:08.939-05:00] broker_request
+{
+  "session_id_origin": "fd2ea9b7cae74dc4bb976f2d685c58b7",
+  "message_count": 6
+}
+
+[2026-12-02T13:13:09.785-05:00] broker_response
+{
+  "session_id_origin": "fd2ea9b7cae74dc4bb976f2d685c58b7",
+  "seconds": 0.8476564000011422,
+  "http_status": null
+}
+
+[2026-12-02T13:13:09.966-05:00] broker_request
+{
+  "session_id_origin": "fd2ea9b7cae74dc4bb976f2d685c58b7",
+  "message_count": 8
+}
+
+[2026-12-02T13:13:10.818-05:00] broker_response
+{
+  "session_id_origin": "fd2ea9b7cae74dc4bb976f2d685c58b7",
+  "seconds": 0.8492937000119127,
+  "http_status": null
+}
+
+[2026-12-02T13:13:15.834-05:00] broker_request
+{
+  "session_id_origin": "fd2ea9b7cae74dc4bb976f2d685c58b7",
+  "message_count": 10
+}
+
+[2026-12-02T13:13:16.558-05:00] broker_response
+{
+  "session_id_origin": "fd2ea9b7cae74dc4bb976f2d685c58b7",
+  "seconds": 0.7147791000024881,
+  "http_status": null
+}
+
+[2026-12-02T13:13:16.605-05:00] broker_request
+{
+  "session_id_origin": "fd2ea9b7cae74dc4bb976f2d685c58b7",
+  "message_count": 12
+}
+
+[2026-12-02T13:13:20.244-05:00] broker_response
+{
+  "session_id_origin": "fd2ea9b7cae74dc4bb976f2d685c58b7",
+  "seconds": 3.6327978000044823,
+  "http_status": null
+}
+
+[2026-12-02T13:13:26.809-05:00] broker_request
+{
+  "session_id_origin": "4b6a56b5d53d446fb8fb6e2a193f444f",
+  "message_count": 2
+}
+
+[2026-12-02T13:13:28.580-05:00] broker_response
+{
+  "session_id_origin": "4b6a56b5d53d446fb8fb6e2a193f444f",
+  "seconds": 1.7655335000017658,
+  "http_status": null
+}
+
+[2026-12-02T13:13:28.783-05:00] broker_request
+{
+  "session_id_origin": "4b6a56b5d53d446fb8fb6e2a193f444f",
+  "message_count": 4
+}
+
+[2026-12-02T13:13:30.525-05:00] broker_response
+{
+  "session_id_origin": "4b6a56b5d53d446fb8fb6e2a193f444f",
+  "seconds": 1.7338897000008728,
+  "http_status": null
+}
+
+[2026-12-02T13:13:30.587-05:00] broker_request
+{
+  "session_id_origin": "4b6a56b5d53d446fb8fb6e2a193f444f",
+  "message_count": 6
+}
+
+[2026-12-02T13:13:32.074-05:00] broker_response
+{
+  "session_id_origin": "4b6a56b5d53d446fb8fb6e2a193f444f",
+  "seconds": 1.4920633000147063,
+  "http_status": null
+}
+
+[2026-12-02T13:13:32.166-05:00] broker_request
+{
+  "session_id_origin": "4b6a56b5d53d446fb8fb6e2a193f444f",
+  "message_count": 8
+}
+
+[2026-12-02T13:13:33.221-05:00] broker_response
+{
+  "session_id_origin": "4b6a56b5d53d446fb8fb6e2a193f444f",
+  "seconds": 1.0473309000080917,
+  "http_status": null
+}
+
+[2026-12-02T13:13:33.410-05:00] broker_request
+{
+  "session_id_origin": "4b6a56b5d53d446fb8fb6e2a193f444f",
+  "message_count": 10
+}
+
+[2026-12-02T13:13:34.305-05:00] broker_response
+{
+  "session_id_origin": "4b6a56b5d53d446fb8fb6e2a193f444f",
+  "seconds": 0.8903698000067379,
+  "http_status": null
+}
+
+[2026-12-02T13:13:39.323-05:00] broker_request
+{
+  "session_id_origin": "4b6a56b5d53d446fb8fb6e2a193f444f",
+  "message_count": 12
+}
+
+[2026-12-02T13:13:40.277-05:00] broker_response
+{
+  "session_id_origin": "4b6a56b5d53d446fb8fb6e2a193f444f",
+  "seconds": 0.9535512999864295,
+  "http_status": null
+}
+
+[2026-12-02T13:13:40.337-05:00] broker_request
+{
+  "session_id_origin": "4b6a56b5d53d446fb8fb6e2a193f444f",
+  "message_count": 14
+}
+
+[2026-12-02T13:13:42.093-05:00] broker_response
+{
+  "session_id_origin": "4b6a56b5d53d446fb8fb6e2a193f444f",
+  "seconds": 1.7600040000106674,
+  "http_status": null
+}
+
+[2026-12-02T13:13:49.539-05:00] broker_request
+{
+  "session_id_origin": "08eb57b810ed4a7ba96280bb70494be6",
+  "message_count": 2
+}
+
+[2026-12-02T13:13:51.265-05:00] broker_response
+{
+  "session_id_origin": "08eb57b810ed4a7ba96280bb70494be6",
+  "seconds": 1.7164329999941401,
+  "http_status": null
+}
+
+[2026-12-02T13:13:51.311-05:00] broker_request
+{
+  "session_id_origin": "08eb57b810ed4a7ba96280bb70494be6",
+  "message_count": 4
+}
+
+[2026-12-02T13:13:52.003-05:00] broker_response
+{
+  "session_id_origin": "08eb57b810ed4a7ba96280bb70494be6",
+  "seconds": 0.6951603000052273,
+  "http_status": null
+}
+
+[2026-12-02T13:13:52.203-05:00] broker_request
+{
+  "session_id_origin": "08eb57b810ed4a7ba96280bb70494be6",
+  "message_count": 6
+}
+
+[2026-12-02T13:13:52.752-05:00] broker_response
+{
+  "session_id_origin": "08eb57b810ed4a7ba96280bb70494be6",
+  "seconds": 0.5446767999965232,
+  "http_status": null
+}
+
+[2026-12-02T13:13:57.549-05:00] broker_request
+{
+  "session_id_origin": "08eb57b810ed4a7ba96280bb70494be6",
+  "message_count": 8
+}
+
+[2026-12-02T13:13:58.226-05:00] broker_response
+{
+  "session_id_origin": "08eb57b810ed4a7ba96280bb70494be6",
+  "seconds": 0.6717701999878045,
+  "http_status": null
+}
+
+[2026-12-02T13:13:58.276-05:00] broker_request
+{
+  "session_id_origin": "08eb57b810ed4a7ba96280bb70494be6",
+  "message_count": 10
+}
+
+[2026-12-02T13:14:00.278-05:00] broker_response
+{
+  "session_id_origin": "08eb57b810ed4a7ba96280bb70494be6",
+  "seconds": 2.009657199989306,
+  "http_status": null
+}
+
+[2026-12-02T13:14:07.112-05:00] broker_request
+{
+  "session_id_origin": "7121a536c197462293066c75dc099432",
+  "message_count": 2
+}
+
+[2026-12-02T13:14:08.697-05:00] broker_response
+{
+  "session_id_origin": "7121a536c197462293066c75dc099432",
+  "seconds": 1.5786044000124093,
+  "http_status": null
+}
+
+[2026-12-02T13:14:08.899-05:00] broker_request
+{
+  "session_id_origin": "7121a536c197462293066c75dc099432",
+  "message_count": 4
+}
+
+[2026-12-02T13:14:10.273-05:00] broker_response
+{
+  "session_id_origin": "7121a536c197462293066c75dc099432",
+  "seconds": 1.3740629999956582,
+  "http_status": null
+}
+
+[2026-12-02T13:14:10.323-05:00] broker_request
+{
+  "session_id_origin": "7121a536c197462293066c75dc099432",
+  "message_count": 6
+}
+
+[2026-12-02T13:14:11.928-05:00] broker_response
+{
+  "session_id_origin": "7121a536c197462293066c75dc099432",
+  "seconds": 1.6107447000104003,
+  "http_status": null
+}
+
+[2026-12-02T13:14:12.011-05:00] broker_request
+{
+  "session_id_origin": "7121a536c197462293066c75dc099432",
+  "message_count": 8
+}
+
+[2026-12-02T13:14:12.981-05:00] broker_response
+{
+  "session_id_origin": "7121a536c197462293066c75dc099432",
+  "seconds": 0.9784474000043701,
+  "http_status": null
+}
+
+[2026-12-02T13:14:13.188-05:00] broker_request
+{
+  "session_id_origin": "7121a536c197462293066c75dc099432",
+  "message_count": 10
+}
+
+[2026-12-02T13:14:14.092-05:00] broker_response
+{
+  "session_id_origin": "7121a536c197462293066c75dc099432",
+  "seconds": 0.8942339999775868,
+  "http_status": null
+}
+
+[2026-12-02T13:14:18.970-05:00] broker_request
+{
+  "session_id_origin": "7121a536c197462293066c75dc099432",
+  "message_count": 12
+}
+
+[2026-12-02T13:14:20.032-05:00] broker_response
+{
+  "session_id_origin": "7121a536c197462293066c75dc099432",
+  "seconds": 1.06655800002045,
+  "http_status": null
+}
+
+[2026-12-02T13:14:20.070-05:00] broker_request
+{
+  "session_id_origin": "7121a536c197462293066c75dc099432",
+  "message_count": 14
+}
+
+[2026-12-02T13:14:21.802-05:00] broker_response
+{
+  "session_id_origin": "7121a536c197462293066c75dc099432",
+  "seconds": 1.7222248999751173,
+  "http_status": null
+}
+
+[2026-12-02T13:14:29.672-05:00] broker_request
+{
+  "session_id_origin": "f2a7aa901705452bbafa9224390bc415",
+  "message_count": 2
+}
+
+[2026-12-02T13:14:31.412-05:00] broker_response
+{
+  "session_id_origin": "f2a7aa901705452bbafa9224390bc415",
+  "seconds": 1.737825399992289,
+  "http_status": null
+}
+
+[2026-12-02T13:14:31.533-05:00] broker_request
+{
+  "session_id_origin": "f2a7aa901705452bbafa9224390bc415",
+  "message_count": 6
+}
+
+[2026-12-02T13:14:34.031-05:00] broker_response
+{
+  "session_id_origin": "f2a7aa901705452bbafa9224390bc415",
+  "seconds": 2.4925875999906566,
+  "http_status": null
+}
+
+[2026-12-02T13:14:34.068-05:00] broker_request
+{
+  "session_id_origin": "f2a7aa901705452bbafa9224390bc415",
+  "message_count": 8
+}
+
+[2026-12-02T13:14:35.206-05:00] broker_response
+{
+  "session_id_origin": "f2a7aa901705452bbafa9224390bc415",
+  "seconds": 1.1352223999856506,
+  "http_status": null
+}
+
+[2026-12-02T13:14:35.428-05:00] broker_request
+{
+  "session_id_origin": "f2a7aa901705452bbafa9224390bc415",
+  "message_count": 10
+}
+
+[2026-12-02T13:14:36.011-05:00] broker_response
+{
+  "session_id_origin": "f2a7aa901705452bbafa9224390bc415",
+  "seconds": 0.5741630000120495,
+  "http_status": null
+}
+
+[2026-12-02T13:14:40.958-05:00] broker_request
+{
+  "session_id_origin": "f2a7aa901705452bbafa9224390bc415",
+  "message_count": 12
+}
+
+[2026-12-02T13:14:41.555-05:00] broker_response
+{
+  "session_id_origin": "f2a7aa901705452bbafa9224390bc415",
+  "seconds": 0.5942772999987938,
+  "http_status": null
+}
+
+[2026-12-02T13:14:41.598-05:00] broker_request
+{
+  "session_id_origin": "f2a7aa901705452bbafa9224390bc415",
+  "message_count": 14
+}
+
+[2026-12-02T13:14:44.126-05:00] broker_response
+{
+  "session_id_origin": "f2a7aa901705452bbafa9224390bc415",
+  "seconds": 2.530669699975988,
+  "http_status": null
+}
+
+[2026-12-02T13:14:50.662-05:00] broker_request
+{
+  "session_id_origin": "a3c3697b578249f7ae881d491ed814a8",
+  "message_count": 2
+}
+
+[2026-12-02T13:14:52.083-05:00] broker_response
+{
+  "session_id_origin": "a3c3697b578249f7ae881d491ed814a8",
+  "seconds": 1.4210185000265483,
+  "http_status": null
+}
+
+[2026-12-02T13:14:52.273-05:00] broker_request
+{
+  "session_id_origin": "a3c3697b578249f7ae881d491ed814a8",
+  "message_count": 4
+}
+
+[2026-12-02T13:14:53.266-05:00] broker_response
+{
+  "session_id_origin": "a3c3697b578249f7ae881d491ed814a8",
+  "seconds": 0.9809172000095714,
+  "http_status": null
+}
+
+[2026-12-02T13:14:53.313-05:00] broker_request
+{
+  "session_id_origin": "a3c3697b578249f7ae881d491ed814a8",
+  "message_count": 6
+}
+
+[2026-12-02T13:14:54.255-05:00] broker_response
+{
+  "session_id_origin": "a3c3697b578249f7ae881d491ed814a8",
+  "seconds": 0.9553856000129599,
+  "http_status": null
+}
+
+[2026-12-02T13:14:54.358-05:00] broker_request
+{
+  "session_id_origin": "a3c3697b578249f7ae881d491ed814a8",
+  "message_count": 8
+}
+
+[2026-12-02T13:14:55.148-05:00] broker_response
+{
+  "session_id_origin": "a3c3697b578249f7ae881d491ed814a8",
+  "seconds": 0.7920663999975659,
+  "http_status": null
+}
+
+[2026-12-02T13:14:55.391-05:00] broker_request
+{
+  "session_id_origin": "a3c3697b578249f7ae881d491ed814a8",
+  "message_count": 10
+}
+
+[2026-12-02T13:14:56.138-05:00] broker_response
+{
+  "session_id_origin": "a3c3697b578249f7ae881d491ed814a8",
+  "seconds": 0.7386162999900989,
+  "http_status": null
+}
+
+[2026-12-02T13:15:00.894-05:00] broker_request
+{
+  "session_id_origin": "a3c3697b578249f7ae881d491ed814a8",
+  "message_count": 12
+}
+
+[2026-12-02T13:15:01.875-05:00] broker_response
+{
+  "session_id_origin": "a3c3697b578249f7ae881d491ed814a8",
+  "seconds": 0.9761532999982592,
+  "http_status": null
+}
+
+[2026-12-02T13:15:01.927-05:00] broker_request
+{
+  "session_id_origin": "a3c3697b578249f7ae881d491ed814a8",
+  "message_count": 14
+}
+
+[2026-12-02T13:15:03.487-05:00] broker_response
+{
+  "session_id_origin": "a3c3697b578249f7ae881d491ed814a8",
+  "seconds": 1.5557390000030864,
+  "http_status": null
+}
+
+[2026-12-02T13:15:10.528-05:00] broker_request
+{
+  "session_id_origin": "79067570361b45ed8b0a96ec0ca0f1b7",
+  "message_count": 2
+}
+
+[2026-12-02T13:15:12.924-05:00] broker_response
+{
+  "session_id_origin": "79067570361b45ed8b0a96ec0ca0f1b7",
+  "seconds": 2.3919697000237647,
+  "http_status": null
+}
+
+[2026-12-02T13:15:12.975-05:00] broker_request
+{
+  "session_id_origin": "79067570361b45ed8b0a96ec0ca0f1b7",
+  "message_count": 4
+}
+
+[2026-12-02T13:15:15.401-05:00] broker_response
+{
+  "session_id_origin": "79067570361b45ed8b0a96ec0ca0f1b7",
+  "seconds": 2.4306894000037573,
+  "http_status": null
+}
+
+[2026-12-02T13:15:15.457-05:00] broker_request
+{
+  "session_id_origin": "79067570361b45ed8b0a96ec0ca0f1b7",
+  "message_count": 6
+}
+
+[2026-12-02T13:15:16.311-05:00] broker_response
+{
+  "session_id_origin": "79067570361b45ed8b0a96ec0ca0f1b7",
+  "seconds": 0.8498786999844015,
+  "http_status": null
+}
+
+[2026-12-02T13:15:16.483-05:00] broker_request
+{
+  "session_id_origin": "79067570361b45ed8b0a96ec0ca0f1b7",
+  "message_count": 8
+}
+
+[2026-12-02T13:15:17.142-05:00] broker_response
+{
+  "session_id_origin": "79067570361b45ed8b0a96ec0ca0f1b7",
+  "seconds": 0.6540652999829035,
+  "http_status": null
+}
+
+[2026-12-02T13:15:21.894-05:00] broker_request
+{
+  "session_id_origin": "79067570361b45ed8b0a96ec0ca0f1b7",
+  "message_count": 10
+}
+
+[2026-12-02T13:15:22.582-05:00] broker_response
+{
+  "session_id_origin": "79067570361b45ed8b0a96ec0ca0f1b7",
+  "seconds": 0.694001500000013,
+  "http_status": null
+}
+
+[2026-12-02T13:15:22.640-05:00] broker_request
+{
+  "session_id_origin": "79067570361b45ed8b0a96ec0ca0f1b7",
+  "message_count": 12
+}
+
+[2026-12-02T13:15:26.297-05:00] broker_response
+{
+  "session_id_origin": "79067570361b45ed8b0a96ec0ca0f1b7",
+  "seconds": 3.650901099987095,
+  "http_status": null
+}
+
+[2026-12-02T13:15:32.991-05:00] broker_request
+{
+  "session_id_origin": "16ef465d9afe45e49ed6fa27bde58553",
+  "message_count": 2
+}
+
+[2026-12-02T13:15:35.061-05:00] broker_response
+{
+  "session_id_origin": "16ef465d9afe45e49ed6fa27bde58553",
+  "seconds": 2.0583709999918938,
+  "http_status": null
+}
+
+[2026-12-02T13:15:35.279-05:00] broker_request
+{
+  "session_id_origin": "16ef465d9afe45e49ed6fa27bde58553",
+  "message_count": 4
+}
+
+[2026-12-02T13:15:36.510-05:00] broker_response
+{
+  "session_id_origin": "16ef465d9afe45e49ed6fa27bde58553",
+  "seconds": 1.2244020999933127,
+  "http_status": null
+}
+
+[2026-12-02T13:15:36.577-05:00] broker_request
+{
+  "session_id_origin": "16ef465d9afe45e49ed6fa27bde58553",
+  "message_count": 6
+}
+
+[2026-12-02T13:15:37.447-05:00] broker_response
+{
+  "session_id_origin": "16ef465d9afe45e49ed6fa27bde58553",
+  "seconds": 0.8788687000051141,
+  "http_status": null
+}
+
+[2026-12-02T13:15:37.533-05:00] broker_request
+{
+  "session_id_origin": "16ef465d9afe45e49ed6fa27bde58553",
+  "message_count": 8
+}
+
+[2026-12-02T13:15:38.259-05:00] broker_response
+{
+  "session_id_origin": "16ef465d9afe45e49ed6fa27bde58553",
+  "seconds": 0.734791499999119,
+  "http_status": null
+}
+
+[2026-12-02T13:15:38.546-05:00] broker_request
+{
+  "session_id_origin": "16ef465d9afe45e49ed6fa27bde58553",
+  "message_count": 10
+}
+
+[2026-12-02T13:15:39.262-05:00] broker_response
+{
+  "session_id_origin": "16ef465d9afe45e49ed6fa27bde58553",
+  "seconds": 0.7189995000080671,
+  "http_status": null
+}
+
+[2026-12-02T13:15:44.326-05:00] broker_request
+{
+  "session_id_origin": "16ef465d9afe45e49ed6fa27bde58553",
+  "message_count": 12
+}
+
+[2026-12-02T13:15:45.125-05:00] broker_response
+{
+  "session_id_origin": "16ef465d9afe45e49ed6fa27bde58553",
+  "seconds": 0.8095784999895841,
+  "http_status": null
+}
+
+[2026-12-02T13:15:45.189-05:00] broker_request
+{
+  "session_id_origin": "16ef465d9afe45e49ed6fa27bde58553",
+  "message_count": 14
+}
+
+[2026-12-02T13:15:46.662-05:00] broker_response
+{
+  "session_id_origin": "16ef465d9afe45e49ed6fa27bde58553",
+  "seconds": 1.4780840000021271,
+  "http_status": null
+}
+
+[2026-12-02T13:15:53.998-05:00] broker_request
+{
+  "session_id_origin": "0e501ec186e742e38e7f0a4149718168",
+  "message_count": 2
+}
+
+[2026-12-02T13:15:56.899-05:00] broker_response
+{
+  "session_id_origin": "0e501ec186e742e38e7f0a4149718168",
+  "seconds": 2.9101173000235576,
+  "http_status": null
+}
+
+[2026-12-02T13:15:56.947-05:00] broker_request
+{
+  "session_id_origin": "0e501ec186e742e38e7f0a4149718168",
+  "message_count": 4
+}
+
+[2026-12-02T13:15:59.407-05:00] broker_response
+{
+  "session_id_origin": "0e501ec186e742e38e7f0a4149718168",
+  "seconds": 2.4594497999933083,
+  "http_status": null
+}
+
+[2026-12-02T13:15:59.467-05:00] broker_request
+{
+  "session_id_origin": "0e501ec186e742e38e7f0a4149718168",
+  "message_count": 6
+}
+
+[2026-12-02T13:16:00.350-05:00] broker_response
+{
+  "session_id_origin": "0e501ec186e742e38e7f0a4149718168",
+  "seconds": 0.888694299996132,
+  "http_status": null
+}
+
+[2026-12-02T13:16:00.557-05:00] broker_request
+{
+  "session_id_origin": "0e501ec186e742e38e7f0a4149718168",
+  "message_count": 8
+}
+
+[2026-12-02T13:16:01.412-05:00] broker_response
+{
+  "session_id_origin": "0e501ec186e742e38e7f0a4149718168",
+  "seconds": 0.8468225999968126,
+  "http_status": null
+}
+
+[2026-12-02T13:16:06.118-05:00] broker_request
+{
+  "session_id_origin": "0e501ec186e742e38e7f0a4149718168",
+  "message_count": 10
+}
+
+[2026-12-02T13:16:06.916-05:00] broker_response
+{
+  "session_id_origin": "0e501ec186e742e38e7f0a4149718168",
+  "seconds": 0.7877169999992475,
+  "http_status": null
+}
+
+[2026-12-02T13:16:06.962-05:00] broker_request
+{
+  "session_id_origin": "0e501ec186e742e38e7f0a4149718168",
+  "message_count": 12
+}
+
+[2026-12-02T13:16:08.191-05:00] broker_response
+{
+  "session_id_origin": "0e501ec186e742e38e7f0a4149718168",
+  "seconds": 1.234472400014056,
+  "http_status": null
+}
+
+[2026-12-02T13:16:14.927-05:00] broker_request
+{
+  "session_id_origin": "52e484638dcc4940b2137b326d4b1995",
+  "message_count": 2
+}
+
+[2026-12-02T13:16:16.626-05:00] broker_response
+{
+  "session_id_origin": "52e484638dcc4940b2137b326d4b1995",
+  "seconds": 1.6952564000093844,
+  "http_status": null
+}
+
+[2026-12-02T13:16:16.840-05:00] broker_request
+{
+  "session_id_origin": "52e484638dcc4940b2137b326d4b1995",
+  "message_count": 4
+}
+
+[2026-12-02T13:16:18.401-05:00] broker_response
+{
+  "session_id_origin": "52e484638dcc4940b2137b326d4b1995",
+  "seconds": 1.5515605000255164,
+  "http_status": null
+}
+
+[2026-12-02T13:16:18.451-05:00] broker_request
+{
+  "session_id_origin": "52e484638dcc4940b2137b326d4b1995",
+  "message_count": 6
+}
+
+[2026-12-02T13:16:19.899-05:00] broker_response
+{
+  "session_id_origin": "52e484638dcc4940b2137b326d4b1995",
+  "seconds": 1.4502914999902714,
+  "http_status": null
+}
+
+[2026-12-02T13:16:19.974-05:00] broker_request
+{
+  "session_id_origin": "52e484638dcc4940b2137b326d4b1995",
+  "message_count": 8
+}
+
+[2026-12-02T13:16:21.013-05:00] broker_response
+{
+  "session_id_origin": "52e484638dcc4940b2137b326d4b1995",
+  "seconds": 1.0340595000016037,
+  "http_status": null
+}
+
+[2026-12-02T13:16:21.045-05:00] broker_request
+{
+  "session_id_origin": "52e484638dcc4940b2137b326d4b1995",
+  "message_count": 10
+}
+
+[2026-12-02T13:16:22.300-05:00] broker_response
+{
+  "session_id_origin": "52e484638dcc4940b2137b326d4b1995",
+  "seconds": 1.261664399993606,
+  "http_status": null
+}
+
+[2026-12-02T13:16:22.517-05:00] broker_request
+{
+  "session_id_origin": "52e484638dcc4940b2137b326d4b1995",
+  "message_count": 12
+}
+
+[2026-12-02T13:16:23.598-05:00] broker_response
+{
+  "session_id_origin": "52e484638dcc4940b2137b326d4b1995",
+  "seconds": 1.0713955000101123,
+  "http_status": null
+}
+
+[2026-12-02T13:16:28.426-05:00] broker_request
+{
+  "session_id_origin": "52e484638dcc4940b2137b326d4b1995",
+  "message_count": 14
+}
+
+[2026-12-02T13:16:31.364-05:00] broker_response
+{
+  "session_id_origin": "52e484638dcc4940b2137b326d4b1995",
+  "seconds": 2.9315427000110503,
+  "http_status": null
+}
+
+[2026-12-02T13:16:38.568-05:00] broker_request
+{
+  "session_id_origin": "d1c42fe38f8f4747bd79d4657f08f0b6",
+  "message_count": 2
+}
+
+[2026-12-02T13:16:40.444-05:00] broker_response
+{
+  "session_id_origin": "d1c42fe38f8f4747bd79d4657f08f0b6",
+  "seconds": 1.8837791999976616,
+  "http_status": null
+}
+
+[2026-12-02T13:16:40.534-05:00] broker_request
+{
+  "session_id_origin": "d1c42fe38f8f4747bd79d4657f08f0b6",
+  "message_count": 4
+}
+
+[2026-12-02T13:16:41.862-05:00] broker_response
+{
+  "session_id_origin": "d1c42fe38f8f4747bd79d4657f08f0b6",
+  "seconds": 1.3301439000060782,
+  "http_status": null
+}
+
+[2026-12-02T13:16:41.896-05:00] broker_request
+{
+  "session_id_origin": "d1c42fe38f8f4747bd79d4657f08f0b6",
+  "message_count": 6
+}
+
+[2026-12-02T13:16:43.697-05:00] broker_response
+{
+  "session_id_origin": "d1c42fe38f8f4747bd79d4657f08f0b6",
+  "seconds": 1.8072194000124,
+  "http_status": null
+}
+
+[2026-12-02T13:16:43.736-05:00] broker_request
+{
+  "session_id_origin": "d1c42fe38f8f4747bd79d4657f08f0b6",
+  "message_count": 8
+}
+
+[2026-12-02T13:16:44.591-05:00] broker_response
+{
+  "session_id_origin": "d1c42fe38f8f4747bd79d4657f08f0b6",
+  "seconds": 0.8489133999974001,
+  "http_status": null
+}
+
+[2026-12-02T13:16:44.782-05:00] broker_request
+{
+  "session_id_origin": "d1c42fe38f8f4747bd79d4657f08f0b6",
+  "message_count": 10
+}
+
+[2026-12-02T13:16:45.403-05:00] broker_response
+{
+  "session_id_origin": "d1c42fe38f8f4747bd79d4657f08f0b6",
+  "seconds": 0.6179163999913726,
+  "http_status": null
+}
+
+[2026-12-02T13:16:50.015-05:00] broker_request
+{
+  "session_id_origin": "d1c42fe38f8f4747bd79d4657f08f0b6",
+  "message_count": 12
+}
+
+[2026-12-02T13:16:51.098-05:00] broker_response
+{
+  "session_id_origin": "d1c42fe38f8f4747bd79d4657f08f0b6",
+  "seconds": 1.0811468999891076,
+  "http_status": null
+}
+
+[2026-12-02T13:16:51.135-05:00] broker_request
+{
+  "session_id_origin": "d1c42fe38f8f4747bd79d4657f08f0b6",
+  "message_count": 14
+}
+
+[2026-12-02T13:16:53.350-05:00] broker_response
+{
+  "session_id_origin": "d1c42fe38f8f4747bd79d4657f08f0b6",
+  "seconds": 2.208331100002397,
+  "http_status": null
+}
+
+[2026-12-02T13:16:59.779-05:00] broker_request
+{
+  "session_id_origin": "907286b0dc22482c87aed1f1e248f3c8",
+  "message_count": 2
+}
+
+[2026-12-02T13:17:01.429-05:00] broker_response
+{
+  "session_id_origin": "907286b0dc22482c87aed1f1e248f3c8",
+  "seconds": 1.6543423999974038,
+  "http_status": null
+}
+
+[2026-12-02T13:17:01.643-05:00] broker_request
+{
+  "session_id_origin": "907286b0dc22482c87aed1f1e248f3c8",
+  "message_count": 4
+}
+
+[2026-12-02T13:17:03.510-05:00] broker_response
+{
+  "session_id_origin": "907286b0dc22482c87aed1f1e248f3c8",
+  "seconds": 1.855265899997903,
+  "http_status": null
+}
+
+[2026-12-02T13:17:03.549-05:00] broker_request
+{
+  "session_id_origin": "907286b0dc22482c87aed1f1e248f3c8",
+  "message_count": 6
+}
+
+[2026-12-02T13:17:04.813-05:00] broker_response
+{
+  "session_id_origin": "907286b0dc22482c87aed1f1e248f3c8",
+  "seconds": 1.2533387999865226,
+  "http_status": null
+}
+
+[2026-12-02T13:17:04.908-05:00] broker_request
+{
+  "session_id_origin": "907286b0dc22482c87aed1f1e248f3c8",
+  "message_count": 8
+}
+
+[2026-12-02T13:17:05.583-05:00] broker_response
+{
+  "session_id_origin": "907286b0dc22482c87aed1f1e248f3c8",
+  "seconds": 0.6782421999960206,
+  "http_status": null
+}
+
+[2026-12-02T13:17:05.614-05:00] broker_request
+{
+  "session_id_origin": "907286b0dc22482c87aed1f1e248f3c8",
+  "message_count": 10
+}
+
+[2026-12-02T13:17:06.177-05:00] broker_response
+{
+  "session_id_origin": "907286b0dc22482c87aed1f1e248f3c8",
+  "seconds": 0.5633642000029795,
+  "http_status": null
+}
+
+[2026-12-02T13:17:06.375-05:00] broker_request
+{
+  "session_id_origin": "907286b0dc22482c87aed1f1e248f3c8",
+  "message_count": 12
+}
+
+[2026-12-02T13:17:06.949-05:00] broker_response
+{
+  "session_id_origin": "907286b0dc22482c87aed1f1e248f3c8",
+  "seconds": 0.5726801000128035,
+  "http_status": null
+}
+
+[2026-12-02T13:17:11.586-05:00] broker_request
+{
+  "session_id_origin": "907286b0dc22482c87aed1f1e248f3c8",
+  "message_count": 14
+}
+
+[2026-12-02T13:17:13.074-05:00] broker_response
+{
+  "session_id_origin": "907286b0dc22482c87aed1f1e248f3c8",
+  "seconds": 1.4866235999797937,
+  "http_status": null
+}
+
+[2026-12-02T13:17:19.942-05:00] broker_request
+{
+  "session_id_origin": "976aa8c800e84cb59db01b99d5cc2883",
+  "message_count": 2
+}
+
+[2026-12-02T13:17:21.935-05:00] broker_response
+{
+  "session_id_origin": "976aa8c800e84cb59db01b99d5cc2883",
+  "seconds": 1.9830279000161681,
+  "http_status": null
+}
+
+[2026-12-02T13:17:22.012-05:00] broker_request
+{
+  "session_id_origin": "976aa8c800e84cb59db01b99d5cc2883",
+  "message_count": 4
+}
+
+[2026-12-02T13:17:25.172-05:00] broker_response
+{
+  "session_id_origin": "976aa8c800e84cb59db01b99d5cc2883",
+  "seconds": 3.1596990000107326,
+  "http_status": null
+}
+
+[2026-12-02T13:17:25.211-05:00] broker_request
+{
+  "session_id_origin": "976aa8c800e84cb59db01b99d5cc2883",
+  "message_count": 6
+}
+
+[2026-12-02T13:17:26.150-05:00] broker_response
+{
+  "session_id_origin": "976aa8c800e84cb59db01b99d5cc2883",
+  "seconds": 0.9383798999770079,
+  "http_status": null
+}
+
+[2026-12-02T13:17:26.384-05:00] broker_request
+{
+  "session_id_origin": "976aa8c800e84cb59db01b99d5cc2883",
+  "message_count": 8
+}
+
+[2026-12-02T13:17:27.418-05:00] broker_response
+{
+  "session_id_origin": "976aa8c800e84cb59db01b99d5cc2883",
+  "seconds": 1.033280300005572,
+  "http_status": null
+}
+
+[2026-12-02T13:17:32.053-05:00] broker_request
+{
+  "session_id_origin": "976aa8c800e84cb59db01b99d5cc2883",
+  "message_count": 10
+}
+
+[2026-12-02T13:17:32.925-05:00] broker_response
+{
+  "session_id_origin": "976aa8c800e84cb59db01b99d5cc2883",
+  "seconds": 0.8855623000126798,
+  "http_status": null
+}
+
+[2026-12-02T13:17:32.976-05:00] broker_request
+{
+  "session_id_origin": "976aa8c800e84cb59db01b99d5cc2883",
+  "message_count": 12
+}
+
+[2026-12-02T13:17:35.103-05:00] broker_response
+{
+  "session_id_origin": "976aa8c800e84cb59db01b99d5cc2883",
+  "seconds": 2.122484899999108,
+  "http_status": null
+}
+
+[2026-12-02T13:17:41.718-05:00] broker_request
+{
+  "session_id_origin": "cfd7fb6c1ab14a41857b2219df211f79",
+  "message_count": 2
+}
+
+[2026-12-02T13:17:43.051-05:00] broker_response
+{
+  "session_id_origin": "cfd7fb6c1ab14a41857b2219df211f79",
+  "seconds": 1.3363411000173073,
+  "http_status": null
+}
+
+[2026-12-02T13:17:43.285-05:00] broker_request
+{
+  "session_id_origin": "cfd7fb6c1ab14a41857b2219df211f79",
+  "message_count": 4
+}
+
+[2026-12-02T13:17:44.639-05:00] broker_response
+{
+  "session_id_origin": "cfd7fb6c1ab14a41857b2219df211f79",
+  "seconds": 1.3557470999949146,
+  "http_status": null
+}
+
+[2026-12-02T13:17:44.693-05:00] broker_request
+{
+  "session_id_origin": "cfd7fb6c1ab14a41857b2219df211f79",
+  "message_count": 6
+}
+
+[2026-12-02T13:17:45.812-05:00] broker_response
+{
+  "session_id_origin": "cfd7fb6c1ab14a41857b2219df211f79",
+  "seconds": 1.1228915000101551,
+  "http_status": null
+}
+
+[2026-12-02T13:17:45.898-05:00] broker_request
+{
+  "session_id_origin": "cfd7fb6c1ab14a41857b2219df211f79",
+  "message_count": 8
+}
+
+[2026-12-02T13:17:46.640-05:00] broker_response
+{
+  "session_id_origin": "cfd7fb6c1ab14a41857b2219df211f79",
+  "seconds": 0.7413719999894965,
+  "http_status": null
+}
+
+[2026-12-02T13:17:46.656-05:00] broker_request
+{
+  "session_id_origin": "cfd7fb6c1ab14a41857b2219df211f79",
+  "message_count": 10
+}
+
+[2026-12-02T13:17:47.548-05:00] broker_response
+{
+  "session_id_origin": "cfd7fb6c1ab14a41857b2219df211f79",
+  "seconds": 0.8864846999931615,
+  "http_status": null
+}
+
+[2026-12-02T13:17:47.732-05:00] broker_request
+{
+  "session_id_origin": "cfd7fb6c1ab14a41857b2219df211f79",
+  "message_count": 12
+}
+
+[2026-12-02T13:17:48.398-05:00] broker_response
+{
+  "session_id_origin": "cfd7fb6c1ab14a41857b2219df211f79",
+  "seconds": 0.6721325000107754,
+  "http_status": null
+}
+
+[2026-12-02T13:17:53.568-05:00] broker_request
+{
+  "session_id_origin": "cfd7fb6c1ab14a41857b2219df211f79",
+  "message_count": 14
+}
+
+[2026-12-02T13:17:55.355-05:00] broker_response
+{
+  "session_id_origin": "cfd7fb6c1ab14a41857b2219df211f79",
+  "seconds": 1.7736415999825113,
+  "http_status": null
+}
+
+[2026-12-02T13:18:02.865-05:00] broker_request
+{
+  "session_id_origin": "b2902bb4121b47fb9efbe3edef681136",
+  "message_count": 2
+}
+
+[2026-12-02T13:18:05.045-05:00] broker_response
+{
+  "session_id_origin": "b2902bb4121b47fb9efbe3edef681136",
+  "seconds": 2.18214839999564,
+  "http_status": null
+}
+
+[2026-12-02T13:18:05.104-05:00] broker_request
+{
+  "session_id_origin": "b2902bb4121b47fb9efbe3edef681136",
+  "message_count": 4
+}
+
+[2026-12-02T13:18:06.078-05:00] broker_response
+{
+  "session_id_origin": "b2902bb4121b47fb9efbe3edef681136",
+  "seconds": 0.984597099974053,
+  "http_status": null
+}
+
+[2026-12-02T13:18:06.272-05:00] broker_request
+{
+  "session_id_origin": "b2902bb4121b47fb9efbe3edef681136",
+  "message_count": 6
+}
+
+[2026-12-02T13:18:06.786-05:00] broker_response
+{
+  "session_id_origin": "b2902bb4121b47fb9efbe3edef681136",
+  "seconds": 0.5182906000118237,
+  "http_status": null
+}
+
+[2026-12-02T13:18:11.706-05:00] broker_request
+{
+  "session_id_origin": "b2902bb4121b47fb9efbe3edef681136",
+  "message_count": 8
+}
+
+[2026-12-02T13:18:12.388-05:00] broker_response
+{
+  "session_id_origin": "b2902bb4121b47fb9efbe3edef681136",
+  "seconds": 0.6718119000142906,
+  "http_status": null
+}
+
+[2026-12-02T13:18:12.434-05:00] broker_request
+{
+  "session_id_origin": "b2902bb4121b47fb9efbe3edef681136",
+  "message_count": 10
+}
+
+[2026-12-02T13:18:14.671-05:00] broker_response
+{
+  "session_id_origin": "b2902bb4121b47fb9efbe3edef681136",
+  "seconds": 2.2467911999847274,
+  "http_status": null
+}
+
+[2026-12-02T13:18:21.287-05:00] broker_request
+{
+  "session_id_origin": "6121d52b8d6e46cb97eb3258f6f75c59",
+  "message_count": 2
+}
+
+[2026-12-02T13:18:22.587-05:00] broker_response
+{
+  "session_id_origin": "6121d52b8d6e46cb97eb3258f6f75c59",
+  "seconds": 1.2973952999745961,
+  "http_status": null
+}
+
+[2026-12-02T13:18:22.791-05:00] broker_request
+{
+  "session_id_origin": "6121d52b8d6e46cb97eb3258f6f75c59",
+  "message_count": 4
+}
+
+[2026-12-02T13:18:25.109-05:00] broker_response
+{
+  "session_id_origin": "6121d52b8d6e46cb97eb3258f6f75c59",
+  "seconds": 2.307381999999052,
+  "http_status": null
+}
+
+[2026-12-02T13:18:25.173-05:00] broker_request
+{
+  "session_id_origin": "6121d52b8d6e46cb97eb3258f6f75c59",
+  "message_count": 6
+}
+
+[2026-12-02T13:18:26.399-05:00] broker_response
+{
+  "session_id_origin": "6121d52b8d6e46cb97eb3258f6f75c59",
+  "seconds": 1.236032199987676,
+  "http_status": null
+}
+
+[2026-12-02T13:18:26.487-05:00] broker_request
+{
+  "session_id_origin": "6121d52b8d6e46cb97eb3258f6f75c59",
+  "message_count": 8
+}
+
+[2026-12-02T13:18:27.712-05:00] broker_response
+{
+  "session_id_origin": "6121d52b8d6e46cb97eb3258f6f75c59",
+  "seconds": 1.2339673999813385,
+  "http_status": null
+}
+
+[2026-12-02T13:18:27.749-05:00] broker_request
+{
+  "session_id_origin": "6121d52b8d6e46cb97eb3258f6f75c59",
+  "message_count": 10
+}
+
+[2026-12-02T13:18:28.969-05:00] broker_response
+{
+  "session_id_origin": "6121d52b8d6e46cb97eb3258f6f75c59",
+  "seconds": 1.2271867000090424,
+  "http_status": null
+}
+
+[2026-12-02T13:18:29.174-05:00] broker_request
+{
+  "session_id_origin": "6121d52b8d6e46cb97eb3258f6f75c59",
+  "message_count": 12
+}
+
+[2026-12-02T13:18:29.859-05:00] broker_response
+{
+  "session_id_origin": "6121d52b8d6e46cb97eb3258f6f75c59",
+  "seconds": 0.6824252000078559,
+  "http_status": null
+}
+
+[2026-12-02T13:18:34.551-05:00] broker_request
+{
+  "session_id_origin": "6121d52b8d6e46cb97eb3258f6f75c59",
+  "message_count": 14
+}
+
+[2026-12-02T13:18:35.851-05:00] broker_response
+{
+  "session_id_origin": "6121d52b8d6e46cb97eb3258f6f75c59",
+  "seconds": 1.3016777000157163,
+  "http_status": null
+}
+
+[2026-12-02T13:18:42.811-05:00] broker_request
+{
+  "session_id_origin": "031faf8936984cb0af5dab683b6da4e8",
+  "message_count": 2
+}
+
+[2026-12-02T13:18:44.378-05:00] broker_response
+{
+  "session_id_origin": "031faf8936984cb0af5dab683b6da4e8",
+  "seconds": 1.5541233000112697,
+  "http_status": null
+}
+
+[2026-12-02T13:18:44.439-05:00] broker_request
+{
+  "session_id_origin": "031faf8936984cb0af5dab683b6da4e8",
+  "message_count": 4
+}
+
+[2026-12-02T13:18:46.748-05:00] broker_response
+{
+  "session_id_origin": "031faf8936984cb0af5dab683b6da4e8",
+  "seconds": 2.3170288000255823,
+  "http_status": null
+}
+
+[2026-12-02T13:18:46.778-05:00] broker_request
+{
+  "session_id_origin": "031faf8936984cb0af5dab683b6da4e8",
+  "message_count": 6
+}
+
+[2026-12-02T13:18:49.504-05:00] broker_response
+{
+  "session_id_origin": "031faf8936984cb0af5dab683b6da4e8",
+  "seconds": 2.729417499998817,
+  "http_status": null
+}
+
+[2026-12-02T13:18:49.542-05:00] broker_request
+{
+  "session_id_origin": "031faf8936984cb0af5dab683b6da4e8",
+  "message_count": 8
+}
+
+[2026-12-02T13:18:52.670-05:00] broker_response
+{
+  "session_id_origin": "031faf8936984cb0af5dab683b6da4e8",
+  "seconds": 3.136462200025562,
+  "http_status": null
+}
+
+[2026-12-02T13:18:52.702-05:00] broker_request
+{
+  "session_id_origin": "031faf8936984cb0af5dab683b6da4e8",
+  "message_count": 10
+}
+
+[2026-12-02T13:18:55.804-05:00] broker_response
+{
+  "session_id_origin": "031faf8936984cb0af5dab683b6da4e8",
+  "seconds": 3.090505700005451,
+  "http_status": null
+}
+
+[2026-12-02T13:18:55.821-05:00] broker_request
+{
+  "session_id_origin": "031faf8936984cb0af5dab683b6da4e8",
+  "message_count": 12
+}
+
+[2026-12-02T13:18:58.507-05:00] broker_response
+{
+  "session_id_origin": "031faf8936984cb0af5dab683b6da4e8",
+  "seconds": 2.679264600010356,
+  "http_status": null
+}
+
+[2026-12-02T13:18:58.543-05:00] broker_request
+{
+  "session_id_origin": "031faf8936984cb0af5dab683b6da4e8",
+  "message_count": 14
+}
+
+[2026-12-02T13:18:59.515-05:00] broker_response
+{
+  "session_id_origin": "031faf8936984cb0af5dab683b6da4e8",
+  "seconds": 0.9608811000071,
+  "http_status": null
+}
+
+[2026-12-02T13:18:59.716-05:00] broker_request
+{
+  "session_id_origin": "031faf8936984cb0af5dab683b6da4e8",
+  "message_count": 16
+}
+
+[2026-12-02T13:19:00.370-05:00] broker_response
+{
+  "session_id_origin": "031faf8936984cb0af5dab683b6da4e8",
+  "seconds": 0.6479769999859855,
+  "http_status": null
+}
+
+[2026-12-02T13:19:05.245-05:00] broker_request
+{
+  "session_id_origin": "031faf8936984cb0af5dab683b6da4e8",
+  "message_count": 18
+}
+
+[2026-12-02T13:19:06.013-05:00] broker_response
+{
+  "session_id_origin": "031faf8936984cb0af5dab683b6da4e8",
+  "seconds": 0.7613027000043076,
+  "http_status": null
+}
+
+[2026-12-02T13:19:06.054-05:00] broker_request
+{
+  "session_id_origin": "031faf8936984cb0af5dab683b6da4e8",
+  "message_count": 20
+}
+
+[2026-12-02T13:19:09.495-05:00] broker_response
+{
+  "session_id_origin": "031faf8936984cb0af5dab683b6da4e8",
+  "seconds": 3.438220600015484,
+  "http_status": null
+}
+
+[2026-12-02T13:19:16.093-05:00] broker_request
+{
+  "session_id_origin": "fd845d0f78c74c43a9b9121a8124c646",
+  "message_count": 2
+}
+
+[2026-12-02T13:19:17.535-05:00] broker_response
+{
+  "session_id_origin": "fd845d0f78c74c43a9b9121a8124c646",
+  "seconds": 1.4371094000234734,
+  "http_status": null
+}
+
+[2026-12-02T13:19:17.760-05:00] broker_request
+{
+  "session_id_origin": "fd845d0f78c74c43a9b9121a8124c646",
+  "message_count": 4
+}
+
+[2026-12-02T13:19:19.018-05:00] broker_response
+{
+  "session_id_origin": "fd845d0f78c74c43a9b9121a8124c646",
+  "seconds": 1.2543925999780186,
+  "http_status": null
+}
+
+[2026-12-02T13:19:19.073-05:00] broker_request
+{
+  "session_id_origin": "fd845d0f78c74c43a9b9121a8124c646",
+  "message_count": 6
+}
+
+[2026-12-02T13:19:20.092-05:00] broker_response
+{
+  "session_id_origin": "fd845d0f78c74c43a9b9121a8124c646",
+  "seconds": 1.0284653999842703,
+  "http_status": null
+}
+
+[2026-12-02T13:19:20.183-05:00] broker_request
+{
+  "session_id_origin": "fd845d0f78c74c43a9b9121a8124c646",
+  "message_count": 8
+}
+
+[2026-12-02T13:19:20.971-05:00] broker_response
+{
+  "session_id_origin": "fd845d0f78c74c43a9b9121a8124c646",
+  "seconds": 0.7893874000001233,
+  "http_status": null
+}
+
+[2026-12-02T13:19:21.008-05:00] broker_request
+{
+  "session_id_origin": "fd845d0f78c74c43a9b9121a8124c646",
+  "message_count": 10
+}
+
+[2026-12-02T13:19:21.747-05:00] broker_response
+{
+  "session_id_origin": "fd845d0f78c74c43a9b9121a8124c646",
+  "seconds": 0.7350505999929737,
+  "http_status": null
+}
+
+[2026-12-02T13:19:21.928-05:00] broker_request
+{
+  "session_id_origin": "fd845d0f78c74c43a9b9121a8124c646",
+  "message_count": 12
+}
+
+[2026-12-02T13:19:22.649-05:00] broker_response
+{
+  "session_id_origin": "fd845d0f78c74c43a9b9121a8124c646",
+  "seconds": 0.7245325999974739,
+  "http_status": null
+}
+
+[2026-12-02T13:19:27.349-05:00] broker_request
+{
+  "session_id_origin": "fd845d0f78c74c43a9b9121a8124c646",
+  "message_count": 14
+}
+
+[2026-12-02T13:19:29.508-05:00] broker_response
+{
+  "session_id_origin": "fd845d0f78c74c43a9b9121a8124c646",
+  "seconds": 2.1603678000101354,
+  "http_status": null
+}
+
+[2026-12-02T13:19:36.348-05:00] broker_request
+{
+  "session_id_origin": "76a5747d6b3d4ca19383b44d374e46d6",
+  "message_count": 2
+}
+
+[2026-12-02T13:19:38.741-05:00] broker_response
+{
+  "session_id_origin": "76a5747d6b3d4ca19383b44d374e46d6",
+  "seconds": 2.3886662000149954,
+  "http_status": null
+}
+
+[2026-12-02T13:19:38.815-05:00] broker_request
+{
+  "session_id_origin": "76a5747d6b3d4ca19383b44d374e46d6",
+  "message_count": 4
+}
+
+[2026-12-02T13:19:42.994-05:00] broker_response
+{
+  "session_id_origin": "76a5747d6b3d4ca19383b44d374e46d6",
+  "seconds": 4.186835300002713,
+  "http_status": null
+}
+
+[2026-12-02T13:19:43.030-05:00] broker_request
+{
+  "session_id_origin": "76a5747d6b3d4ca19383b44d374e46d6",
+  "message_count": 6
+}
+
+[2026-12-02T13:19:48.656-05:00] broker_response
+{
+  "session_id_origin": "76a5747d6b3d4ca19383b44d374e46d6",
+  "seconds": 5.6380322999903,
+  "http_status": null
+}
+
+[2026-12-02T13:19:48.687-05:00] broker_request
+{
+  "session_id_origin": "76a5747d6b3d4ca19383b44d374e46d6",
+  "message_count": 8
+}
+
+[2026-12-02T13:19:52.842-05:00] broker_response
+{
+  "session_id_origin": "76a5747d6b3d4ca19383b44d374e46d6",
+  "seconds": 4.151789800002007,
+  "http_status": null
+}
+
+[2026-12-02T13:19:52.881-05:00] broker_request
+{
+  "session_id_origin": "76a5747d6b3d4ca19383b44d374e46d6",
+  "message_count": 10
+}
+
+[2026-12-02T13:19:58.260-05:00] broker_response
+{
+  "session_id_origin": "76a5747d6b3d4ca19383b44d374e46d6",
+  "seconds": 5.391306900011841,
+  "http_status": null
+}
+
+[2026-12-02T13:19:58.291-05:00] broker_request
+{
+  "session_id_origin": "76a5747d6b3d4ca19383b44d374e46d6",
+  "message_count": 12
+}
+
+[2026-12-02T13:20:04.269-05:00] broker_response
+{
+  "session_id_origin": "76a5747d6b3d4ca19383b44d374e46d6",
+  "seconds": 5.966699099983089,
+  "http_status": null
+}
+
+[2026-12-02T13:20:04.284-05:00] broker_request
+{
+  "session_id_origin": "76a5747d6b3d4ca19383b44d374e46d6",
+  "message_count": 14
+}
+
+[2026-12-02T13:20:08.173-05:00] broker_response
+{
+  "session_id_origin": "76a5747d6b3d4ca19383b44d374e46d6",
+  "seconds": 3.877511600003345,
+  "http_status": null
+}
+
+[2026-12-02T13:20:08.212-05:00] broker_request
+{
+  "session_id_origin": "76a5747d6b3d4ca19383b44d374e46d6",
+  "message_count": 16
+}
+
+[2026-12-02T13:20:09.757-05:00] broker_response
+{
+  "session_id_origin": "76a5747d6b3d4ca19383b44d374e46d6",
+  "seconds": 1.5430583999841474,
+  "http_status": null
+}
+
+[2026-12-02T13:20:09.950-05:00] broker_request
+{
+  "session_id_origin": "76a5747d6b3d4ca19383b44d374e46d6",
+  "message_count": 18
+}
+
+[2026-12-02T13:20:10.931-05:00] broker_response
+{
+  "session_id_origin": "76a5747d6b3d4ca19383b44d374e46d6",
+  "seconds": 0.9869270999915898,
+  "http_status": null
+}
+
+[2026-12-02T13:20:15.995-05:00] broker_request
+{
+  "session_id_origin": "76a5747d6b3d4ca19383b44d374e46d6",
+  "message_count": 20
+}
+
+[2026-12-02T13:20:17.673-05:00] broker_response
+{
+  "session_id_origin": "76a5747d6b3d4ca19383b44d374e46d6",
+  "seconds": 1.6672127000056207,
+  "http_status": null
+}
+
+[2026-12-02T13:20:17.721-05:00] broker_request
+{
+  "session_id_origin": "76a5747d6b3d4ca19383b44d374e46d6",
+  "message_count": 22
+}
+
+[2026-12-02T13:20:20.807-05:00] broker_response
+{
+  "session_id_origin": "76a5747d6b3d4ca19383b44d374e46d6",
+  "seconds": 3.099516999995103,
+  "http_status": null
+}
+
+[2026-12-02T13:20:27.800-05:00] broker_request
+{
+  "session_id_origin": "565f2a1056804ab6bbe5e85dd8ce68aa",
+  "message_count": 2
+}
+
+[2026-12-02T13:20:29.163-05:00] broker_response
+{
+  "session_id_origin": "565f2a1056804ab6bbe5e85dd8ce68aa",
+  "seconds": 1.370735100004822,
+  "http_status": null
+}
+
+[2026-12-02T13:20:29.393-05:00] broker_request
+{
+  "session_id_origin": "565f2a1056804ab6bbe5e85dd8ce68aa",
+  "message_count": 4
+}
+
+[2026-12-02T13:20:30.497-05:00] broker_response
+{
+  "session_id_origin": "565f2a1056804ab6bbe5e85dd8ce68aa",
+  "seconds": 1.1086075000057463,
+  "http_status": null
+}
+
+[2026-12-02T13:20:30.577-05:00] broker_request
+{
+  "session_id_origin": "565f2a1056804ab6bbe5e85dd8ce68aa",
+  "message_count": 6
+}
+
+[2026-12-02T13:20:31.425-05:00] broker_response
+{
+  "session_id_origin": "565f2a1056804ab6bbe5e85dd8ce68aa",
+  "seconds": 0.8555556999926921,
+  "http_status": null
+}
+
+[2026-12-02T13:20:31.509-05:00] broker_request
+{
+  "session_id_origin": "565f2a1056804ab6bbe5e85dd8ce68aa",
+  "message_count": 8
+}
+
+[2026-12-02T13:20:32.161-05:00] broker_response
+{
+  "session_id_origin": "565f2a1056804ab6bbe5e85dd8ce68aa",
+  "seconds": 0.656235900009051,
+  "http_status": null
+}
+
+[2026-12-02T13:20:32.194-05:00] broker_request
+{
+  "session_id_origin": "565f2a1056804ab6bbe5e85dd8ce68aa",
+  "message_count": 10
+}
+
+[2026-12-02T13:20:32.957-05:00] broker_response
+{
+  "session_id_origin": "565f2a1056804ab6bbe5e85dd8ce68aa",
+  "seconds": 0.7635156000033021,
+  "http_status": null
+}
+
+[2026-12-02T13:20:33.161-05:00] broker_request
+{
+  "session_id_origin": "565f2a1056804ab6bbe5e85dd8ce68aa",
+  "message_count": 12
+}
+
+[2026-12-02T13:20:33.740-05:00] broker_response
+{
+  "session_id_origin": "565f2a1056804ab6bbe5e85dd8ce68aa",
+  "seconds": 0.594059399998514,
+  "http_status": null
+}
+
+[2026-12-02T13:20:38.543-05:00] broker_request
+{
+  "session_id_origin": "565f2a1056804ab6bbe5e85dd8ce68aa",
+  "message_count": 14
+}
+
+[2026-12-02T13:20:40.278-05:00] broker_response
+{
+  "session_id_origin": "565f2a1056804ab6bbe5e85dd8ce68aa",
+  "seconds": 1.7384515999874566,
+  "http_status": null
+}
+
+[2026-12-02T13:20:47.492-05:00] broker_request
+{
+  "session_id_origin": "f18376ac41eb4c8ba75ac05304b6bca8",
+  "message_count": 2
+}
+
+[2026-12-02T13:20:49.212-05:00] broker_response
+{
+  "session_id_origin": "f18376ac41eb4c8ba75ac05304b6bca8",
+  "seconds": 1.718138700001873,
+  "http_status": null
+}
+
+[2026-12-02T13:20:49.284-05:00] broker_request
+{
+  "session_id_origin": "f18376ac41eb4c8ba75ac05304b6bca8",
+  "message_count": 6
+}
+
+[2026-12-02T13:20:51.677-05:00] broker_response
+{
+  "session_id_origin": "f18376ac41eb4c8ba75ac05304b6bca8",
+  "seconds": 2.402762999990955,
+  "http_status": null
+}
+
+[2026-12-02T13:20:51.729-05:00] broker_request
+{
+  "session_id_origin": "f18376ac41eb4c8ba75ac05304b6bca8",
+  "message_count": 8
+}
+
+[2026-12-02T13:20:52.633-05:00] broker_response
+{
+  "session_id_origin": "f18376ac41eb4c8ba75ac05304b6bca8",
+  "seconds": 0.9135969000053592,
+  "http_status": null
+}
+
+[2026-12-02T13:20:52.839-05:00] broker_request
+{
+  "session_id_origin": "f18376ac41eb4c8ba75ac05304b6bca8",
+  "message_count": 10
+}
+
+[2026-12-02T13:20:53.355-05:00] broker_response
+{
+  "session_id_origin": "f18376ac41eb4c8ba75ac05304b6bca8",
+  "seconds": 0.5187361999996938,
+  "http_status": null
+}
+
+[2026-12-02T13:20:57.930-05:00] broker_request
+{
+  "session_id_origin": "f18376ac41eb4c8ba75ac05304b6bca8",
+  "message_count": 12
+}
+
+[2026-12-02T13:20:58.716-05:00] broker_response
+{
+  "session_id_origin": "f18376ac41eb4c8ba75ac05304b6bca8",
+  "seconds": 0.7909165000019129,
+  "http_status": null
+}
+
+[2026-12-02T13:20:58.761-05:00] broker_request
+{
+  "session_id_origin": "f18376ac41eb4c8ba75ac05304b6bca8",
+  "message_count": 14
+}
+
+[2026-12-02T13:21:02.290-05:00] broker_response
+{
+  "session_id_origin": "f18376ac41eb4c8ba75ac05304b6bca8",
+  "seconds": 3.524928300001193,
+  "http_status": null
+}
+
+[2026-12-02T13:21:08.912-05:00] broker_request
+{
+  "session_id_origin": "624bb1ed97924cc18d74076107d18fb7",
+  "message_count": 2
+}
+
+[2026-12-02T13:21:10.946-05:00] broker_response
+{
+  "session_id_origin": "624bb1ed97924cc18d74076107d18fb7",
+  "seconds": 2.0334809999912977,
+  "http_status": null
+}
+
+[2026-12-02T13:21:11.150-05:00] broker_request
+{
+  "session_id_origin": "624bb1ed97924cc18d74076107d18fb7",
+  "message_count": 4
+}
+
+[2026-12-02T13:21:12.259-05:00] broker_response
+{
+  "session_id_origin": "624bb1ed97924cc18d74076107d18fb7",
+  "seconds": 1.1147209999908227,
+  "http_status": null
+}
+
+[2026-12-02T13:21:12.336-05:00] broker_request
+{
+  "session_id_origin": "624bb1ed97924cc18d74076107d18fb7",
+  "message_count": 6
+}
+
+[2026-12-02T13:21:13.263-05:00] broker_response
+{
+  "session_id_origin": "624bb1ed97924cc18d74076107d18fb7",
+  "seconds": 0.9293404000054579,
+  "http_status": null
+}
+
+[2026-12-02T13:21:13.341-05:00] broker_request
+{
+  "session_id_origin": "624bb1ed97924cc18d74076107d18fb7",
+  "message_count": 8
+}
+
+[2026-12-02T13:21:14.297-05:00] broker_response
+{
+  "session_id_origin": "624bb1ed97924cc18d74076107d18fb7",
+  "seconds": 0.9695403999940027,
+  "http_status": null
+}
+
+[2026-12-02T13:21:14.501-05:00] broker_request
+{
+  "session_id_origin": "624bb1ed97924cc18d74076107d18fb7",
+  "message_count": 10
+}
+
+[2026-12-02T13:21:15.080-05:00] broker_response
+{
+  "session_id_origin": "624bb1ed97924cc18d74076107d18fb7",
+  "seconds": 0.57877270001336,
+  "http_status": null
+}
+
+[2026-12-02T13:21:19.752-05:00] broker_request
+{
+  "session_id_origin": "624bb1ed97924cc18d74076107d18fb7",
+  "message_count": 12
+}
+
+[2026-12-02T13:21:20.443-05:00] broker_response
+{
+  "session_id_origin": "624bb1ed97924cc18d74076107d18fb7",
+  "seconds": 0.6919884999806527,
+  "http_status": null
+}
+
+[2026-12-02T13:21:20.489-05:00] broker_request
+{
+  "session_id_origin": "624bb1ed97924cc18d74076107d18fb7",
+  "message_count": 14
+}
+
+[2026-12-02T13:21:22.103-05:00] broker_response
+{
+  "session_id_origin": "624bb1ed97924cc18d74076107d18fb7",
+  "seconds": 1.61189299999387,
+  "http_status": null
+}
+
+[2026-12-02T13:21:29.112-05:00] broker_request
+{
+  "session_id_origin": "1f02572e7f67440c8d22c3dceb900aef",
+  "message_count": 2
+}
+
+[2026-12-02T13:21:30.478-05:00] broker_response
+{
+  "session_id_origin": "1f02572e7f67440c8d22c3dceb900aef",
+  "seconds": 1.3648296000028495,
+  "http_status": null
+}
+
+[2026-12-02T13:21:30.536-05:00] broker_request
+{
+  "session_id_origin": "1f02572e7f67440c8d22c3dceb900aef",
+  "message_count": 5
+}
+
+[2026-12-02T13:21:32.326-05:00] broker_response
+{
+  "session_id_origin": "1f02572e7f67440c8d22c3dceb900aef",
+  "seconds": 1.7987940000020899,
+  "http_status": null
+}
+
+[2026-12-02T13:21:32.371-05:00] broker_request
+{
+  "session_id_origin": "1f02572e7f67440c8d22c3dceb900aef",
+  "message_count": 7
+}
+
+[2026-12-02T13:21:32.984-05:00] broker_response
+{
+  "session_id_origin": "1f02572e7f67440c8d22c3dceb900aef",
+  "seconds": 0.6147124000126496,
+  "http_status": null
+}
+
+[2026-12-02T13:21:33.181-05:00] broker_request
+{
+  "session_id_origin": "1f02572e7f67440c8d22c3dceb900aef",
+  "message_count": 9
+}
+
+[2026-12-02T13:21:33.748-05:00] broker_response
+{
+  "session_id_origin": "1f02572e7f67440c8d22c3dceb900aef",
+  "seconds": 0.5542126999935135,
+  "http_status": null
+}
+
+[2026-12-02T13:21:38.173-05:00] broker_request
+{
+  "session_id_origin": "1f02572e7f67440c8d22c3dceb900aef",
+  "message_count": 11
+}
+
+[2026-12-02T13:21:38.784-05:00] broker_response
+{
+  "session_id_origin": "1f02572e7f67440c8d22c3dceb900aef",
+  "seconds": 0.6071115999948233,
+  "http_status": null
+}
+
+[2026-12-02T13:21:38.854-05:00] broker_request
+{
+  "session_id_origin": "1f02572e7f67440c8d22c3dceb900aef",
+  "message_count": 13
+}
+
+[2026-12-02T13:21:39.914-05:00] broker_response
+{
+  "session_id_origin": "1f02572e7f67440c8d22c3dceb900aef",
+  "seconds": 1.059342900000047,
+  "http_status": null
+}
+
+[2026-12-02T13:21:52.046-05:00] broker_request
+{
+  "session_id_origin": "f58b9001f8c448debf6c0b5c4612f3f2",
+  "message_count": 2
+}
+
+[2026-12-02T13:21:53.913-05:00] broker_response
+{
+  "session_id_origin": "f58b9001f8c448debf6c0b5c4612f3f2",
+  "seconds": 1.8566190000274219,
+  "http_status": null
+}
+
+[2026-12-02T13:21:54.283-05:00] broker_request
+{
+  "session_id_origin": "f58b9001f8c448debf6c0b5c4612f3f2",
+  "message_count": 4
+}
+
+[2026-12-02T13:21:55.670-05:00] broker_response
+{
+  "session_id_origin": "f58b9001f8c448debf6c0b5c4612f3f2",
+  "seconds": 1.3752431999891996,
+  "http_status": null
+}
+
+[2026-12-02T13:21:55.763-05:00] broker_request
+{
+  "session_id_origin": "f58b9001f8c448debf6c0b5c4612f3f2",
+  "message_count": 6
+}
+
+[2026-12-02T13:21:56.702-05:00] broker_response
+{
+  "session_id_origin": "f58b9001f8c448debf6c0b5c4612f3f2",
+  "seconds": 0.9364247999910731,
+  "http_status": null
+}
+
+[2026-12-02T13:21:56.781-05:00] broker_request
+{
+  "session_id_origin": "f58b9001f8c448debf6c0b5c4612f3f2",
+  "message_count": 8
+}
+
+[2026-12-02T13:21:57.423-05:00] broker_response
+{
+  "session_id_origin": "f58b9001f8c448debf6c0b5c4612f3f2",
+  "seconds": 0.6499803999904543,
+  "http_status": null
+}
+
+[2026-12-02T13:21:57.924-05:00] broker_request
+{
+  "session_id_origin": "f58b9001f8c448debf6c0b5c4612f3f2",
+  "message_count": 10
+}
+
+[2026-12-02T13:21:58.600-05:00] broker_response
+{
+  "session_id_origin": "f58b9001f8c448debf6c0b5c4612f3f2",
+  "seconds": 0.6861951999890152,
+  "http_status": null
+}
+
+[2026-12-02T13:22:07.222-05:00] broker_request
+{
+  "session_id_origin": "f58b9001f8c448debf6c0b5c4612f3f2",
+  "message_count": 12
+}
+
+[2026-12-02T13:22:08.352-05:00] broker_response
+{
+  "session_id_origin": "f58b9001f8c448debf6c0b5c4612f3f2",
+  "seconds": 1.1317046000040136,
+  "http_status": null
+}
+
+[2026-12-02T13:22:08.461-05:00] broker_request
+{
+  "session_id_origin": "f58b9001f8c448debf6c0b5c4612f3f2",
+  "message_count": 14
+}
+
+[2026-12-02T13:22:09.789-05:00] broker_response
+{
+  "session_id_origin": "f58b9001f8c448debf6c0b5c4612f3f2",
+  "seconds": 1.3215962999965996,
+  "http_status": null
+}
+
+[2026-12-02T13:22:23.149-05:00] broker_request
+{
+  "session_id_origin": "876ebba97bd84153bfa7f3b521f3b193",
+  "message_count": 2
+}
+
+[2026-12-02T13:22:25.626-05:00] broker_response
+{
+  "session_id_origin": "876ebba97bd84153bfa7f3b521f3b193",
+  "seconds": 2.4841606999980286,
+  "http_status": null
+}
+
+[2026-12-02T13:22:25.739-05:00] broker_request
+{
+  "session_id_origin": "876ebba97bd84153bfa7f3b521f3b193",
+  "message_count": 4
+}
+
+[2026-12-02T13:22:28.716-05:00] broker_response
+{
+  "session_id_origin": "876ebba97bd84153bfa7f3b521f3b193",
+  "seconds": 2.990004500024952,
+  "http_status": null
+}
+
+[2026-12-02T13:22:28.820-05:00] broker_request
+{
+  "session_id_origin": "876ebba97bd84153bfa7f3b521f3b193",
+  "message_count": 6
+}
+
+[2026-12-02T13:22:29.561-05:00] broker_response
+{
+  "session_id_origin": "876ebba97bd84153bfa7f3b521f3b193",
+  "seconds": 0.749746999994386,
+  "http_status": null
+}
+
+[2026-12-02T13:22:29.812-05:00] broker_request
+{
+  "session_id_origin": "876ebba97bd84153bfa7f3b521f3b193",
+  "message_count": 8
+}
+
+[2026-12-02T13:22:30.407-05:00] broker_response
+{
+  "session_id_origin": "876ebba97bd84153bfa7f3b521f3b193",
+  "seconds": 0.5839221999922302,
+  "http_status": null
+}
+
+[2026-12-02T13:22:39.515-05:00] broker_request
+{
+  "session_id_origin": "876ebba97bd84153bfa7f3b521f3b193",
+  "message_count": 10
+}
+
+[2026-12-02T13:22:40.048-05:00] broker_response
+{
+  "session_id_origin": "876ebba97bd84153bfa7f3b521f3b193",
+  "seconds": 0.5357154000084847,
+  "http_status": null
+}
+
+[2026-12-02T13:22:40.168-05:00] broker_request
+{
+  "session_id_origin": "876ebba97bd84153bfa7f3b521f3b193",
+  "message_count": 12
+}
+
+[2026-12-02T13:22:41.492-05:00] broker_response
+{
+  "session_id_origin": "876ebba97bd84153bfa7f3b521f3b193",
+  "seconds": 1.3257444000046235,
+  "http_status": null
+}
+
+[2026-12-02T13:22:53.452-05:00] broker_request
+{
+  "session_id_origin": "064ccee1a07e4801bd918552c2df91b7",
+  "message_count": 2
+}
+
+[2026-12-02T13:22:56.933-05:00] broker_response
+{
+  "session_id_origin": "064ccee1a07e4801bd918552c2df91b7",
+  "seconds": 3.488537900004303,
+  "http_status": null
+}
+
+[2026-12-02T13:22:57.377-05:00] broker_request
+{
+  "session_id_origin": "064ccee1a07e4801bd918552c2df91b7",
+  "message_count": 4
+}
+
+[2026-12-02T13:22:58.846-05:00] broker_response
+{
+  "session_id_origin": "064ccee1a07e4801bd918552c2df91b7",
+  "seconds": 1.4638126000063494,
+  "http_status": null
+}
+
+[2026-12-02T13:22:58.948-05:00] broker_request
+{
+  "session_id_origin": "064ccee1a07e4801bd918552c2df91b7",
+  "message_count": 6
+}
+
+[2026-12-02T13:23:00.084-05:00] broker_response
+{
+  "session_id_origin": "064ccee1a07e4801bd918552c2df91b7",
+  "seconds": 1.1373353000089992,
+  "http_status": null
+}
+
+[2026-12-02T13:23:00.277-05:00] broker_request
+{
+  "session_id_origin": "064ccee1a07e4801bd918552c2df91b7",
+  "message_count": 8
+}
+
+[2026-12-02T13:23:01.008-05:00] broker_response
+{
+  "session_id_origin": "064ccee1a07e4801bd918552c2df91b7",
+  "seconds": 0.7258649000141304,
+  "http_status": null
+}
+
+[2026-12-02T13:23:01.384-05:00] broker_request
+{
+  "session_id_origin": "064ccee1a07e4801bd918552c2df91b7",
+  "message_count": 10
+}
+
+[2026-12-02T13:23:02.169-05:00] broker_response
+{
+  "session_id_origin": "064ccee1a07e4801bd918552c2df91b7",
+  "seconds": 0.7950092000246514,
+  "http_status": null
+}
+
+[2026-12-02T13:23:11.701-05:00] broker_request
+{
+  "session_id_origin": "064ccee1a07e4801bd918552c2df91b7",
+  "message_count": 12
+}
+
+[2026-12-02T13:23:12.437-05:00] broker_response
+{
+  "session_id_origin": "064ccee1a07e4801bd918552c2df91b7",
+  "seconds": 0.7383011999772862,
+  "http_status": null
+}
+
+[2026-12-02T13:23:12.527-05:00] broker_request
+{
+  "session_id_origin": "064ccee1a07e4801bd918552c2df91b7",
+  "message_count": 14
+}
+
+[2026-12-02T13:23:15.650-05:00] broker_response
+{
+  "session_id_origin": "064ccee1a07e4801bd918552c2df91b7",
+  "seconds": 3.127555700019002,
+  "http_status": null
+}
+
+[2026-12-02T13:23:30.434-05:00] broker_request
+{
+  "session_id_origin": "c49a91275c674da4ab1588900eafa3ea",
+  "message_count": 2
+}
+
+[2026-12-02T13:23:32.331-05:00] broker_response
+{
+  "session_id_origin": "c49a91275c674da4ab1588900eafa3ea",
+  "seconds": 1.9016028000041842,
+  "http_status": null
+}
+
+[2026-12-02T13:23:32.472-05:00] broker_request
+{
+  "session_id_origin": "c49a91275c674da4ab1588900eafa3ea",
+  "message_count": 4
+}
+
+[2026-12-02T13:23:33.335-05:00] broker_response
+{
+  "session_id_origin": "c49a91275c674da4ab1588900eafa3ea",
+  "seconds": 0.8644926000270061,
+  "http_status": null
+}
+
+[2026-12-02T13:23:33.804-05:00] broker_request
+{
+  "session_id_origin": "c49a91275c674da4ab1588900eafa3ea",
+  "message_count": 6
+}
+
+[2026-12-02T13:23:34.479-05:00] broker_response
+{
+  "session_id_origin": "c49a91275c674da4ab1588900eafa3ea",
+  "seconds": 0.6797831000003498,
+  "http_status": null
+}
+
+[2026-12-02T13:23:42.882-05:00] broker_request
+{
+  "session_id_origin": "c49a91275c674da4ab1588900eafa3ea",
+  "message_count": 8
+}
+
+[2026-12-02T13:23:43.728-05:00] broker_response
+{
+  "session_id_origin": "c49a91275c674da4ab1588900eafa3ea",
+  "seconds": 0.8545564000087325,
+  "http_status": null
+}
+
+[2026-12-02T13:23:43.796-05:00] broker_request
+{
+  "session_id_origin": "c49a91275c674da4ab1588900eafa3ea",
+  "message_count": 10
+}
+
+[2026-12-02T13:23:45.124-05:00] broker_response
+{
+  "session_id_origin": "c49a91275c674da4ab1588900eafa3ea",
+  "seconds": 1.3426877000019886,
+  "http_status": null
+}
+
+[2026-12-02T13:23:57.275-05:00] broker_request
+{
+  "session_id_origin": "4781a0fdb6b14434b915ca1744e07b74",
+  "message_count": 2
+}
+
+[2026-12-02T13:23:59.155-05:00] broker_response
+{
+  "session_id_origin": "4781a0fdb6b14434b915ca1744e07b74",
+  "seconds": 1.8883474000031129,
+  "http_status": null
+}
+
+[2026-12-02T13:23:59.530-05:00] broker_request
+{
+  "session_id_origin": "4781a0fdb6b14434b915ca1744e07b74",
+  "message_count": 4
+}
+
+[2026-12-02T13:24:00.911-05:00] broker_response
+{
+  "session_id_origin": "4781a0fdb6b14434b915ca1744e07b74",
+  "seconds": 1.376279500022065,
+  "http_status": null
+}
+
+[2026-12-02T13:24:00.999-05:00] broker_request
+{
+  "session_id_origin": "4781a0fdb6b14434b915ca1744e07b74",
+  "message_count": 6
+}
+
+[2026-12-02T13:24:02.055-05:00] broker_response
+{
+  "session_id_origin": "4781a0fdb6b14434b915ca1744e07b74",
+  "seconds": 1.044557099987287,
+  "http_status": null
+}
+
+[2026-12-02T13:24:02.211-05:00] broker_request
+{
+  "session_id_origin": "4781a0fdb6b14434b915ca1744e07b74",
+  "message_count": 8
+}
+
+[2026-12-02T13:24:03.077-05:00] broker_response
+{
+  "session_id_origin": "4781a0fdb6b14434b915ca1744e07b74",
+  "seconds": 0.8663330000126734,
+  "http_status": null
+}
+
+[2026-12-02T13:24:03.481-05:00] broker_request
+{
+  "session_id_origin": "4781a0fdb6b14434b915ca1744e07b74",
+  "message_count": 10
+}
+
+[2026-12-02T13:24:04.140-05:00] broker_response
+{
+  "session_id_origin": "4781a0fdb6b14434b915ca1744e07b74",
+  "seconds": 0.6638485000003129,
+  "http_status": null
+}
+
+[2026-12-02T13:24:11.901-05:00] broker_request
+{
+  "session_id_origin": "4781a0fdb6b14434b915ca1744e07b74",
+  "message_count": 12
+}
+
+[2026-12-02T13:24:12.810-05:00] broker_response
+{
+  "session_id_origin": "4781a0fdb6b14434b915ca1744e07b74",
+  "seconds": 0.9074237000022549,
+  "http_status": null
+}
+
+[2026-12-02T13:24:12.879-05:00] broker_request
+{
+  "session_id_origin": "4781a0fdb6b14434b915ca1744e07b74",
+  "message_count": 14
+}
+
+[2026-12-02T13:24:14.784-05:00] broker_response
+{
+  "session_id_origin": "4781a0fdb6b14434b915ca1744e07b74",
+  "seconds": 1.904337799991481,
+  "http_status": null
+}
+
+[2026-12-02T13:24:28.831-05:00] broker_request
+{
+  "session_id_origin": "de801cb5698b4169bf622240d9a2c0c9",
+  "message_count": 2
+}
+
+[2026-12-02T13:24:31.260-05:00] broker_response
+{
+  "session_id_origin": "de801cb5698b4169bf622240d9a2c0c9",
+  "seconds": 2.4196368000120856,
+  "http_status": null
+}
+
+[2026-12-02T13:24:31.358-05:00] broker_request
+{
+  "session_id_origin": "de801cb5698b4169bf622240d9a2c0c9",
+  "message_count": 4
+}
+
+[2026-12-02T13:24:33.421-05:00] broker_response
+{
+  "session_id_origin": "de801cb5698b4169bf622240d9a2c0c9",
+  "seconds": 2.0593608999915887,
+  "http_status": null
+}
+
+[2026-12-02T13:24:33.501-05:00] broker_request
+{
+  "session_id_origin": "de801cb5698b4169bf622240d9a2c0c9",
+  "message_count": 6
+}
+
+[2026-12-02T13:24:34.331-05:00] broker_response
+{
+  "session_id_origin": "de801cb5698b4169bf622240d9a2c0c9",
+  "seconds": 0.8396634999953676,
+  "http_status": null
+}
+
+[2026-12-02T13:24:34.742-05:00] broker_request
+{
+  "session_id_origin": "de801cb5698b4169bf622240d9a2c0c9",
+  "message_count": 8
+}
+
+[2026-12-02T13:24:35.446-05:00] broker_response
+{
+  "session_id_origin": "de801cb5698b4169bf622240d9a2c0c9",
+  "seconds": 0.7131256999855395,
+  "http_status": null
+}
+
+[2026-12-02T13:24:43.645-05:00] broker_request
+{
+  "session_id_origin": "de801cb5698b4169bf622240d9a2c0c9",
+  "message_count": 10
+}
+
+[2026-12-02T13:24:44.432-05:00] broker_response
+{
+  "session_id_origin": "de801cb5698b4169bf622240d9a2c0c9",
+  "seconds": 0.7843433999805711,
+  "http_status": null
+}
+
+[2026-12-02T13:24:44.473-05:00] broker_request
+{
+  "session_id_origin": "de801cb5698b4169bf622240d9a2c0c9",
+  "message_count": 12
+}
+
+[2026-12-02T13:24:47.392-05:00] broker_response
+{
+  "session_id_origin": "de801cb5698b4169bf622240d9a2c0c9",
+  "seconds": 2.9202706000069156,
+  "http_status": null
+}
+
+[2026-12-02T13:25:00.247-05:00] broker_request
+{
+  "session_id_origin": "5b78048aae4c418faafa6fa8ff7e912a",
+  "message_count": 2
+}
+
+[2026-12-02T13:25:02.333-05:00] broker_response
+{
+  "session_id_origin": "5b78048aae4c418faafa6fa8ff7e912a",
+  "seconds": 2.082892799982801,
+  "http_status": null
+}
+
+[2026-12-02T13:25:02.662-05:00] broker_request
+{
+  "session_id_origin": "5b78048aae4c418faafa6fa8ff7e912a",
+  "message_count": 4
+}
+
+[2026-12-02T13:25:03.931-05:00] broker_response
+{
+  "session_id_origin": "5b78048aae4c418faafa6fa8ff7e912a",
+  "seconds": 1.2690607999975327,
+  "http_status": null
+}
+
+[2026-12-02T13:25:04.048-05:00] broker_request
+{
+  "session_id_origin": "5b78048aae4c418faafa6fa8ff7e912a",
+  "message_count": 6
+}
+
+[2026-12-02T13:25:04.918-05:00] broker_response
+{
+  "session_id_origin": "5b78048aae4c418faafa6fa8ff7e912a",
+  "seconds": 0.870832699991297,
+  "http_status": null
+}
+
+[2026-12-02T13:25:05.095-05:00] broker_request
+{
+  "session_id_origin": "5b78048aae4c418faafa6fa8ff7e912a",
+  "message_count": 8
+}
+
+[2026-12-02T13:25:05.769-05:00] broker_response
+{
+  "session_id_origin": "5b78048aae4c418faafa6fa8ff7e912a",
+  "seconds": 0.6739814000029583,
+  "http_status": null
+}
+
+[2026-12-02T13:25:06.135-05:00] broker_request
+{
+  "session_id_origin": "5b78048aae4c418faafa6fa8ff7e912a",
+  "message_count": 10
+}
+
+[2026-12-02T13:25:06.755-05:00] broker_response
+{
+  "session_id_origin": "5b78048aae4c418faafa6fa8ff7e912a",
+  "seconds": 0.6208836000005249,
+  "http_status": null
+}
+
+[2026-12-02T13:25:16.239-05:00] broker_request
+{
+  "session_id_origin": "5b78048aae4c418faafa6fa8ff7e912a",
+  "message_count": 12
+}
+
+[2026-12-02T13:25:16.880-05:00] broker_response
+{
+  "session_id_origin": "5b78048aae4c418faafa6fa8ff7e912a",
+  "seconds": 0.6373573999735527,
+  "http_status": null
+}
+
+[2026-12-02T13:25:17.005-05:00] broker_request
+{
+  "session_id_origin": "5b78048aae4c418faafa6fa8ff7e912a",
+  "message_count": 14
+}
+
+[2026-12-02T13:25:19.356-05:00] broker_response
+{
+  "session_id_origin": "5b78048aae4c418faafa6fa8ff7e912a",
+  "seconds": 2.363441800000146,
+  "http_status": null
+}
+
+[2026-12-02T13:25:19.395-05:00] broker_request
+{
+  "session_id_origin": "5b78048aae4c418faafa6fa8ff7e912a",
+  "message_count": 16
+}
+
+[2026-12-02T13:25:21.866-05:00] broker_response
+{
+  "session_id_origin": "5b78048aae4c418faafa6fa8ff7e912a",
+  "seconds": 2.4734281999990344,
+  "http_status": null
+}
+
+[2026-12-02T13:25:35.551-05:00] broker_request
+{
+  "session_id_origin": "b2b4e8c98cca4cb892195ad6e314bfbd",
+  "message_count": 2
+}
+
+[2026-12-02T13:25:38.357-05:00] broker_response
+{
+  "session_id_origin": "b2b4e8c98cca4cb892195ad6e314bfbd",
+  "seconds": 2.8048957000137307,
+  "http_status": null
+}
+
+[2026-12-02T13:25:38.490-05:00] broker_request
+{
+  "session_id_origin": "b2b4e8c98cca4cb892195ad6e314bfbd",
+  "message_count": 5
+}
+
+[2026-12-02T13:25:41.007-05:00] broker_response
+{
+  "session_id_origin": "b2b4e8c98cca4cb892195ad6e314bfbd",
+  "seconds": 2.5205396999954246,
+  "http_status": null
+}
+
+[2026-12-02T13:25:41.090-05:00] broker_request
+{
+  "session_id_origin": "b2b4e8c98cca4cb892195ad6e314bfbd",
+  "message_count": 7
+}
+
+[2026-12-02T13:25:41.696-05:00] broker_response
+{
+  "session_id_origin": "b2b4e8c98cca4cb892195ad6e314bfbd",
+  "seconds": 0.6098469999851659,
+  "http_status": null
+}
+
+[2026-12-02T13:25:42.263-05:00] broker_request
+{
+  "session_id_origin": "b2b4e8c98cca4cb892195ad6e314bfbd",
+  "message_count": 9
+}
+
+[2026-12-02T13:25:42.871-05:00] broker_response
+{
+  "session_id_origin": "b2b4e8c98cca4cb892195ad6e314bfbd",
+  "seconds": 0.6096090000064578,
+  "http_status": null
+}
+
+[2026-12-02T13:25:51.917-05:00] broker_request
+{
+  "session_id_origin": "b2b4e8c98cca4cb892195ad6e314bfbd",
+  "message_count": 11
+}
+
+[2026-12-02T13:25:52.513-05:00] broker_response
+{
+  "session_id_origin": "b2b4e8c98cca4cb892195ad6e314bfbd",
+  "seconds": 0.5977657999901567,
+  "http_status": null
+}
+
+[2026-12-02T13:25:52.604-05:00] broker_request
+{
+  "session_id_origin": "b2b4e8c98cca4cb892195ad6e314bfbd",
+  "message_count": 13
+}
+
+[2026-12-02T13:25:53.861-05:00] broker_response
+{
+  "session_id_origin": "b2b4e8c98cca4cb892195ad6e314bfbd",
+  "seconds": 1.2572048000001814,
+  "http_status": null
+}
+
+[2026-12-02T13:26:07.156-05:00] broker_request
+{
+  "session_id_origin": "2509c0452b2042698739c2a8dfbecfec",
+  "message_count": 2
+}
+
+[2026-12-02T13:26:09.240-05:00] broker_response
+{
+  "session_id_origin": "2509c0452b2042698739c2a8dfbecfec",
+  "seconds": 2.078633400000399,
+  "http_status": null
+}
+
+[2026-12-02T13:26:09.632-05:00] broker_request
+{
+  "session_id_origin": "2509c0452b2042698739c2a8dfbecfec",
+  "message_count": 4
+}
+
+[2026-12-02T13:26:10.792-05:00] broker_response
+{
+  "session_id_origin": "2509c0452b2042698739c2a8dfbecfec",
+  "seconds": 1.1570459000067785,
+  "http_status": null
+}
+
+[2026-12-02T13:26:10.865-05:00] broker_request
+{
+  "session_id_origin": "2509c0452b2042698739c2a8dfbecfec",
+  "message_count": 6
+}
+
+[2026-12-02T13:26:11.639-05:00] broker_response
+{
+  "session_id_origin": "2509c0452b2042698739c2a8dfbecfec",
+  "seconds": 0.7822390999936033,
+  "http_status": null
+}
+
+[2026-12-02T13:26:11.796-05:00] broker_request
+{
+  "session_id_origin": "2509c0452b2042698739c2a8dfbecfec",
+  "message_count": 8
+}
+
+[2026-12-02T13:26:12.563-05:00] broker_response
+{
+  "session_id_origin": "2509c0452b2042698739c2a8dfbecfec",
+  "seconds": 0.7601193999871612,
+  "http_status": null
+}
+
+[2026-12-02T13:26:12.979-05:00] broker_request
+{
+  "session_id_origin": "2509c0452b2042698739c2a8dfbecfec",
+  "message_count": 10
+}
+
+[2026-12-02T13:26:13.802-05:00] broker_response
+{
+  "session_id_origin": "2509c0452b2042698739c2a8dfbecfec",
+  "seconds": 0.8221197999955621,
+  "http_status": null
+}
+
+[2026-12-02T13:26:23.115-05:00] broker_request
+{
+  "session_id_origin": "2509c0452b2042698739c2a8dfbecfec",
+  "message_count": 12
+}
+
+[2026-12-02T13:26:23.906-05:00] broker_response
+{
+  "session_id_origin": "2509c0452b2042698739c2a8dfbecfec",
+  "seconds": 0.7921671000076458,
+  "http_status": null
+}
+
+[2026-12-02T13:26:24.010-05:00] broker_request
+{
+  "session_id_origin": "2509c0452b2042698739c2a8dfbecfec",
+  "message_count": 14
+}
+
+[2026-12-02T13:26:25.874-05:00] broker_response
+{
+  "session_id_origin": "2509c0452b2042698739c2a8dfbecfec",
+  "seconds": 1.864143899991177,
+  "http_status": null
+}
+
+[2026-12-02T13:26:39.057-05:00] broker_request
+{
+  "session_id_origin": "2177933d2552459d9b7af70ab2874a39",
+  "message_count": 2
+}
+
+[2026-12-02T13:26:42.617-05:00] broker_response
+{
+  "session_id_origin": "2177933d2552459d9b7af70ab2874a39",
+  "seconds": 3.5571832999994513,
+  "http_status": null
+}
+
+[2026-12-02T13:26:42.747-05:00] broker_request
+{
+  "session_id_origin": "2177933d2552459d9b7af70ab2874a39",
+  "message_count": 4
+}
+
+[2026-12-02T13:26:45.422-05:00] broker_response
+{
+  "session_id_origin": "2177933d2552459d9b7af70ab2874a39",
+  "seconds": 2.6856895000091754,
+  "http_status": null
+}
+
+[2026-12-02T13:26:45.475-05:00] broker_request
+{
+  "session_id_origin": "2177933d2552459d9b7af70ab2874a39",
+  "message_count": 6
+}
+
+[2026-12-02T13:26:46.582-05:00] broker_response
+{
+  "session_id_origin": "2177933d2552459d9b7af70ab2874a39",
+  "seconds": 1.1154822999960743,
+  "http_status": null
+}
+
+[2026-12-02T13:26:46.623-05:00] broker_request
+{
+  "session_id_origin": "2177933d2552459d9b7af70ab2874a39",
+  "message_count": 8
+}
+
+[2026-12-02T13:26:47.996-05:00] broker_response
+{
+  "session_id_origin": "2177933d2552459d9b7af70ab2874a39",
+  "seconds": 1.3814683000091463,
+  "http_status": null
+}
+
+[2026-12-02T13:26:51.990-05:00] broker_request
+{
+  "session_id_origin": "170c1711773f494ea19593851131d0e7",
+  "message_count": 2
+}
+
+[2026-12-02T13:26:53.575-05:00] broker_response
+{
+  "session_id_origin": "170c1711773f494ea19593851131d0e7",
+  "seconds": 1.5905198999971617,
+  "http_status": null
+}
+
+[2026-12-02T13:26:53.687-05:00] broker_request
+{
+  "session_id_origin": "170c1711773f494ea19593851131d0e7",
+  "message_count": 4
+}
+
+[2026-12-02T13:26:54.687-05:00] broker_response
+{
+  "session_id_origin": "170c1711773f494ea19593851131d0e7",
+  "seconds": 1.0027792000037152,
+  "http_status": null
+}
+
+[2026-12-02T13:26:59.552-05:00] broker_request
+{
+  "session_id_origin": "9ce5375a1621490baf6c38aee56f791e",
+  "message_count": 2
+}
+
+[2026-12-02T13:27:01.757-05:00] broker_response
+{
+  "session_id_origin": "9ce5375a1621490baf6c38aee56f791e",
+  "seconds": 2.196356200001901,
+  "http_status": null
+}
+
+[2026-12-02T13:27:01.932-05:00] broker_request
+{
+  "session_id_origin": "9ce5375a1621490baf6c38aee56f791e",
+  "message_count": 4
+}
+
+[2026-12-02T13:27:04.735-05:00] broker_response
+{
+  "session_id_origin": "9ce5375a1621490baf6c38aee56f791e",
+  "seconds": 2.7980251000262797,
+  "http_status": null
+}
+
+[2026-12-02T13:27:04.774-05:00] broker_request
+{
+  "session_id_origin": "9ce5375a1621490baf6c38aee56f791e",
+  "message_count": 6
+}
+
+[2026-12-02T13:27:06.115-05:00] broker_response
+{
+  "session_id_origin": "9ce5375a1621490baf6c38aee56f791e",
+  "seconds": 1.3396836000028998,
+  "http_status": null
+}
+
+[2026-12-02T13:27:06.153-05:00] broker_request
+{
+  "session_id_origin": "9ce5375a1621490baf6c38aee56f791e",
+  "message_count": 8
+}
+
+[2026-12-02T13:27:07.934-05:00] broker_response
+{
+  "session_id_origin": "9ce5375a1621490baf6c38aee56f791e",
+  "seconds": 1.790291499986779,
+  "http_status": null
+}
+
+[2026-12-02T13:27:12.041-05:00] broker_request
+{
+  "session_id_origin": "e8c8078112fb470fa25ba201d7981791",
+  "message_count": 2
+}
+
+[2026-12-02T13:27:13.734-05:00] broker_response
+{
+  "session_id_origin": "e8c8078112fb470fa25ba201d7981791",
+  "seconds": 1.6923592000093777,
+  "http_status": null
+}
+
+[2026-12-02T13:27:13.850-05:00] broker_request
+{
+  "session_id_origin": "e8c8078112fb470fa25ba201d7981791",
+  "message_count": 4
+}
+
+[2026-12-02T13:27:14.879-05:00] broker_response
+{
+  "session_id_origin": "e8c8078112fb470fa25ba201d7981791",
+  "seconds": 1.0243206000013743,
+  "http_status": null
+}
+
+[2026-12-02T13:27:19.425-05:00] broker_request
+{
+  "session_id_origin": "156fe6b81e7640afbd31bae73a0f9957",
+  "message_count": 2
+}
+
+[2026-12-02T13:27:23.847-05:00] broker_response
+{
+  "session_id_origin": "156fe6b81e7640afbd31bae73a0f9957",
+  "seconds": 4.419254700012971,
+  "http_status": null
+}
+
+[2026-12-02T13:27:24.026-05:00] broker_request
+{
+  "session_id_origin": "156fe6b81e7640afbd31bae73a0f9957",
+  "message_count": 4
+}
+
+[2026-12-02T13:27:26.980-05:00] broker_response
+{
+  "session_id_origin": "156fe6b81e7640afbd31bae73a0f9957",
+  "seconds": 2.9629829000041354,
+  "http_status": null
+}
+
+[2026-12-02T13:27:27.035-05:00] broker_request
+{
+  "session_id_origin": "156fe6b81e7640afbd31bae73a0f9957",
+  "message_count": 6
+}
+
+[2026-12-02T13:27:28.533-05:00] broker_response
+{
+  "session_id_origin": "156fe6b81e7640afbd31bae73a0f9957",
+  "seconds": 1.5108961000223644,
+  "http_status": null
+}
+
+[2026-12-02T13:27:28.586-05:00] broker_request
+{
+  "session_id_origin": "156fe6b81e7640afbd31bae73a0f9957",
+  "message_count": 8
+}
+
+[2026-12-02T13:27:30.476-05:00] broker_response
+{
+  "session_id_origin": "156fe6b81e7640afbd31bae73a0f9957",
+  "seconds": 1.8913005999929737,
+  "http_status": null
+}
+
+[2026-12-02T13:27:34.757-05:00] broker_request
+{
+  "session_id_origin": "256022c142924cedb9e66af51c83151b",
+  "message_count": 2
+}
+
+[2026-12-02T13:27:36.372-05:00] broker_response
+{
+  "session_id_origin": "256022c142924cedb9e66af51c83151b",
+  "seconds": 1.6251275999820791,
+  "http_status": null
+}
+
+[2026-12-02T13:27:36.477-05:00] broker_request
+{
+  "session_id_origin": "256022c142924cedb9e66af51c83151b",
+  "message_count": 4
+}
+
+[2026-12-02T13:27:37.564-05:00] broker_response
+{
+  "session_id_origin": "256022c142924cedb9e66af51c83151b",
+  "seconds": 1.0984497999888845,
+  "http_status": null
+}
+
+[2026-12-02T13:27:42.046-05:00] broker_request
+{
+  "session_id_origin": "d037187320a84578b073a0452062aa67",
+  "message_count": 2
+}
+
+[2026-12-02T13:27:45.621-05:00] broker_response
+{
+  "session_id_origin": "d037187320a84578b073a0452062aa67",
+  "seconds": 3.5706973999913316,
+  "http_status": null
+}
+
+[2026-12-02T13:27:45.659-05:00] broker_request
+{
+  "session_id_origin": "d037187320a84578b073a0452062aa67",
+  "message_count": 4
+}
+
+[2026-12-02T13:27:46.654-05:00] broker_response
+{
+  "session_id_origin": "d037187320a84578b073a0452062aa67",
+  "seconds": 0.997977399994852,
+  "http_status": null
+}
+
+[2026-12-02T13:27:46.705-05:00] broker_request
+{
+  "session_id_origin": "d037187320a84578b073a0452062aa67",
+  "message_count": 6
+}
+
+[2026-12-02T13:27:48.694-05:00] broker_response
+{
+  "session_id_origin": "d037187320a84578b073a0452062aa67",
+  "seconds": 2.0021959000150673,
+  "http_status": null
+}
+
+[2026-12-02T13:27:53.163-05:00] broker_request
+{
+  "session_id_origin": "45ea3e16e76a4261bc24a4dc8b96b956",
+  "message_count": 2
+}
+
+[2026-12-02T13:27:54.806-05:00] broker_response
+{
+  "session_id_origin": "45ea3e16e76a4261bc24a4dc8b96b956",
+  "seconds": 1.64319170001545,
+  "http_status": null
+}
+
+[2026-12-02T13:27:54.906-05:00] broker_request
+{
+  "session_id_origin": "45ea3e16e76a4261bc24a4dc8b96b956",
+  "message_count": 4
+}
+
+[2026-12-02T13:27:55.889-05:00] broker_response
+{
+  "session_id_origin": "45ea3e16e76a4261bc24a4dc8b96b956",
+  "seconds": 0.9756155000068247,
+  "http_status": null
+}
+
+[2026-12-02T13:28:00.372-05:00] broker_request
+{
+  "session_id_origin": "d1869133b398454997beba17e3fb7061",
+  "message_count": 2
+}
+
+[2026-12-02T13:28:05.374-05:00] broker_response
+{
+  "session_id_origin": "d1869133b398454997beba17e3fb7061",
+  "seconds": 4.99053210002603,
+  "http_status": null
+}
+
+[2026-12-02T13:28:05.550-05:00] broker_request
+{
+  "session_id_origin": "d1869133b398454997beba17e3fb7061",
+  "message_count": 4
+}
+
+[2026-12-02T13:28:08.854-05:00] broker_response
+{
+  "session_id_origin": "d1869133b398454997beba17e3fb7061",
+  "seconds": 3.3189873000083026,
+  "http_status": null
+}
+
+[2026-12-02T13:28:08.908-05:00] broker_request
+{
+  "session_id_origin": "d1869133b398454997beba17e3fb7061",
+  "message_count": 6
+}
+
+[2026-12-02T13:28:09.795-05:00] broker_response
+{
+  "session_id_origin": "d1869133b398454997beba17e3fb7061",
+  "seconds": 0.896685499988962,
+  "http_status": null
+}
+
+[2026-12-02T13:28:14.388-05:00] broker_request
+{
+  "session_id_origin": "303a42906338428bab361c4e40fbdef8",
+  "message_count": 2
+}
+
+[2026-12-02T13:28:16.238-05:00] broker_response
+{
+  "session_id_origin": "303a42906338428bab361c4e40fbdef8",
+  "seconds": 1.851590300007956,
+  "http_status": null
+}
+
+[2026-12-02T13:28:16.350-05:00] broker_request
+{
+  "session_id_origin": "303a42906338428bab361c4e40fbdef8",
+  "message_count": 4
+}
+
+[2026-12-02T13:28:17.366-05:00] broker_response
+{
+  "session_id_origin": "303a42906338428bab361c4e40fbdef8",
+  "seconds": 1.0241292999999132,
+  "http_status": null
+}
+
+[2026-12-02T13:28:22.210-05:00] broker_request
+{
+  "session_id_origin": "867d65d8c0a24c8aac79e74f01a007ef",
+  "message_count": 2
+}
+
+[2026-12-02T13:28:26.035-05:00] broker_response
+{
+  "session_id_origin": "867d65d8c0a24c8aac79e74f01a007ef",
+  "seconds": 3.812930799991591,
+  "http_status": null
+}
+
+[2026-12-02T13:28:26.087-05:00] broker_request
+{
+  "session_id_origin": "867d65d8c0a24c8aac79e74f01a007ef",
+  "message_count": 4
+}
+
+[2026-12-02T13:28:28.339-05:00] broker_response
+{
+  "session_id_origin": "867d65d8c0a24c8aac79e74f01a007ef",
+  "seconds": 2.258313599973917,
+  "http_status": null
+}
+
+[2026-12-02T13:28:28.377-05:00] broker_request
+{
+  "session_id_origin": "867d65d8c0a24c8aac79e74f01a007ef",
+  "message_count": 6
+}
+
+[2026-12-02T13:28:33.611-05:00] broker_response
+{
+  "session_id_origin": "867d65d8c0a24c8aac79e74f01a007ef",
+  "seconds": 5.23507100000279,
+  "http_status": null
+}
+
+[2026-12-02T13:28:48.673-05:00] broker_request
+{
+  "session_id_origin": "2b87b444879d4f6eb19c3791e8f5b65b",
+  "message_count": 2
+}
+
+[2026-12-02T13:28:50.177-05:00] broker_response
+{
+  "session_id_origin": "2b87b444879d4f6eb19c3791e8f5b65b",
+  "seconds": 1.5154288000194356,
+  "http_status": null
+}
+
+[2026-12-02T13:28:50.292-05:00] broker_request
+{
+  "session_id_origin": "2b87b444879d4f6eb19c3791e8f5b65b",
+  "message_count": 4
+}
+
+[2026-12-02T13:28:51.290-05:00] broker_response
+{
+  "session_id_origin": "2b87b444879d4f6eb19c3791e8f5b65b",
+  "seconds": 0.9891716999991331,
+  "http_status": null
+}
+
+[2026-12-02T13:28:55.993-05:00] broker_request
+{
+  "session_id_origin": "289930cbce21487bb4ad1adb42735ea8",
+  "message_count": 2
+}
+
+[2026-12-02T13:28:57.828-05:00] broker_response
+{
+  "session_id_origin": "289930cbce21487bb4ad1adb42735ea8",
+  "seconds": 1.8265014999778941,
+  "http_status": null
+}
+
+[2026-12-02T13:28:57.923-05:00] broker_request
+{
+  "session_id_origin": "289930cbce21487bb4ad1adb42735ea8",
+  "message_count": 4
+}
+
+[2026-12-02T13:29:00.876-05:00] broker_response
+{
+  "session_id_origin": "289930cbce21487bb4ad1adb42735ea8",
+  "seconds": 2.949095699994359,
+  "http_status": null
+}
+
+[2026-12-02T13:29:00.951-05:00] broker_request
+{
+  "session_id_origin": "289930cbce21487bb4ad1adb42735ea8",
+  "message_count": 6
+}
+
+[2026-12-02T13:29:01.826-05:00] broker_response
+{
+  "session_id_origin": "289930cbce21487bb4ad1adb42735ea8",
+  "seconds": 0.8829461999994237,
+  "http_status": null
+}
+
+[2026-12-02T13:29:02.153-05:00] broker_request
+{
+  "session_id_origin": "289930cbce21487bb4ad1adb42735ea8",
+  "message_count": 8
+}
+
+[2026-12-02T13:29:02.734-05:00] broker_response
+{
+  "session_id_origin": "289930cbce21487bb4ad1adb42735ea8",
+  "seconds": 0.5810289999935776,
+  "http_status": null
+}
+
+[2026-12-02T13:29:11.247-05:00] broker_request
+{
+  "session_id_origin": "289930cbce21487bb4ad1adb42735ea8",
+  "message_count": 10
+}
+
+[2026-12-02T13:29:14.477-05:00] broker_response
+{
+  "session_id_origin": "289930cbce21487bb4ad1adb42735ea8",
+  "seconds": 3.2286801999725867,
+  "http_status": null
+}
+
+[2026-12-02T13:29:26.769-05:00] broker_request
+{
+  "session_id_origin": "826c065251bd48ca85c9879681e79770",
+  "message_count": 2
+}
+
+[2026-12-02T13:29:29.243-05:00] broker_response
+{
+  "session_id_origin": "826c065251bd48ca85c9879681e79770",
+  "seconds": 2.4774711999925785,
+  "http_status": null
+}
+
+[2026-12-02T13:29:29.294-05:00] broker_request
+{
+  "session_id_origin": "826c065251bd48ca85c9879681e79770",
+  "message_count": 4
+}
+
+[2026-12-02T13:29:31.173-05:00] broker_response
+{
+  "session_id_origin": "826c065251bd48ca85c9879681e79770",
+  "seconds": 1.8859350999991875,
+  "http_status": null
+}
+
+[2026-12-02T13:29:35.312-05:00] broker_request
+{
+  "session_id_origin": "8fcbd612bc764594b6442dc7429e03d3",
+  "message_count": 2
+}
+
+[2026-12-02T13:29:37.004-05:00] broker_response
+{
+  "session_id_origin": "8fcbd612bc764594b6442dc7429e03d3",
+  "seconds": 1.6781788000080269,
+  "http_status": null
+}
+
+[2026-12-02T13:29:37.124-05:00] broker_request
+{
+  "session_id_origin": "8fcbd612bc764594b6442dc7429e03d3",
+  "message_count": 4
+}
+
+[2026-12-02T13:29:39.167-05:00] broker_response
+{
+  "session_id_origin": "8fcbd612bc764594b6442dc7429e03d3",
+  "seconds": 2.042882500012638,
+  "http_status": null
+}
+
+[2026-12-02T13:29:39.213-05:00] broker_request
+{
+  "session_id_origin": "8fcbd612bc764594b6442dc7429e03d3",
+  "message_count": 6
+}
+
+[2026-12-02T13:29:39.950-05:00] broker_response
+{
+  "session_id_origin": "8fcbd612bc764594b6442dc7429e03d3",
+  "seconds": 0.7398284999944735,
+  "http_status": null
+}
+
+[2026-12-02T13:29:40.405-05:00] broker_request
+{
+  "session_id_origin": "8fcbd612bc764594b6442dc7429e03d3",
+  "message_count": 8
+}
+
+[2026-12-02T13:29:41.002-05:00] broker_response
+{
+  "session_id_origin": "8fcbd612bc764594b6442dc7429e03d3",
+  "seconds": 0.6120088000025135,
+  "http_status": null
+}
+
+[2026-12-02T13:29:49.766-05:00] broker_request
+{
+  "session_id_origin": "8fcbd612bc764594b6442dc7429e03d3",
+  "message_count": 10
+}
+
+[2026-12-02T13:29:51.865-05:00] broker_response
+{
+  "session_id_origin": "8fcbd612bc764594b6442dc7429e03d3",
+  "seconds": 2.1057749000028707,
+  "http_status": null
+}
+
+[2026-12-02T13:30:04.078-05:00] broker_request
+{
+  "session_id_origin": "ae39c8d31d554431ad02fe9fe19b50d9",
+  "message_count": 2
+}
+
+[2026-12-02T13:30:06.476-05:00] broker_response
+{
+  "session_id_origin": "ae39c8d31d554431ad02fe9fe19b50d9",
+  "seconds": 2.38876750000054,
+  "http_status": null
+}
+
+[2026-12-02T13:30:06.510-05:00] broker_request
+{
+  "session_id_origin": "ae39c8d31d554431ad02fe9fe19b50d9",
+  "message_count": 4
+}
+
+[2026-12-02T13:30:08.247-05:00] broker_response
+{
+  "session_id_origin": "ae39c8d31d554431ad02fe9fe19b50d9",
+  "seconds": 1.748612099996535,
+  "http_status": null
+}
+
+[2026-12-02T13:30:13.185-05:00] broker_request
+{
+  "session_id_origin": "e411fb61860744d6b88f627a7b313715",
+  "message_count": 2
+}
+
+[2026-12-02T13:30:15.348-05:00] broker_response
+{
+  "session_id_origin": "e411fb61860744d6b88f627a7b313715",
+  "seconds": 2.161753199994564,
+  "http_status": null
+}
+
+[2026-12-02T13:30:15.452-05:00] broker_request
+{
+  "session_id_origin": "e411fb61860744d6b88f627a7b313715",
+  "message_count": 4
+}
+
+[2026-12-02T13:30:19.832-05:00] broker_response
+{
+  "session_id_origin": "e411fb61860744d6b88f627a7b313715",
+  "seconds": 4.37911300000269,
+  "http_status": null
+}
+
+[2026-12-02T13:30:19.927-05:00] broker_request
+{
+  "session_id_origin": "e411fb61860744d6b88f627a7b313715",
+  "message_count": 6
+}
+
+[2026-12-02T13:30:20.664-05:00] broker_response
+{
+  "session_id_origin": "e411fb61860744d6b88f627a7b313715",
+  "seconds": 0.7369615000206977,
+  "http_status": null
+}
+
+[2026-12-02T13:30:21.148-05:00] broker_request
+{
+  "session_id_origin": "e411fb61860744d6b88f627a7b313715",
+  "message_count": 8
+}
+
+[2026-12-02T13:30:21.823-05:00] broker_response
+{
+  "session_id_origin": "e411fb61860744d6b88f627a7b313715",
+  "seconds": 0.6863119000045117,
+  "http_status": null
+}
+
+[2026-12-02T13:30:31.558-05:00] broker_request
+{
+  "session_id_origin": "e411fb61860744d6b88f627a7b313715",
+  "message_count": 10
+}
+
+[2026-12-02T13:30:35.696-05:00] broker_response
+{
+  "session_id_origin": "e411fb61860744d6b88f627a7b313715",
+  "seconds": 4.127472399995895,
+  "http_status": null
+}
+
+[2026-12-02T13:30:48.771-05:00] broker_request
+{
+  "session_id_origin": "2f8433d851604211b507879971de4847",
+  "message_count": 2
+}
+
+[2026-12-02T13:30:51.045-05:00] broker_response
+{
+  "session_id_origin": "2f8433d851604211b507879971de4847",
+  "seconds": 2.2849864999880083,
+  "http_status": null
+}
+
+[2026-12-02T13:30:51.099-05:00] broker_request
+{
+  "session_id_origin": "2f8433d851604211b507879971de4847",
+  "message_count": 4
+}
+
+[2026-12-02T13:30:52.690-05:00] broker_response
+{
+  "session_id_origin": "2f8433d851604211b507879971de4847",
+  "seconds": 1.5896033000026364,
+  "http_status": null
+}
+
+[2026-12-02T13:30:57.534-05:00] broker_request
+{
+  "session_id_origin": "7acaf2014ab349f9a404c341fcef3686",
+  "message_count": 2
+}
+
+[2026-12-02T13:31:01.438-05:00] broker_response
+{
+  "session_id_origin": "7acaf2014ab349f9a404c341fcef3686",
+  "seconds": 3.907086499995785,
+  "http_status": null
+}
+
+[2026-12-02T13:31:01.556-05:00] broker_request
+{
+  "session_id_origin": "7acaf2014ab349f9a404c341fcef3686",
+  "message_count": 4
+}
+
+[2026-12-02T13:31:02.518-05:00] broker_response
+{
+  "session_id_origin": "7acaf2014ab349f9a404c341fcef3686",
+  "seconds": 0.9710944000107702,
+  "http_status": null
+}
+
+[2026-12-02T13:31:03.100-05:00] broker_request
+{
+  "session_id_origin": "7acaf2014ab349f9a404c341fcef3686",
+  "message_count": 6
+}
+
+[2026-12-02T13:31:03.852-05:00] broker_response
+{
+  "session_id_origin": "7acaf2014ab349f9a404c341fcef3686",
+  "seconds": 0.7561659000057261,
+  "http_status": null
+}
+
+[2026-12-02T13:31:13.102-05:00] broker_request
+{
+  "session_id_origin": "7acaf2014ab349f9a404c341fcef3686",
+  "message_count": 8
+}
+
+[2026-12-02T13:31:15.015-05:00] broker_response
+{
+  "session_id_origin": "7acaf2014ab349f9a404c341fcef3686",
+  "seconds": 1.913829800003441,
+  "http_status": null
+}
+
+[2026-12-02T13:31:15.046-05:00] broker_request
+{
+  "session_id_origin": "7acaf2014ab349f9a404c341fcef3686",
+  "message_count": 10
+}
+
+[2026-12-02T13:31:16.130-05:00] broker_response
+{
+  "session_id_origin": "7acaf2014ab349f9a404c341fcef3686",
+  "seconds": 1.0719870000029914,
+  "http_status": null
+}
+
+[2026-12-02T13:31:29.358-05:00] broker_request
+{
+  "session_id_origin": "ac86178b81144053a5846c1bb968a75c",
+  "message_count": 2
+}
+
+[2026-12-02T13:31:31.663-05:00] broker_response
+{
+  "session_id_origin": "ac86178b81144053a5846c1bb968a75c",
+  "seconds": 2.306612899992615,
+  "http_status": null
+}
+
+[2026-12-02T13:31:31.701-05:00] broker_request
+{
+  "session_id_origin": "ac86178b81144053a5846c1bb968a75c",
+  "message_count": 4
+}
+
+[2026-12-02T13:31:33.907-05:00] broker_response
+{
+  "session_id_origin": "ac86178b81144053a5846c1bb968a75c",
+  "seconds": 2.207141099992441,
+  "http_status": null
+}
+
+[2026-12-02T13:31:38.686-05:00] broker_request
+{
+  "session_id_origin": "b62fe97e0e7d43b5a7a986632610f1d8",
+  "message_count": 2
+}
+
+[2026-12-02T13:31:40.615-05:00] broker_response
+{
+  "session_id_origin": "b62fe97e0e7d43b5a7a986632610f1d8",
+  "seconds": 1.9359591999964323,
+  "http_status": null
+}
+
+[2026-12-02T13:31:40.730-05:00] broker_request
+{
+  "session_id_origin": "b62fe97e0e7d43b5a7a986632610f1d8",
+  "message_count": 4
+}
+
+[2026-12-02T13:31:43.593-05:00] broker_response
+{
+  "session_id_origin": "b62fe97e0e7d43b5a7a986632610f1d8",
+  "seconds": 2.8689101000200026,
+  "http_status": null
+}
+
+[2026-12-02T13:31:43.685-05:00] broker_request
+{
+  "session_id_origin": "b62fe97e0e7d43b5a7a986632610f1d8",
+  "message_count": 6
+}
+
+[2026-12-02T13:31:44.408-05:00] broker_response
+{
+  "session_id_origin": "b62fe97e0e7d43b5a7a986632610f1d8",
+  "seconds": 0.7344586999970488,
+  "http_status": null
+}
+
+[2026-12-02T13:31:44.987-05:00] broker_request
+{
+  "session_id_origin": "b62fe97e0e7d43b5a7a986632610f1d8",
+  "message_count": 8
+}
+
+[2026-12-02T13:31:45.553-05:00] broker_response
+{
+  "session_id_origin": "b62fe97e0e7d43b5a7a986632610f1d8",
+  "seconds": 0.5765315000026021,
+  "http_status": null
+}
+
+[2026-12-02T13:31:54.316-05:00] broker_request
+{
+  "session_id_origin": "b62fe97e0e7d43b5a7a986632610f1d8",
+  "message_count": 10
+}
+
+[2026-12-02T13:31:55.900-05:00] broker_response
+{
+  "session_id_origin": "b62fe97e0e7d43b5a7a986632610f1d8",
+  "seconds": 1.573699000000488,
+  "http_status": null
+}
+
+[2026-12-02T13:31:55.946-05:00] broker_request
+{
+  "session_id_origin": "b62fe97e0e7d43b5a7a986632610f1d8",
+  "message_count": 12
+}
+
+[2026-12-02T13:31:58.642-05:00] broker_response
+{
+  "session_id_origin": "b62fe97e0e7d43b5a7a986632610f1d8",
+  "seconds": 2.692868999991333,
+  "http_status": null
+}
+
+[2026-12-02T13:32:11.988-05:00] broker_request
+{
+  "session_id_origin": "e8f31e1cb3394fde94b248d4adc7fb2b",
+  "message_count": 2
+}
+
+[2026-12-02T13:32:14.582-05:00] broker_response
+{
+  "session_id_origin": "e8f31e1cb3394fde94b248d4adc7fb2b",
+  "seconds": 2.595519199996488,
+  "http_status": null
+}
+
+[2026-12-02T13:32:14.636-05:00] broker_request
+{
+  "session_id_origin": "e8f31e1cb3394fde94b248d4adc7fb2b",
+  "message_count": 4
+}
+
+[2026-12-02T13:32:16.462-05:00] broker_response
+{
+  "session_id_origin": "e8f31e1cb3394fde94b248d4adc7fb2b",
+  "seconds": 1.8392941000056453,
+  "http_status": null
+}
+
+[2026-12-02T13:32:20.869-05:00] broker_request
+{
+  "session_id_origin": "c84fe1f206fe484c8d2cc7ab11ed4a88",
+  "message_count": 2
+}
+
+[2026-12-02T13:32:23.244-05:00] broker_response
+{
+  "session_id_origin": "c84fe1f206fe484c8d2cc7ab11ed4a88",
+  "seconds": 2.382758699997794,
+  "http_status": null
+}
+
+[2026-12-02T13:32:23.391-05:00] broker_request
+{
+  "session_id_origin": "c84fe1f206fe484c8d2cc7ab11ed4a88",
+  "message_count": 4
+}
+
+[2026-12-02T13:32:27.187-05:00] broker_response
+{
+  "session_id_origin": "c84fe1f206fe484c8d2cc7ab11ed4a88",
+  "seconds": 3.801217000000179,
+  "http_status": null
+}
+
+[2026-12-02T13:32:27.302-05:00] broker_request
+{
+  "session_id_origin": "c84fe1f206fe484c8d2cc7ab11ed4a88",
+  "message_count": 6
+}
+
+[2026-12-02T13:32:28.219-05:00] broker_response
+{
+  "session_id_origin": "c84fe1f206fe484c8d2cc7ab11ed4a88",
+  "seconds": 0.9200645000091754,
+  "http_status": null
+}
+
+[2026-12-02T13:32:28.786-05:00] broker_request
+{
+  "session_id_origin": "c84fe1f206fe484c8d2cc7ab11ed4a88",
+  "message_count": 8
+}
+
+[2026-12-02T13:32:29.652-05:00] broker_response
+{
+  "session_id_origin": "c84fe1f206fe484c8d2cc7ab11ed4a88",
+  "seconds": 0.8759689000144135,
+  "http_status": null
+}
+
+[2026-12-02T13:32:40.310-05:00] broker_request
+{
+  "session_id_origin": "c84fe1f206fe484c8d2cc7ab11ed4a88",
+  "message_count": 10
+}
+
+[2026-12-02T13:32:42.072-05:00] broker_response
+{
+  "session_id_origin": "c84fe1f206fe484c8d2cc7ab11ed4a88",
+  "seconds": 1.751750900002662,
+  "http_status": null
+}
+
+[2026-12-02T13:32:56.228-05:00] broker_request
+{
+  "session_id_origin": "0cfb4cca0841426b9c0094f30342d90b",
+  "message_count": 2
+}
+
+[2026-12-02T13:32:58.828-05:00] broker_response
+{
+  "session_id_origin": "0cfb4cca0841426b9c0094f30342d90b",
+  "seconds": 2.61146829999052,
+  "http_status": null
+}
+
+[2026-12-02T13:32:58.877-05:00] broker_request
+{
+  "session_id_origin": "0cfb4cca0841426b9c0094f30342d90b",
+  "message_count": 4
+}
+
+[2026-12-02T13:33:00.667-05:00] broker_response
+{
+  "session_id_origin": "0cfb4cca0841426b9c0094f30342d90b",
+  "seconds": 1.7987336000078358,
+  "http_status": null
+}

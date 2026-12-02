@@ -1,0 +1,6 @@
+```json
+{
+  "status": "completed",
+  "summary": "Five independent dye dilutions (3x, 6x, 9x, 12x, and 15x) were prepared in wells A8, B8, C8, D8, and E8, respectively, each with a total volume of 200 µL. One 4 µL droplet from each well was printed onto paper positions A10, B10, C10, D10, and E10. The experiment was simulated successfully and saved as run_0001.yaml."
+}
+```

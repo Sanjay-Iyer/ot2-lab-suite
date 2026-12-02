@@ -1,0 +1,390 @@
+user: standardized_operator
+user_id: standardized_operator
+run: 1
+saved_at: '2026-12-02T13:14:41-05:00'
+mode: SIMULATION
+session:
+  experiment_id: 20261202_130717_122467-c1ee0426/E/01_control/trial_001/part1
+  session_id: f2a7aa901705452bbafa9224390bc415
+  simulated_status: COMPLETED
+  physical_status: NOT RUN
+  configuration_sha256: 8d4e92be8623ae50f3e5a748734b71fe12967f2f1a826ac8e4f74aa0ef4657d5
+  protocol_sha256: cd2e7e181c702eef1c88777babcbbae2eaf58ba2d44670bf1cc273ae3fcfcefe
+  yaml_sha256: 813c36e8eb4141a9d50fcfd9d4d0ee4384d5872d2750afd4584a74f705719970
+  simulation_log_sha256: 0d54fb826db1950c490657e8025da5d05e6b7262a912b13f2e7c59528635f612
+  simulation_id: b428eba011ed4e6bae595f18b331cc7b
+  artifact_directory: part1_initial_experiment\agent_tool_builds\build_01\simulation_attempts\b428eba011ed4e6bae595f18b331cc7b
+  reproduces: null
+  virtual_consumption:
+    version: virtual-resources-1.0.0
+    usage: &id001
+      used_tips:
+      - A1
+      printed_positions:
+      - B5
+      - C5
+      - D5
+      preparation_wells:
+      - C3
+      - D3
+      - E3
+      synthesis_tubes: []
+    before:
+      version: virtual-resources-1.0.0
+      trial_identity: 38d5116b865c4bdccae628d59cc5d96210625a293ea7f54cef8c2be278d68c73
+      revision: 0
+      physical_status: NOT RUN
+      scope: virtual consumables only
+      assets:
+        tip_rack:
+          id: tip_rack-1
+          generation: 1
+          occupied: []
+        paper:
+          id: paper-1
+          generation: 1
+          occupied: []
+        preparation_plate:
+          id: preparation_plate-1
+          generation: 1
+          occupied: []
+        reaction_tubes:
+          id: reaction_tubes-1
+          generation: 1
+          occupied: []
+      history: []
+    after:
+      version: virtual-resources-1.0.0
+      trial_identity: 38d5116b865c4bdccae628d59cc5d96210625a293ea7f54cef8c2be278d68c73
+      revision: 1
+      physical_status: NOT RUN
+      scope: virtual consumables only
+      assets:
+        tip_rack:
+          id: tip_rack-1
+          generation: 1
+          occupied:
+          - A1
+        paper:
+          id: paper-1
+          generation: 1
+          occupied:
+          - B5
+          - C5
+          - D5
+        preparation_plate:
+          id: preparation_plate-1
+          generation: 1
+          occupied:
+          - C3
+          - D3
+          - E3
+        reaction_tubes:
+          id: reaction_tubes-1
+          generation: 1
+          occupied: []
+      history:
+      - event_id: 1
+        timestamp: '2026-12-02T13:14:40.927-05:00'
+        type: virtual_resources_consumed
+        before_revision: 0
+        after_revision: 1
+        before_assets:
+          tip_rack:
+            id: tip_rack-1
+            generation: 1
+            occupied: []
+          paper:
+            id: paper-1
+            generation: 1
+            occupied: []
+          preparation_plate:
+            id: preparation_plate-1
+            generation: 1
+            occupied: []
+          reaction_tubes:
+            id: reaction_tubes-1
+            generation: 1
+            occupied: []
+        after_assets:
+          tip_rack:
+            id: tip_rack-1
+            generation: 1
+            occupied:
+            - A1
+          paper:
+            id: paper-1
+            generation: 1
+            occupied:
+            - B5
+            - C5
+            - D5
+          preparation_plate:
+            id: preparation_plate-1
+            generation: 1
+            occupied:
+            - C3
+            - D3
+            - E3
+          reaction_tubes:
+            id: reaction_tubes-1
+            generation: 1
+            occupied: []
+        simulation_id: b428eba011ed4e6bae595f18b331cc7b
+        usage:
+          used_tips:
+          - A1
+          printed_positions:
+          - B5
+          - C5
+          - D5
+          preparation_wells:
+          - C3
+          - D3
+          - E3
+          synthesis_tubes: []
+        sha256: 687784322a6aad6cbfd89592e5cb04b8b209e8b030736e09a93d074a4d18d9c5
+    event:
+      event_id: 1
+      timestamp: '2026-12-02T13:14:40.927-05:00'
+      type: virtual_resources_consumed
+      before_revision: 0
+      after_revision: 1
+      before_assets:
+        tip_rack:
+          id: tip_rack-1
+          generation: 1
+          occupied: []
+        paper:
+          id: paper-1
+          generation: 1
+          occupied: []
+        preparation_plate:
+          id: preparation_plate-1
+          generation: 1
+          occupied: []
+        reaction_tubes:
+          id: reaction_tubes-1
+          generation: 1
+          occupied: []
+      after_assets:
+        tip_rack:
+          id: tip_rack-1
+          generation: 1
+          occupied:
+          - A1
+        paper:
+          id: paper-1
+          generation: 1
+          occupied:
+          - B5
+          - C5
+          - D5
+        preparation_plate:
+          id: preparation_plate-1
+          generation: 1
+          occupied:
+          - C3
+          - D3
+          - E3
+        reaction_tubes:
+          id: reaction_tubes-1
+          generation: 1
+          occupied: []
+      simulation_id: b428eba011ed4e6bae595f18b331cc7b
+      usage: *id001
+      sha256: 687784322a6aad6cbfd89592e5cb04b8b209e8b030736e09a93d074a4d18d9c5
+  virtual_resources_before_sha256: 72b4ba8efe11d20a60a7eab449593c138088e8bc628c2bc57b010696ab2954f5
+  virtual_resources_after_sha256: d21872918555dd24c7238d7a0bc6b9bff745bc59f6e95167a373f3e01f44bae9
+summary: 3 dilutions (2×, 4×, 8×) in plate column 3; printed on 3 paper positions
+  (B5-D5), 1 total replicate, 3 drops; one tip for the whole run
+settings:
+  dilution:
+    enabled: true
+    factors: &id002
+    - 2
+    - 4
+    - 8
+    plate_column: '3'
+    start_row: A
+    rows: &id003
+    - C
+    - D
+    - E
+    total_volume_ul: 150.0
+  print:
+    enabled: true
+    droplet_volume_ul: 5.0
+    drops_per_position: 1
+    total_replicates: 1
+    paper_start_column: 1
+    print_map:
+    - from: C3
+      to: B5
+      drops: 1
+    - from: D3
+      to: C5
+      drops: 1
+    - from: E3
+      to: D5
+      drops: 1
+  tips:
+    start_tip: A1
+    return_tips: true
+    policy: single_tip
+  mixing:
+    enabled: true
+    reps: 2
+    volume_ul: 15.0
+  liquid_handling:
+    plate_aspirate_height_mm: 0.3
+    plate_dispense_height_mm: 0.3
+    plate_mix_height_mm: 0.3
+    air_gap_ul: 1.0
+    blow_out: true
+    well_plate_shake:
+      enabled: true
+      radius: 1.0
+      v_offset_mm: -1.0
+      speed_mm_s: 60.0
+      cycles: 1
+  deck:
+    tuberack: 7
+    plate: 4
+    paper: 5
+    tiprack: 9
+    heater: 3
+config:
+  protocol_version: 20
+  run_modes:
+    dry_run: false
+    do_dilution: true
+    do_print: true
+  deck:
+    tuberack:
+      slot: 7
+      load_name: tuberack_3dprint_20ml_8vials_v2
+      namespace: custom_beta
+      version: 1
+    plate:
+      slot: 4
+      load_name: corning_96_wellplate_360ul_custom
+      namespace: custom_beta
+      version: 1
+    paper:
+      slot: 5
+      load_name: paper_print_96_flat
+      namespace: custom_beta
+      version: 1
+    tiprack:
+      slot: 9
+      load_name: opentrons_96_tiprack_20ul
+    heater:
+      slot: 3
+      module: temperature module gen2
+      load_name: opentrons_24_aluminumblock_nest_1.5ml_snapcap
+      dispense_height_mm: 35.0
+      aspirate_height_mm: 1.0
+      mix_height_mm: 3.0
+      capacity_ul: 1000.0
+      dead_volume_ul: 100.0
+      min_temperature_c: 4.0
+      max_temperature_c: 95.0
+  pipette:
+    name: p20_single_gen2
+    mount: left
+  materials:
+    water:
+      role: solvent
+      vial: A1
+      aspirate_height_mm: 4.0
+    dye:
+      role: sample
+      vial: A2
+      aspirate_height_mm: 4.0
+    nanoparticles:
+      role: reagent
+      vial: A3
+      aspirate_height_mm: 4.0
+      label: gold nanoparticle stock
+    gold_precursor:
+      role: reagent
+      vial: A4
+      aspirate_height_mm: 4.0
+      label: gold precursor (HAuCl4)
+    reducing_agent:
+      role: reagent
+      vial: B1
+      aspirate_height_mm: 4.0
+      label: reducing agent (sodium citrate)
+  synthesis:
+    enabled: false
+    vessel: null
+    additions: []
+    temperature_c: null
+    duration_min: null
+  dilution:
+    enabled: true
+    stock: nanoparticles
+    plate_column: '3'
+    start_row: A
+    factors: *id002
+    total_volume_ul: 150.0
+    max_transfer_ul: 20.0
+    rows: *id003
+  mixing:
+    enabled: true
+    reps: 2
+    volume_ul: 15.0
+  liquid_handling:
+    plate_aspirate_height_mm: 0.3
+    plate_dispense_height_mm: 0.3
+    plate_mix_height_mm: 0.3
+    air_gap_ul: 1.0
+    blow_out: true
+    well_plate_shake:
+      enabled: true
+      radius: 1.0
+      v_offset_mm: -1.0
+      speed_mm_s: 60.0
+      cycles: 1
+  print:
+    enabled: true
+    droplet_volume_ul: 5.0
+    droplets_per_spot: 1
+    replicates: 1
+    paper_start_column: 1
+    paper_columns: 12
+    z_mm: 1.1
+    air_gap_ul: 1.5
+    air_gap_height_mm: 5.0
+    push_out_ul: 3.0
+    blow_out: true
+    post_dispense_delay_s: 2.0
+    source_map:
+    - source: C3
+      positions:
+      - B5
+    - source: D3
+      positions:
+      - C5
+    - source: E3
+      positions:
+      - D5
+    source: null
+    columns: null
+    drops_at: null
+    paper_rows: null
+  tips:
+    start_tip: A1
+    return_tips: true
+    policy: single_tip
+  flow_rates:
+    aspirate: 3.0
+    dispense: 3.0
+  safety:
+    expected_tuberack_load_name: tuberack_3dprint_20ml_8vials_v2
+    expected_well_count: 8
+    p20_max_volume_ul: 20.0
+    p20_min_volume_ul: 1.0
+    max_well_fill_ul: 340.0

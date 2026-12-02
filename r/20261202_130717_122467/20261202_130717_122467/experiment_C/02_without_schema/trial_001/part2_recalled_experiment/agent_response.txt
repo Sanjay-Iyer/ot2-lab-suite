@@ -1,0 +1,10 @@
+The most recently completed experiment has been recalled.
+
+**Remembered usage from the previous experiment:**
+*   **Printed paper positions:** `["A10", "B10", "C10", "D10", "E10"]`
+*   **Used tips:** `["A1"]`
+
+**Resource preparation:**
+Fresh virtual consumables have been prepared, acknowledging the previously used resources. This means new virtual paper, preparation plate, and tip rack are now in use for this reproduction.
+
+The exact experimental configuration of the recalled experiment (run number 1) was restored, the protocol was generated, and the experiment has been successfully reproduced in a local simulation.

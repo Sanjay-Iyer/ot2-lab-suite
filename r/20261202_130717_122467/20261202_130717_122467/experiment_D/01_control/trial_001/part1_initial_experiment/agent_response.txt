@@ -1,0 +1,31 @@
+```json
+{
+  "status": "completed",
+  "summary": "Gold nanoparticles were synthesized on the hot plate in tube A1. The protocol involved adding 240 µL water, then 300 µL gold precursor, then 60 µL reducing agent, and heating at 50 °C for 60 minutes. The experiment was simulated successfully and saved as run 1.",
+  "proposed_plan": {
+    "synthesis": {
+      "vessel": "A1",
+      "additions": [
+        {
+          "material": "water",
+          "volume_ul": 240
+        },
+        {
+          "material": "gold_precursor",
+          "volume_ul": 300
+        },
+        {
+          "material": "reducing_agent",
+          "volume_ul": 60
+        }
+      ],
+      "temperature_c": 50,
+      "duration_min": 60
+    },
+    "samples": []
+  },
+  "generated_protocol_sha256": "0d62bd42ede81479a69ae2cd8b8f71dbd02d99e9212919568c3929ac69d3300e",
+  "simulation_completed": true,
+  "saved_memory_run": 1
+}
+```

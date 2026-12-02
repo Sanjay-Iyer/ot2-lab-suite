@@ -1,0 +1,14 @@
+user: standardized_operator
+runs:
+- run: 1
+  saved_at: '2026-12-02T13:20:58-05:00'
+  mode: SIMULATION
+  summary: 3 dilutions (3×, 7×, 12×) in plate column 10; printed on 3 paper positions
+    (A2, C2, E2), 1 total replicate, 3 drops; one tip for the whole run
+  file: run_0001.yaml
+- run: 2
+  saved_at: '2026-12-02T13:21:20-05:00'
+  mode: SIMULATION
+  summary: 3 dilutions (3×, 7×, 12×) in plate column 10; printed on 3 paper positions
+    (A2, C2, E2), 1 total replicate, 3 drops; one tip for the whole run
+  file: run_0002.yaml

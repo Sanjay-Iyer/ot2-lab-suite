@@ -1,0 +1,9 @@
+{
+  "status": "failed",
+  "summary": "The experiment plan could not be set because the `set_experiment_plan` tool is unavailable. I am unable to generate the protocol, simulate the experiment, or save the configuration.",
+  "source_memory_run": null,
+  "generated_protocol_sha256": null,
+  "simulation_completed": null,
+  "saved_memory_run": null,
+  "proposed_plan": null
+}

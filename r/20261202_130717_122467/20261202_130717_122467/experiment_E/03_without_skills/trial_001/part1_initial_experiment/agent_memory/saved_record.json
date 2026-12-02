@@ -1,0 +1,9 @@
+{
+  "run": 1,
+  "saved_at": "2026-12-02T13:24:44-05:00",
+  "mode": "SIMULATION",
+  "summary": "3 dilutions (2×, 4×, 8×) in plate column 3; printed on 3 paper positions (B5-D5), 1 total replicate, 3 drops; one tip for the whole run",
+  "file": "run_0001.yaml",
+  "simulation_id": "20ba7fb52f754b83ac5721243500cecd",
+  "reproduces": null
+}

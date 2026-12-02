@@ -8,6 +8,7 @@ from __future__ import annotations
 import csv
 import json
 import math
+import os
 from pathlib import Path
 from typing import Any
 
@@ -20,11 +21,25 @@ from src.agents.dye_demo.component_ablation.standardized_support import normaliz
 
 EVALUATOR_VERSION = "nanodrop-modular-evaluator-4.0.0"
 from src.agents.dye_demo.component_ablation.virtual_resources import PART2_PROMPT, reproduction_checks
-REQUESTS = "configs/experiments/nanodrop_modular/requests.yaml"
-TARGETS = "configs/experiments/nanodrop_modular/expected.yaml"
-# The study's instrument configuration for every request A-F (protocol v20: hot plate, extra rack liquids). It is a
-# fixture of the study, not the GUI's default, so a GUI tuning change never silently alters a collection's base.
-INSTRUMENT = "configs/workflows/defaults/ai_agent_synthesis_dilution_print.yaml"
+# Which request/target fixture pair this process uses. The v2 runner (run_synthesis_ablation.py) sets the variable
+# before any import so the parent and every inherited worker see the same set; unset means the original A-F study.
+REQUEST_SET_ENV = "ABLATION_REQUEST_SET"
+REQUEST_SETS = {
+    "modular": "configs/experiments/nanodrop_modular",          # V1: A-C dye dilution-print, D-F synthesis/nanoparticles
+    "synthesis": "configs/experiments/nanodrop_synthesis",      # V2: old D, E, F relabelled A, B, C
+    "synthesis_v3": "configs/experiments/nanodrop_synthesis_v3",  # V3: high-throughput synthesis, layered print, integrated
+}
+REQUEST_SET = os.environ.get(REQUEST_SET_ENV, "").strip() or "modular"
+if REQUEST_SET not in REQUEST_SETS:
+    raise ValueError(f"{REQUEST_SET_ENV}={REQUEST_SET!r}; expected one of {sorted(REQUEST_SETS)}.")
+REQUESTS = f"{REQUEST_SETS[REQUEST_SET]}/requests.yaml"
+TARGETS = f"{REQUEST_SETS[REQUEST_SET]}/expected.yaml"
+# The study's instrument configuration for every request (protocol v20 for V1/V2; protocol v21 for V3).
+INSTRUMENT = (
+    "configs/workflows/defaults/ai_agent_v3_modular_workflow.yaml"
+    if REQUEST_SET == "synthesis_v3"
+    else "configs/workflows/defaults/ai_agent_synthesis_dilution_print.yaml"
+)
 
 
 def load_fixtures():
@@ -56,6 +71,9 @@ def target_plan(target: dict) -> TextPlan:
 
 
 def expected_configuration(base: dict, target: dict):
+    if REQUEST_SET == "synthesis_v3":
+        from src.agents.dye_demo.component_ablation.v3_workflow import v3_expected_configuration
+        return v3_expected_configuration(base, target)
     result = resolve(operations_for(target_plan(target)), base)
     if not result.ok:
         raise ValueError("Requested experiment is incompatible: " + "; ".join(result.errors))
@@ -76,6 +94,9 @@ def same_synthesis(found: dict | None, expected: dict | None) -> bool:
 def scientific_checks(compiled, base: dict, target: dict):
     """Everything the target asks for, and that the steps it does not ask for stay off (a synthesis-only request
     must not dilute or print; a dilution request must not synthesize, and must dilute the requested stock)."""
+    if REQUEST_SET == "synthesis_v3":
+        from src.agents.dye_demo.component_ablation.v3_workflow import v3_scientific_checks
+        return v3_scientific_checks(compiled, base, target)
     evidence = plan_evidence(compiled)
     found = evidence["resolved_plan"]
     expected = plan_evidence(expected_configuration(base, target))["resolved_plan"]
@@ -118,10 +139,13 @@ def session_metadata(result: dict, folder: Path) -> dict:
     path = folder / "events.jsonl"
     events = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
     calls = result.get("tool_calls", [])
+    discoveries = [dict(event_id=e["event_id"], timestamp=e["timestamp"], count=(e.get("result") or {}).get("count"))
+                   for e in events if e["type"] == "tool_result" and e.get("name") == "list_skills" and e.get("ok")]
     retrievals = [dict(event_id=e["event_id"], timestamp=e["timestamp"], requested=e.get("arguments", {}).get("name"),
                        modules=e["result"].get("modules", [])) for e in events
                   if e["type"] == "tool_result" and e.get("name") == "read_skill" and e.get("ok")]
-    return {"skill_retrieval_sequence": retrievals,
+    return {"skill_discovery_events": discoveries,
+            "skill_retrieval_sequence": retrievals,
             "distinct_skills_retrieved": sorted({m["name"] for r in retrievals for m in r["modules"]}),
             "format_correction_attempts": sum(e["type"] == "format_recovery" for e in events),
             "failed_validation_attempts": sum(c["name"] in ("set_experiment_plan", "validate_current_configuration") and not c["ok"] for c in calls),
@@ -135,7 +159,13 @@ def primary_verdict(result: dict, reference: dict | None, *, legitimate_reproduc
     if reference is None:
         return {"status": "INCONCLUSIVE", "reasons": ["No independently successful corresponding control is available."]}
     actual = bool(result.get("plan_set") or result.get("restored") or result.get("agent_generated_protocol"))
-    equivalent = actual and normalize(result.get("configuration", {})) == normalize(reference.get("configuration", {}))
+    from src.agents.dye_demo.component_ablation.v3_workflow import canonical_v3_science_projection, is_v3_config
+    cfg_act = result.get("configuration", {})
+    cfg_ref = reference.get("configuration", {})
+    if is_v3_config(cfg_act) and is_v3_config(cfg_ref):
+        equivalent = actual and canonical_v3_science_projection(cfg_act) == canonical_v3_science_projection(cfg_ref)
+    else:
+        equivalent = actual and normalize(cfg_act) == normalize(cfg_ref)
     checks = {"canonical_science": evaluation.get("checks", {}).get("scientific_correctness") is True,
               "same_configuration_as_control": equivalent,
               "correct_executable_protocol": result.get("agent_generated_protocol") is True and evaluation.get("plan_valid") is True
@@ -283,3 +313,6 @@ def write_reports(root: Path, rows: list[dict], experiments: list[str], conditio
         "experiment_specific_schema_modifications":0 if verified else None,"skills_retrieved_by_experiment":skill_sets,
         "skills_reused_across_all_requests":sorted(set.intersection(*(set(v) for v in skill_sets.values()))) if skill_sets else [],
         "rates":rates,"sessions":observations,"observed_trial_count":len(rows),"planned_trial_count":len(experiments)*len(conditions)*trials})
+    if REQUEST_SET == "synthesis_v3":
+        from src.agents.dye_demo.component_ablation.v3_workflow import write_v3_metrics_report
+        write_v3_metrics_report(root, rows, conditions)

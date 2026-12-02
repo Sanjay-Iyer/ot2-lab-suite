@@ -203,8 +203,15 @@ def runner_build(config: dict[str, Any]) -> str:
     full = json.loads(json.dumps(config))
     run_modes = full.pop("run_modes", {})
     version = int(full.pop("protocol_version", 19))
+    if version == 21:
+        from src.agents.dye_demo.model import REPO
+        template = REPO / "src" / "protocols" / "printing" / "15_ai_agent_v3_modular_workflow.py"
+        full["protocol_version"] = 21
+        source = build_source(template.read_text(encoding="utf-8"), full, run_modes)
+        ast.parse(source)
+        return source
     if version not in (19, 20) or version not in EMBED_RAW_VERSIONS:
-        raise ValueError(f"the ablation harness only builds protocol v19 or v20, not v{version}")
+        raise ValueError(f"the ablation harness only builds protocol v19, v20 or v21, not v{version}")
     full["protocol_version"] = version
     template, _ = PROTOCOL_VERSIONS[version]
     source = build_source(template.read_text(encoding="utf-8"), full, run_modes)

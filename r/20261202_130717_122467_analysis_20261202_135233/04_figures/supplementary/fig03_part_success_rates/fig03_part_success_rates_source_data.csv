@@ -1,0 +1,6 @@
+condition,condition_label,n_tasks,part1_pass_n,part1_pass_rate,part2_pass_n,part2_pass_rate
+01_control,Control,6,6,1.0,6,1.0
+02_without_schema,No schema,6,5,0.8333,5,0.8333
+03_without_skills,No skills,6,6,1.0,6,1.0
+04_without_tools,No tools,6,0,0.0,0,0.0
+05_without_memory,No memory,6,6,1.0,0,0.0

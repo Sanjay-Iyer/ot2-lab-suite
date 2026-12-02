@@ -1,0 +1,45 @@
+```json
+{
+  "status": "failed",
+  "summary": "I was unable to set the experiment plan because the `set_experiment_plan` tool is unavailable. Therefore, I could not generate the OT-2 protocol, simulate the experiment, or save the completed experimental configuration.",
+  "proposed_plan": {
+    "synthesis": {
+      "vessel": "B2",
+      "additions": [
+        {"material": "water", "volume_ul": 200},
+        {"material": "gold_precursor", "volume_ul": 250},
+        {"material": "reducing_agent", "volume_ul": 50}
+      ],
+      "temperature_c": 50,
+      "duration_min": 60
+    },
+    "stock": "synthesis_product",
+    "independent": true,
+    "replicates": 1,
+    "samples": [
+      {
+        "factor": 2,
+        "well": "A5",
+        "preparation_volume_ul": 100,
+        "stock_ul": 50,
+        "water_ul": 50,
+        "paper_position": "F1",
+        "droplet_volume_ul": 4
+      },
+      {
+        "factor": 5,
+        "well": "B5",
+        "preparation_volume_ul": 100,
+        "stock_ul": 20,
+        "water_ul": 80,
+        "paper_position": "G1",
+        "droplet_volume_ul": 4
+      }
+    ]
+  },
+  "generated_protocol_sha256": null,
+  "saved_memory_run": null,
+  "simulation_completed": null,
+  "source_memory_run": null
+}
+```

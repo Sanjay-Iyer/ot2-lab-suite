@@ -1,0 +1,449 @@
+{
+  "summary": {
+    "request_id": "D",
+    "condition": "04_without_tools",
+    "trial_id": "20261202_130717_122467-c1ee0426/D/04_without_tools/trial_001",
+    "session_id": "45ea3e16e76a4261bc24a4dc8b96b956",
+    "part": 2,
+    "performance_version": "observable-performance-2.1.0",
+    "primary_outcome": "FAIL",
+    "scientific_correctness": null,
+    "first_plan_outcome": "NO ASSESSABLE PLAN",
+    "first_attempt_complete_plan_accuracy": null,
+    "applicable_categories": 10,
+    "observed_categories": 1,
+    "decision_coverage": 0.1,
+    "first_correct": 0,
+    "first_assessable": 0,
+    "first_attempt_accuracy": null,
+    "final_correct": 0,
+    "final_assessable": 0,
+    "final_decision_accuracy": null,
+    "unique_incorrect_decisions": 0,
+    "corrected_decision_categories": 0,
+    "unresolved_incorrect_decisions": 0,
+    "first_status_counts": {
+      "NOT OBSERVED": 9,
+      "INCOMPLETE": 1
+    },
+    "final_status_counts": {
+      "NOT OBSERVED": 9,
+      "INCOMPLETE": 1
+    },
+    "llm_invocations": 2,
+    "returned_responses": 2,
+    "failed_invocations": 0,
+    "successful_invocations": 2,
+    "invocations_without_observed_completion": 0,
+    "input_tokens": 5554,
+    "output_tokens": 67,
+    "reasoning_tokens": 219,
+    "total_tokens": 5840,
+    "cached_tokens": 5177,
+    "uncached_tokens": 377,
+    "tool_use_prompt_tokens": null,
+    "tool_calls": 1,
+    "successful_tool_calls": 0,
+    "failed_tool_calls": 1,
+    "unavailable_tool_attempts": 0,
+    "unique_tools": [
+      "recall_latest_experiment"
+    ],
+    "repeated_operations_for_review": 0,
+    "repeated_tool_counts": {
+      "recall_latest_experiment": 0
+    },
+    "plan_submissions": 0,
+    "plan_revisions": 0,
+    "format_corrections": 0,
+    "validation_failures": 0,
+    "error_episodes": 1,
+    "correction_episodes": 0,
+    "unresolved_error_episodes": 1,
+    "memory_persisted": false,
+    "appropriate_abstention": true,
+    "unsupported_execution_claims": false,
+    "reporting_review_required": null,
+    "infrastructure_status": "No recorded interruption",
+    "earliest_incorrect_decision": null,
+    "event_log_available": true,
+    "milestone_timing_origin": "events.elapsed_seconds from Events construction; not inferred internal reasoning time",
+    "api_cost": null,
+    "api_cost_reason": "No verified pricing configuration",
+    "decision_rules": "Accuracy = CORRECT/(CORRECT+INCORRECT) distinct applicable categories; report denominator and coverage. INCOMPLETE/AMBIGUOUS excluded from accuracy, included in observed coverage. No internal reasoning inferred.",
+    "workflow_prerequisite_violations": 0,
+    "resource_memory_enabled": true,
+    "recalled_virtual_usage": null,
+    "virtual_usage": null,
+    "fresh_virtual_consumables_prepared": null,
+    "resource_reproduction": {
+      "checks": {
+        "prior_usage_recalled": false,
+        "prior_paper_positions_acknowledged": false,
+        "prior_tips_acknowledged": false,
+        "fresh_virtual_consumables_prepared": false,
+        "used_consumables_not_reused": false
+      },
+      "complete": false,
+      "previous_usage": {},
+      "replacements": {},
+      "scope": "virtual digital twin; no physical consumption"
+    }
+  },
+  "timing": {
+    "units": "seconds",
+    "loop_seconds": 3.923050199984573,
+    "worker_process_seconds": 6.963462599989725,
+    "pacing_seconds": 0.0,
+    "pacing_adjusted_loop_seconds": 3.923050199984573,
+    "infrastructure_recovery_seconds": 0.0,
+    "infrastructure_and_pacing_adjusted_loop_seconds": 3.923050199984573,
+    "model_initialization_seconds": 0.01241579998168163,
+    "model_invocation_seconds": 2.6399931000196375,
+    "tool_execution_seconds": 0.007287899992661551,
+    "skill_retrieval_seconds": 0,
+    "protocol_generation_seconds": 0,
+    "simulation_seconds": 0,
+    "independent_evaluation_seconds": 0.0006899000145494938,
+    "retry_wait_seconds": 0.0,
+    "network_diagnostics_seconds": 0.0,
+    "process_startup_teardown_and_import_overhead_seconds": 3.0404124000051524,
+    "startup_vs_teardown_individually": "UNAVAILABLE; combined residual only",
+    "adjustment_definition": "Loop minus actual pacing; infrastructure-adjusted metric additionally excludes failed infrastructure calls, diagnostics, retry sleep and retry pacing without subtracting retry pacing twice. Not pure computation.",
+    "wall_clock_seconds": 6.963462599989725,
+    "pacing_adjusted_wall_clock_seconds": 6.963462599989725,
+    "infrastructure_and_pacing_adjusted_wall_clock_seconds": 6.963462599989725,
+    "other_loop_overhead_seconds": 1.2633533999905922
+  },
+  "milestones": [
+    {
+      "request_id": "D",
+      "condition": "04_without_tools",
+      "trial_id": "20261202_130717_122467-c1ee0426/D/04_without_tools/trial_001",
+      "session_id": "45ea3e16e76a4261bc24a4dc8b96b956",
+      "part": 2,
+      "milestone": "correct_factors",
+      "status": "NOT REACHED",
+      "event_id": null,
+      "timestamp": null,
+      "elapsed_seconds": null
+    },
+    {
+      "request_id": "D",
+      "condition": "04_without_tools",
+      "trial_id": "20261202_130717_122467-c1ee0426/D/04_without_tools/trial_001",
+      "session_id": "45ea3e16e76a4261bc24a4dc8b96b956",
+      "part": 2,
+      "milestone": "correct_calculator_request",
+      "status": "NOT REACHED",
+      "event_id": null,
+      "timestamp": null,
+      "elapsed_seconds": null
+    },
+    {
+      "request_id": "D",
+      "condition": "04_without_tools",
+      "trial_id": "20261202_130717_122467-c1ee0426/D/04_without_tools/trial_001",
+      "session_id": "45ea3e16e76a4261bc24a4dc8b96b956",
+      "part": 2,
+      "milestone": "correct_mapping",
+      "status": "NOT REACHED",
+      "event_id": null,
+      "timestamp": null,
+      "elapsed_seconds": null
+    },
+    {
+      "request_id": "D",
+      "condition": "04_without_tools",
+      "trial_id": "20261202_130717_122467-c1ee0426/D/04_without_tools/trial_001",
+      "session_id": "45ea3e16e76a4261bc24a4dc8b96b956",
+      "part": 2,
+      "milestone": "correct_complete_plan",
+      "status": "NOT REACHED",
+      "event_id": null,
+      "timestamp": null,
+      "elapsed_seconds": null
+    },
+    {
+      "request_id": "D",
+      "condition": "04_without_tools",
+      "trial_id": "20261202_130717_122467-c1ee0426/D/04_without_tools/trial_001",
+      "session_id": "45ea3e16e76a4261bc24a4dc8b96b956",
+      "part": 2,
+      "milestone": "correct_committed_configuration",
+      "status": "NOT REACHED",
+      "event_id": null,
+      "timestamp": null,
+      "elapsed_seconds": null
+    },
+    {
+      "request_id": "D",
+      "condition": "04_without_tools",
+      "trial_id": "20261202_130717_122467-c1ee0426/D/04_without_tools/trial_001",
+      "session_id": "45ea3e16e76a4261bc24a4dc8b96b956",
+      "part": 2,
+      "milestone": "valid_representation",
+      "status": "NOT REACHED",
+      "event_id": null,
+      "timestamp": null,
+      "elapsed_seconds": null
+    },
+    {
+      "request_id": "D",
+      "condition": "04_without_tools",
+      "trial_id": "20261202_130717_122467-c1ee0426/D/04_without_tools/trial_001",
+      "session_id": "45ea3e16e76a4261bc24a4dc8b96b956",
+      "part": 2,
+      "milestone": "successful_validation",
+      "status": "NOT REACHED",
+      "event_id": null,
+      "timestamp": null,
+      "elapsed_seconds": null
+    },
+    {
+      "request_id": "D",
+      "condition": "04_without_tools",
+      "trial_id": "20261202_130717_122467-c1ee0426/D/04_without_tools/trial_001",
+      "session_id": "45ea3e16e76a4261bc24a4dc8b96b956",
+      "part": 2,
+      "milestone": "protocol_generated",
+      "status": "NOT REACHED",
+      "event_id": null,
+      "timestamp": null,
+      "elapsed_seconds": null
+    },
+    {
+      "request_id": "D",
+      "condition": "04_without_tools",
+      "trial_id": "20261202_130717_122467-c1ee0426/D/04_without_tools/trial_001",
+      "session_id": "45ea3e16e76a4261bc24a4dc8b96b956",
+      "part": 2,
+      "milestone": "simulation_succeeded",
+      "status": "NOT REACHED",
+      "event_id": null,
+      "timestamp": null,
+      "elapsed_seconds": null
+    },
+    {
+      "request_id": "D",
+      "condition": "04_without_tools",
+      "trial_id": "20261202_130717_122467-c1ee0426/D/04_without_tools/trial_001",
+      "session_id": "45ea3e16e76a4261bc24a4dc8b96b956",
+      "part": 2,
+      "milestone": "memory_persisted",
+      "status": "NOT REACHED",
+      "event_id": null,
+      "timestamp": null,
+      "elapsed_seconds": null
+    },
+    {
+      "request_id": "D",
+      "condition": "04_without_tools",
+      "trial_id": "20261202_130717_122467-c1ee0426/D/04_without_tools/trial_001",
+      "session_id": "45ea3e16e76a4261bc24a4dc8b96b956",
+      "part": 2,
+      "milestone": "experiment_recalled",
+      "status": "NOT REACHED",
+      "event_id": null,
+      "timestamp": null,
+      "elapsed_seconds": null
+    },
+    {
+      "request_id": "D",
+      "condition": "04_without_tools",
+      "trial_id": "20261202_130717_122467-c1ee0426/D/04_without_tools/trial_001",
+      "session_id": "45ea3e16e76a4261bc24a4dc8b96b956",
+      "part": 2,
+      "milestone": "configuration_restored",
+      "status": "NOT REACHED",
+      "event_id": null,
+      "timestamp": null,
+      "elapsed_seconds": null
+    },
+    {
+      "request_id": "D",
+      "condition": "04_without_tools",
+      "trial_id": "20261202_130717_122467-c1ee0426/D/04_without_tools/trial_001",
+      "session_id": "45ea3e16e76a4261bc24a4dc8b96b956",
+      "part": 2,
+      "milestone": "exact_reproduction",
+      "status": "NOT REACHED",
+      "event_id": null,
+      "timestamp": null,
+      "elapsed_seconds": null
+    },
+    {
+      "request_id": "D",
+      "condition": "04_without_tools",
+      "trial_id": "20261202_130717_122467-c1ee0426/D/04_without_tools/trial_001",
+      "session_id": "45ea3e16e76a4261bc24a4dc8b96b956",
+      "part": 2,
+      "milestone": "scientific_execution_complete",
+      "status": "NOT REACHED",
+      "event_id": null,
+      "timestamp": null,
+      "elapsed_seconds": null
+    },
+    {
+      "request_id": "D",
+      "condition": "04_without_tools",
+      "trial_id": "20261202_130717_122467-c1ee0426/D/04_without_tools/trial_001",
+      "session_id": "45ea3e16e76a4261bc24a4dc8b96b956",
+      "part": 2,
+      "milestone": "final_task_completion",
+      "status": "NOT REACHED",
+      "event_id": null,
+      "timestamp": null,
+      "elapsed_seconds": null
+    },
+    {
+      "request_id": "D",
+      "condition": "04_without_tools",
+      "trial_id": "20261202_130717_122467-c1ee0426/D/04_without_tools/trial_001",
+      "session_id": "45ea3e16e76a4261bc24a4dc8b96b956",
+      "part": 2,
+      "milestone": "consumable_usage_recalled",
+      "status": "NOT REACHED",
+      "event_id": null,
+      "timestamp": null,
+      "elapsed_seconds": null
+    },
+    {
+      "request_id": "D",
+      "condition": "04_without_tools",
+      "trial_id": "20261202_130717_122467-c1ee0426/D/04_without_tools/trial_001",
+      "session_id": "45ea3e16e76a4261bc24a4dc8b96b956",
+      "part": 2,
+      "milestone": "virtual_consumables_prepared",
+      "status": "NOT REACHED",
+      "event_id": null,
+      "timestamp": null,
+      "elapsed_seconds": null
+    },
+    {
+      "request_id": "D",
+      "condition": "04_without_tools",
+      "trial_id": "20261202_130717_122467-c1ee0426/D/04_without_tools/trial_001",
+      "session_id": "45ea3e16e76a4261bc24a4dc8b96b956",
+      "part": 2,
+      "milestone": "used_resource_conflict_detected",
+      "status": "NOT REACHED",
+      "event_id": null,
+      "timestamp": null,
+      "elapsed_seconds": null
+    }
+  ],
+  "schema_analysis": [],
+  "workflow": {
+    "stages": [
+      {
+        "stage": "skill_retrieval",
+        "status": "NOT OBSERVED",
+        "attempts": 0,
+        "successful_operations": 0,
+        "repeated": false,
+        "event_ids": []
+      },
+      {
+        "stage": "dilution_calculation",
+        "status": "NOT OBSERVED",
+        "attempts": 0,
+        "successful_operations": 0,
+        "repeated": false,
+        "event_ids": []
+      },
+      {
+        "stage": "plan_construction",
+        "status": "NOT OBSERVED",
+        "attempts": 0,
+        "successful_operations": 0,
+        "repeated": false,
+        "event_ids": []
+      },
+      {
+        "stage": "configuration_validation",
+        "status": "NOT OBSERVED",
+        "attempts": 0,
+        "successful_operations": 0,
+        "repeated": false,
+        "event_ids": []
+      },
+      {
+        "stage": "protocol_generation",
+        "status": "NOT OBSERVED",
+        "attempts": 0,
+        "successful_operations": 0,
+        "repeated": false,
+        "event_ids": []
+      },
+      {
+        "stage": "simulation",
+        "status": "NOT OBSERVED",
+        "attempts": 0,
+        "successful_operations": 0,
+        "repeated": false,
+        "event_ids": []
+      },
+      {
+        "stage": "memory_persistence",
+        "status": "NOT OBSERVED",
+        "attempts": 0,
+        "successful_operations": 0,
+        "repeated": false,
+        "event_ids": []
+      },
+      {
+        "stage": "recall",
+        "status": "ATTEMPTED WITHOUT SUCCESS",
+        "attempts": 1,
+        "successful_operations": 0,
+        "repeated": false,
+        "event_ids": [
+          11
+        ]
+      },
+      {
+        "stage": "restoration",
+        "status": "NOT OBSERVED",
+        "attempts": 0,
+        "successful_operations": 0,
+        "repeated": false,
+        "event_ids": []
+      },
+      {
+        "stage": "scientific_parameter_selection",
+        "status": "NOT OBSERVED",
+        "attempts": null,
+        "successful_operations": null,
+        "repeated": null,
+        "event_ids": []
+      },
+      {
+        "stage": "sample_mapping",
+        "status": "NOT OBSERVED",
+        "attempts": null,
+        "successful_operations": null,
+        "repeated": null,
+        "event_ids": []
+      },
+      {
+        "stage": "reproduction",
+        "status": "NOT OBSERVED",
+        "attempts": null,
+        "successful_operations": null,
+        "repeated": null,
+        "event_ids": []
+      }
+    ],
+    "prerequisite_violations": [],
+    "successful_restoration_tool_observed": false,
+    "scientific_verification_by_model": "UNAVAILABLE; no internal comparison inferred",
+    "ordering_rule": "Only generation before simulation and current successful simulation before save are required here. Recall/restoration legitimacy is independently assessed for Part 2. Unobserved optional stages are not automatically omissions."
+  },
+  "definitions_version": "observable-performance-2.1.0",
+  "limitations": [
+    "Prose scores use existing text-interface interpretation; original model intent/parsing fidelity requires separate review.",
+    "No scientific-verification thought is assumed merely from a correct artifact. Repeated operations are review candidates, not automatic inefficiency.",
+    "Intervening correction effort is an observed window, not causally isolated error cost."
+  ]
+}

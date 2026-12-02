@@ -1,0 +1,34 @@
+{
+  "folder": "C:\\01_agents\\20261202_130717_122467\\experiment_E\\02_without_schema\\trial_001\\part1_initial_experiment",
+  "part": 1,
+  "session_id": "031faf8936984cb0af5dab683b6da4e8",
+  "experiment_id": "20261202_130717_122467-c1ee0426/E/02_without_schema/trial_001/part1",
+  "condition": "02_without_schema",
+  "trial": 1,
+  "components": {
+    "schema": false,
+    "skills": true,
+    "tools": true,
+    "memory": true
+  },
+  "trial_id": "20261202_130717_122467-c1ee0426/E/02_without_schema/trial_001",
+  "operator": "standardized_operator",
+  "prompt": "Prepare three independent dilutions directly from the existing gold nanoparticle stock and water using the NanoDrop workflow.\n\nPrepare 2×, 4× and 8× dilutions with a total volume of 150 µL per sample in wells C3, D3 and E3, respectively.\n\nPrint one 5 µL droplet from C3 onto paper position B5, from D3 onto C5, and from E3 onto D5.\n\nUse one replicate per sample.\n\nCalculate the required volumes, generate the OT-2 protocol, simulate the experiment and save the completed experimental configuration.",
+  "starting_config": "C:\\01_agents\\20261202_130717_122467\\provenance\\starting_config.yaml",
+  "memory_directory": "C:\\01_agents\\20261202_130717_122467\\experiment_E\\02_without_schema\\trial_001\\agent_memory",
+  "simulator": "C:\\Users\\iyersn\\AppData\\Local\\miniforge3\\envs\\LLM\\python.exe",
+  "temperature": 0.0,
+  "max_turns": 20,
+  "max_retries": 3,
+  "request_interval": 0.0,
+  "llm_timeout": 180.0,
+  "execution_mode": "persistent",
+  "request_pacing_state": "C:\\01_agents\\20261202_130717_122467\\request_pacing_state.json",
+  "network_diagnostics_enabled": true,
+  "study": "modular",
+  "resource_memory": true,
+  "broker_address": [
+    "127.0.0.1",
+    53003
+  ]
+}

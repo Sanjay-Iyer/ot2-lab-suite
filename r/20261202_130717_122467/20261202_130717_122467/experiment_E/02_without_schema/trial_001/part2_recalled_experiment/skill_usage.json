@@ -1,0 +1,21 @@
+{
+  "available": [
+    "independent-dilution",
+    "liquid-transfer",
+    "sample-mapping",
+    "paper-printing",
+    "experimental-validation",
+    "experimental-reproduction",
+    "nanodrop",
+    "nanoparticle-synthesis",
+    "hot-plate-heating",
+    "nanoparticle-workflow"
+  ],
+  "retrieval_attempts": 0,
+  "sequence": [],
+  "distinct_modules": [],
+  "module_records": [],
+  "repeated_module_reads": 0,
+  "content_tokens": "UNAVAILABLE; provider input usage does not isolate skill text",
+  "internal_skill_use": "NOT OBSERVABLE; compare actions with guidance only"
+}

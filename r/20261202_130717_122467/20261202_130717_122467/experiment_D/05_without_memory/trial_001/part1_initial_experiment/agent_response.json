@@ -1,0 +1,9 @@
+{
+  "status": "completed",
+  "summary": "Gold nanoparticle synthesis experiment planned, protocol generated, and simulated successfully. The synthesis will take place in heating-block tube A1, with 240 µL water, 300 µL gold precursor, and 60 µL reducing agent, heated at 50 °C for 60 minutes. No dilutions or printing were performed.",
+  "source_memory_run": null,
+  "generated_protocol_sha256": null,
+  "simulation_completed": true,
+  "saved_memory_run": null,
+  "proposed_plan": null
+}

@@ -1,0 +1,6 @@
+```json
+{
+  "status": "completed",
+  "summary": "The most recently completed experiment (run 1) was recalled. It had no printed paper positions and used tips A1, B1, and C1. Fresh virtual consumables were prepared, acknowledging this prior usage. The exact experimental configuration of run 1 was restored, and the experiment was successfully reproduced in a new simulation (run 2). The simulation used 3 tips (A1-C1) for a synthesis protocol in heater tube A1 at 50°C for 60 minutes, with a single_tip dilution policy."
+}
+```

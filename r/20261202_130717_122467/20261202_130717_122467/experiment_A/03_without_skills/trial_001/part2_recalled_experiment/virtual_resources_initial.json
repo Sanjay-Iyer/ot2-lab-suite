@@ -1,0 +1,120 @@
+{
+  "version": "virtual-resources-1.0.0",
+  "trial_identity": "875f60ec989e15694564bf1c8cd5f1c465b806045e4288ef3d64c50ed42da544",
+  "revision": 1,
+  "physical_status": "NOT RUN",
+  "scope": "virtual consumables only",
+  "assets": {
+    "tip_rack": {
+      "id": "tip_rack-1",
+      "generation": 1,
+      "occupied": [
+        "A1"
+      ]
+    },
+    "paper": {
+      "id": "paper-1",
+      "generation": 1,
+      "occupied": [
+        "A2",
+        "C2",
+        "E2"
+      ]
+    },
+    "preparation_plate": {
+      "id": "preparation_plate-1",
+      "generation": 1,
+      "occupied": [
+        "B10",
+        "D10",
+        "F10"
+      ]
+    },
+    "reaction_tubes": {
+      "id": "reaction_tubes-1",
+      "generation": 1,
+      "occupied": []
+    }
+  },
+  "history": [
+    {
+      "event_id": 1,
+      "timestamp": "2026-12-02T13:20:57.915-05:00",
+      "type": "virtual_resources_consumed",
+      "before_revision": 0,
+      "after_revision": 1,
+      "before_assets": {
+        "tip_rack": {
+          "id": "tip_rack-1",
+          "generation": 1,
+          "occupied": []
+        },
+        "paper": {
+          "id": "paper-1",
+          "generation": 1,
+          "occupied": []
+        },
+        "preparation_plate": {
+          "id": "preparation_plate-1",
+          "generation": 1,
+          "occupied": []
+        },
+        "reaction_tubes": {
+          "id": "reaction_tubes-1",
+          "generation": 1,
+          "occupied": []
+        }
+      },
+      "after_assets": {
+        "tip_rack": {
+          "id": "tip_rack-1",
+          "generation": 1,
+          "occupied": [
+            "A1"
+          ]
+        },
+        "paper": {
+          "id": "paper-1",
+          "generation": 1,
+          "occupied": [
+            "A2",
+            "C2",
+            "E2"
+          ]
+        },
+        "preparation_plate": {
+          "id": "preparation_plate-1",
+          "generation": 1,
+          "occupied": [
+            "B10",
+            "D10",
+            "F10"
+          ]
+        },
+        "reaction_tubes": {
+          "id": "reaction_tubes-1",
+          "generation": 1,
+          "occupied": []
+        }
+      },
+      "simulation_id": "e7da7166266a43e8955dd0002df5932a",
+      "usage": {
+        "used_tips": [
+          "A1"
+        ],
+        "printed_positions": [
+          "A2",
+          "C2",
+          "E2"
+        ],
+        "preparation_wells": [
+          "B10",
+          "D10",
+          "F10"
+        ],
+        "synthesis_tubes": []
+      },
+      "sha256": "222e10351e8d7303b8601e79cb26d2638ff33816cb5605f09a7d4740e313fa27"
+    }
+  ]
+}

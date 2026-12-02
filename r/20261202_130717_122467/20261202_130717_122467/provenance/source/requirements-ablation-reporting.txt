@@ -1,0 +1,4 @@
+# Reporting in the existing agent environment; no second environment required.
+# openpyxl is required; matplotlib is only used for opt-in --figures exports.
+matplotlib>=3.6
+openpyxl>=3.1

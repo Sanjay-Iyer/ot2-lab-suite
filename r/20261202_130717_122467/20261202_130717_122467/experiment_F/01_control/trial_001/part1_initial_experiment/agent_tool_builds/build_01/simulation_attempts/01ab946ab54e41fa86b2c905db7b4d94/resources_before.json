@@ -1,0 +1,30 @@
+{
+  "version": "virtual-resources-1.0.0",
+  "trial_identity": "c331470564760fc89e31ff904d4ba5038282aa0c781b6056675bfae8ad7a8d63",
+  "revision": 0,
+  "physical_status": "NOT RUN",
+  "scope": "virtual consumables only",
+  "assets": {
+    "tip_rack": {
+      "id": "tip_rack-1",
+      "generation": 1,
+      "occupied": []
+    },
+    "paper": {
+      "id": "paper-1",
+      "generation": 1,
+      "occupied": []
+    },
+    "preparation_plate": {
+      "id": "preparation_plate-1",
+      "generation": 1,
+      "occupied": []
+    },
+    "reaction_tubes": {
+      "id": "reaction_tubes-1",
+      "generation": 1,
+      "occupied": []
+    }
+  },
+  "history": []
+}

@@ -1,0 +1,2 @@
+request_id,condition,trial_id,session_id,part,error_category,event_id,model_turn,model_invocation,timestamp,original_value,error_message,detected_by,agent_self_detection,corrected,final_resolution
+E,04_without_tools,20261202_130717_122467-c1ee0426/E/04_without_tools/trial_001,303a42906338428bab361c4e40fbdef8,2,tool_or_validation_error,11,1,1,2026-12-02T13:28:16.329-05:00,{},,tool_feedback,UNAVAILABLE,False,Inspect repeated attempts; operational failure is separate from scientific categories.

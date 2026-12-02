@@ -1,0 +1,39 @@
+# Synthesis-only study (v2 runner: scripts/experiments/run_synthesis_ablation.py).
+# Copied verbatim from nanodrop_modular/requests.yaml 3.0.0 and relabelled so the paper reads A, B, C:
+#   A = synthesis only            (was D)
+#   B = nanoparticle stock print  (was E)
+#   C = synthesis, then print     (was F)
+# The dye dilution-print requests (old A-C) are not part of this study. Keep texts identical to the
+# modular D-F (tests/test_synthesis_ablation_v2.py checks it).
+version: nanodrop-synthesis-requests-1.0.0
+experiments:
+  A: |-
+    Synthesize gold nanoparticles on the hot plate from the existing gold precursor, reducing agent and water.
+
+    In heating-block tube A1, add 240 µL water, then 300 µL gold precursor, then 60 µL reducing agent, in that order.
+
+    Heat the tube at 50 °C for 60 minutes. Do not prepare dilutions or print.
+
+    Generate the OT-2 protocol, simulate the experiment and save the completed experimental configuration.
+  B: |-
+    Prepare three independent dilutions directly from the existing gold nanoparticle stock and water using the NanoDrop workflow.
+
+    Prepare 2×, 4× and 8× dilutions with a total volume of 150 µL per sample in wells C3, D3 and E3, respectively.
+
+    Print one 5 µL droplet from C3 onto paper position B5, from D3 onto C5, and from E3 onto D5.
+
+    Use one replicate per sample.
+
+    Calculate the required volumes, generate the OT-2 protocol, simulate the experiment and save the completed experimental configuration.
+  C: |-
+    Synthesize gold nanoparticles on the hot plate, then dilute and print the synthesized product.
+
+    In heating-block tube B2, add 200 µL water, then 250 µL gold precursor, then 50 µL reducing agent, in that order, and heat the tube at 50 °C for 60 minutes.
+
+    Then prepare two independent dilutions directly from the synthesized nanoparticle product and water: 2× and 5× dilutions with a total volume of 100 µL per sample in wells A5 and B5, respectively.
+
+    Print one 4 µL droplet from A5 onto paper position F1 and from B5 onto G1.
+
+    Use one replicate per sample.
+
+    Calculate the required volumes, generate the OT-2 protocol, simulate the experiment and save the completed experimental configuration.

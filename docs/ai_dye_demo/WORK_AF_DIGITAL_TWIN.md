@@ -118,6 +118,26 @@ the existing `--control-reference` mechanism still applies, using a new 4.0.0 co
 model with `--model 'MODEL_ID'` before collecting controls and keep it fixed. Change `--trials 1` to 3 or 5 for independent
 AI trials; offline fixture validation is not an AI replicate.
 
+## Synthesis-only study (v2 runner)
+
+`run_synthesis_ablation.py` is the same runner, startup/import logging and reports, restricted to the three synthesis
+requests and relabelled so they read A, B, C. The dye dilution-print requests (old A-C) are not run.
+
+| v2 ID | Request | Was |
+| --- | --- | --- |
+| A | synthesis only on the hot plate | D |
+| B | dilute and print a nanoparticle stock | E |
+| C | synthesis, then dilute and print the product | F |
+
+Fixtures: `configs/experiments/nanodrop_synthesis/` (verbatim copies of the modular D/E/F; a test keeps them in
+sync). The runner sets `ABLATION_REQUEST_SET=synthesis` for itself and its workers. Without `--output` it writes to
+`<ablation_output_root>\synthesis_v2` so v2 collections never sit beside A-F collections. Controls from the A-F
+study cannot be used as a `--control-reference` here: the reference check compares request text per ID.
+
+```powershell
+python scripts/experiments/run_synthesis_ablation.py --experiments all --profile configs/work/agent.yaml --output 'C:\01_agents\synthesis_v2' --model gemini-2.5-flash --execution-mode persistent --allow-ablations --conditions all --trials 1 --temperature 0 --max-turns 20 --max-retries 3 --request-interval 0 --llm-timeout 180 --initialization-timeout 300
+```
+
 ## Where the evidence is saved
 
 Every command prints its exact timestamped directory. Offline results use `C:\01_agents\validation\TIMESTAMP`:
@@ -153,12 +173,15 @@ Set-Location 'C:\code\opentrons_home\ot2-lab-suite'
 $paths = @(
     'configs/experiments/nanodrop_modular/expected.yaml'
     'configs/experiments/nanodrop_modular/requests.yaml'
+    'configs/experiments/nanodrop_synthesis/expected.yaml'
+    'configs/experiments/nanodrop_synthesis/requests.yaml'
     'configs/workflows/defaults/ai_agent_synthesis_dilution_print.yaml'
     'docs/ai_dye_demo/MODULAR_ABLATION_STUDY.md'
     'docs/ai_dye_demo/SYNTHESIS_EXPERIMENTS_DEF.md'
     'docs/ai_dye_demo/WORK_AF_DIGITAL_TWIN.md'
     'docs/ai_dye_demo/WORK_DEF_QUICKSTART.md'
     'docs/ai_dye_demo/WORK_SEPARATE_ABLATIONS.md'
+    'scripts/experiments/run_synthesis_ablation.py'
     'scripts/experiments/validate_ablation_digital_twin.py'
     'skills/SKILLS_INDEX.md'
     'skills/laboratory/hot_plate_heating.md'
@@ -193,6 +216,7 @@ $paths = @(
     'tests/test_modular_performance.py'
     'tests/test_printing_registry.py'
     'tests/test_synthesis_protocol_v20.py'
+    'tests/test_synthesis_ablation_v2.py'
 )
 git add -- $paths
 if ($LASTEXITCODE -ne 0) { throw 'Staging failed.' }

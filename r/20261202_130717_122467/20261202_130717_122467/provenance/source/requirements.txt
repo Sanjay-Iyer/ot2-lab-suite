@@ -1,0 +1,31 @@
+# OT-2 Lab Suite - Master Requirements
+# Install: pip install -r requirements.txt
+
+# --- Core Lab Automation ---
+# Main development environment. Protocol v3 is validated in a separate environment
+# pinned by requirements-ot2-api-2.15.txt because Opentrons 7 requires Pydantic 1.
+opentrons>=9.0,<10.0
+pydantic>=2.0
+pydantic-settings
+pyyaml
+
+# --- AI & LangChain ---
+langchain>=0.1.0
+langchain-google-genai>=1.0.0
+langchain-google-vertexai>=1.0.0
+langchain-community
+google-generativeai
+python-dotenv
+
+# --- Data Science (Optional but recommended for planners) ---
+numpy>=1.23
+pandas>=1.5
+matplotlib>=3.6
+scipy
+
+# --- Computer Vision ---
+opencv-python>=4.8
+rich>=13.0
+
+# --- Local prototype UI ---
+nicegui>=3.16,<4

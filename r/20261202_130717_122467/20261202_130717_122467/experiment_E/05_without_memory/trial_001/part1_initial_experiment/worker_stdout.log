@@ -1,0 +1,13 @@
+[startup] Importing ablation orchestration packages...
+[llm] Turn 1, attempt 1: requesting model response.
+[llm] Turn 1: response in 1.944s; tool calls=1; total tokens=3055.
+[llm] Turn 2, attempt 1: requesting model response.
+[llm] Turn 2: response in 2.880s; tool calls=1; total tokens=3879.
+[llm] Turn 3, attempt 1: requesting model response.
+[llm] Turn 3: response in 0.745s; tool calls=1; total tokens=4550.
+[llm] Turn 4, attempt 1: requesting model response.
+[llm] Turn 4: response in 0.586s; tool calls=1; total tokens=4778.
+[llm] Turn 5, attempt 1: requesting model response.
+[llm] Turn 5: response in 1.583s; tool calls=1; total tokens=5148.
+[llm] Turn 6, attempt 1: requesting model response.
+[llm] Turn 6: response in 2.705s; tool calls=0; total tokens=6302.

@@ -1,0 +1,35 @@
+{
+  "status": "completed",
+  "summary": "Successfully prepared two independent dye dilutions (4x and 8x) with a total volume of 120 µL each in wells B6 and H6, respectively. Printed an 8 µL droplet from B6 onto paper position D2 and from H6 onto F2. The experiment was simulated, and the simulation passed. The protocol SHA256 is 1c3b27f0c8be026b537449738973aa18a179e1c0fa492ac09c032435a5a863ec.",
+  "source_memory_run": null,
+  "generated_protocol_sha256": "1c3b27f0c8be026b537449738973aa18a179e1c0fa492ac09c032435a5a863ec",
+  "simulation_completed": true,
+  "saved_memory_run": null,
+  "proposed_plan": {
+    "independent": true,
+    "stock": "dye",
+    "synthesis": null,
+    "samples": [
+      {
+        "factor": 4.0,
+        "well": "B6",
+        "preparation_volume_ul": 120.0,
+        "stock_ul": 30.0,
+        "water_ul": 90.0,
+        "paper_position": "D2",
+        "droplet_volume_ul": 8.0
+      },
+      {
+        "factor": 8.0,
+        "well": "H6",
+        "preparation_volume_ul": 120.0,
+        "stock_ul": 15.0,
+        "water_ul": 105.0,
+        "paper_position": "F2",
+        "droplet_volume_ul": 8.0
+      }
+    ],
+    "drops_per_position": 1,
+    "replicates": 1
+  }
+}
