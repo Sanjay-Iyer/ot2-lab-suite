@@ -160,8 +160,7 @@ def test_v3_system_prompt_has_consistent_skill_discovery_across_conditions():
         "p_nosk = s.system_prompt(SimpleNamespace(initial=base, resources=True, components=dict(schema=True, skills=False, tools=True, memory=True)));"
         "assert 'SKILL DISCOVERY AND RETRIEVAL' in p_ctrl;"
         "assert 'SKILL DISCOVERY AND RETRIEVAL' in p_nosk;"
-        "assert 'PROCEDURAL SKILL INDEX' in p_ctrl;"
-        "assert 'PROCEDURAL SKILL INDEX' not in p_nosk;"
+        "assert p_ctrl == p_nosk;"
         "assert 'synthesis_batch' in p_ctrl;"
         "print('PROMPT_OK')"
     )

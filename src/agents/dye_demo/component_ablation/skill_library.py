@@ -133,19 +133,22 @@ def system_prompt(tools) -> str:
               "If required information, capability or history is unavailable, explain it rather than guessing.\n")
     if _IS_V3:
         prompt += (
-            "\nSKILL DISCOVERY AND RETRIEVAL\n"
-            "Before constructing or executing an experimental plan, inspect the available skill catalog (using list_skills when available) "
-            "and retrieve relevant procedural skills using read_skill. Use the retrieved guidance to organize the experimental workflow, "
-            "perform calculations, allocate resources, coordinate operations, and verify the resulting plan. For complex multi-stage experiments, "
-            "retrieve additional relevant skills as needed rather than indiscriminately loading every skill. "
-            "If skills are unavailable, proceed using the remaining architectural components and your existing knowledge.\n"
+            "\nSKILL DISCOVERY AND RETRIEVAL (REQUIRED FIRST STEP WHEN AVAILABLE)\n"
+            "Before constructing or executing any experimental plan (and before calling set_experiment_plan), "
+            "if list_skills and read_skill are available in your toolset, your FIRST action MUST be to inspect "
+            "the skill catalog with list_skills and retrieve the relevant procedural skill modules with read_skill. "
+            "Select only the modules relevant to the stages in the scientist's request (do not load every skill indiscriminately). "
+            "Use the retrieved procedural guidance to organize the workflow, perform calculations, allocate resources, "
+            "coordinate stage timing and sequencing, and verify the plan. For complex multi-stage experiments, retrieve "
+            "additional relevant skills as needed. If skill tools are unavailable in this session, skip skill retrieval "
+            "and proceed normally using the remaining architectural components and your existing knowledge.\n"
         )
     prompt += "\nINSTRUMENT CONFIGURATION\n" + setup_lines(tools.initial) + "\n"
     if tools.resources:
         prompt += ("\nDIGITAL TWIN: successful simulations record virtual paper, tip and vessel usage across sessions. "
                    "Reloading a recipe never clears usage. Resource replacement is explicit and virtual only; "
                    "physical consumables are never changed.\n")
-    if tools.components["skills"]:
+    if tools.components["skills"] and not _IS_V3:
         prompt += "\nPROCEDURAL SKILL INDEX\n" + (REPO / INDEX).read_text(encoding="utf-8")
     if tools.components["schema"]:
         if _IS_V3:
