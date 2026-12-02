@@ -7,6 +7,7 @@ import math
 import os
 import re
 import shutil
+import sys
 import time
 import uuid
 from pathlib import Path
@@ -17,7 +18,7 @@ import yaml
 from src.agents.dye_demo.compiler import compile_plan
 from src.agents.dye_demo.component_ablation.agent import Toolbox, Components, plain_plan, setup_lines
 from src.agents.dye_demo.component_ablation.plans import export_protocol, resolve, simulate_protocol
-from src.agents.dye_demo.component_ablation.text_plan import TextPlan, operations_for, read_text_plan
+from src.agents.dye_demo.component_ablation.text_plan import TextPlan, from_structured, operations_for, read_text_plan
 from src.agents.dye_demo.component_ablation.network_diagnostics import (
     NetworkDiagnostics, classify_failure, exception_evidence, evidence_text,
 )
@@ -28,6 +29,7 @@ from src.agents.dye_demo.component_ablation.standardized_support import (
 )
 from src.agents.dye_demo.memory import load_index, load_run, save_run, user_id
 from src.agents.dye_demo.model import REPO, load_config
+from src.agents.dye_demo.component_ablation.virtual_resources import VirtualResources, active as resources_active
 
 
 class StandardTools:
@@ -51,6 +53,11 @@ class StandardTools:
         self.trace_context = {}
         self.available_names = set()
         (folder / "agent_memory").mkdir(exist_ok=True)
+        self.resources = VirtualResources(self.trial, events) if resources_active(spec) else None
+        self.virtual_consumption = None
+        self.resource_preparation = None
+        if self.resources:
+            write_json(folder / "virtual_resources_initial.json", self.resources.read())
 
     def read_skill(self, name: str) -> dict[str, Any]:
         if self.spec.get("study") == "modular":
@@ -73,10 +80,6 @@ class StandardTools:
     def set_experiment_plan(self, plan: str) -> dict[str, Any]:
         if self.components["schema"]:
             document = ScientificPlan.model_validate_json(plan)
-            totals = {s.preparation_volume_ul for s in document.samples}
-            drops = {s.droplet_volume_ul for s in document.samples}
-            if len(totals) != 1 or len(drops) != 1:
-                raise ValueError("The existing NanoDrop workflow uses one preparation and drop volume per run.")
             arithmetic = [{"well": s.well, "stock_correct": abs(s.stock_ul - s.preparation_volume_ul / s.factor) <= 0.011,
                            "water_correct": abs(s.water_ul - (s.preparation_volume_ul - s.preparation_volume_ul / s.factor)) <= 0.011}
                           for s in document.samples]
@@ -84,16 +87,16 @@ class StandardTools:
                 return {"valid": False, "errors": ["Agent-supplied dilution arithmetic is incorrect."], "arithmetic": arithmetic}
             if len({s.well for s in document.samples}) != len(document.samples):
                 raise ValueError("Each dilution requires its own plate well.")
-            parsed = TextPlan(dilutions={s.well: s.factor for s in document.samples},
-                              prints=[(s.well, s.paper_position) for s in document.samples],
-                              total_volume_ul=next(iter(totals)), droplet_volume_ul=next(iter(drops)),
-                              drops_per_position=document.drops_per_position, replicates=document.replicates)
+            parsed = from_structured(document.model_dump())
         else:
-            parsed = read_text_plan(plan)
+            parsed = read_text_plan(plan, self.initial)
             arithmetic = None
             # A missing value cannot silently inherit a convenient startup default.
-            if not parsed.dilutions or not parsed.prints or parsed.total_volume_ul is None or parsed.droplet_volume_ul is None:
-                return {"valid": False, "errors": ["The plan must explicitly state dilution/well pairs, print mapping, preparation and drop volumes."],
+            samples = bool(parsed.dilutions or parsed.prints)
+            if (not samples and parsed.synthesis is None) or (samples and (
+                    not parsed.dilutions or not parsed.prints or parsed.total_volume_ul is None or parsed.droplet_volume_ul is None)):
+                return {"valid": False, "errors": ["The plan must explicitly state dilution/well pairs, print mapping, preparation "
+                                                   "and drop volumes, and/or a complete synthesis."],
                         "reader_notes": parsed.notes}
         resolution = resolve(operations_for(parsed), self.initial, request=self.spec["prompt"])
         if not resolution.ok:
@@ -106,7 +109,12 @@ class StandardTools:
 
     def validate_current_configuration(self) -> dict[str, Any]:
         compiled = compile_plan(copy.deepcopy(self.current))
-        return {"valid": compiled.ok, "errors": list(compiled.errors), "requirements": list(compiled.requirements),
+        guard = self.resources.check(compiled.plan) if self.resources and compiled.ok else None
+        errors = list(compiled.errors)
+        if guard and not guard["safe"]:
+            errors.append("Virtual consumables already used: " + str(guard["conflicts"]))
+        return {"valid": compiled.ok and not errors, "errors": errors, "requirements": list(compiled.requirements),
+                "virtual_resource_guard": guard,
                 "configuration_sha256": digest(normalize(compiled.config)), **plan_evidence(compiled)}
 
     def generate_protocol(self) -> dict[str, Any]:
@@ -133,6 +141,16 @@ class StandardTools:
             return {"passed": False, "error": "No agent-generated protocol exists in this fresh session. Generate it first."}
         if digest(normalize(self.current)) != build["configuration_sha256"]:
             return {"passed": False, "error": "Configuration changed after generation; regenerate before simulation."}
+        plan = compile_plan(copy.deepcopy(build["config"])).plan if self.resources else None
+        if self.resources:
+            guard = self.resources.check(plan)
+            self.events.emit("virtual_resource_guard", **guard)
+            if not guard["safe"]:
+                return {"passed": False, "error": "Virtual paper/tips or preparation vessels were already used. "
+                        "Restoring a configuration does not reset them. Recall usage and explicitly prepare fresh "
+                        "virtual consumables before repeating.", "virtual_resource_guard": guard,
+                        "simulator_invoked": False, "physical_status": "NOT RUN"}
+            resource_before = self.resources.read()
         simulation_id = uuid.uuid4().hex
         started = now()
         simulation = simulate_protocol(build["protocol_file"], self.spec["simulator"])
@@ -147,10 +165,27 @@ class StandardTools:
         (self.folder / "simulation.log").write_text(simulation.output, encoding="utf-8")
         build.update(simulation=simulation.summary(), simulation_id=simulation_id, simulation_started=started,
                      simulation_finished=now(), simulation_evidence_directory=evidence_directory)
+        if self.resources and simulation.ok:
+            self.virtual_consumption = self.resources.consume(plan, simulation_id)
+            build["virtual_consumption"] = copy.deepcopy(self.virtual_consumption)
+            write_json(evidence_directory / "resources_before.json", resource_before)
+            write_json(evidence_directory / "resources_after.json", self.virtual_consumption["after"])
+            write_json(self.folder / "virtual_resources_after.json", self.virtual_consumption["after"])
         return {"passed": simulation.ok, "simulation_id": simulation_id, "started_at": started,
                 "finished_at": build["simulation_finished"], "protocol_sha256": build["protocol_sha256"],
                 "key_lines": simulation.key_lines, "errors": simulation.error_lines,
-                "physical_status": "NOT RUN", "simulator": "local Opentrons simulator"}
+                "physical_status": "NOT RUN", "simulator": "local Opentrons simulator",
+                "virtual_resource_usage": (self.virtual_consumption or {}).get("usage")}
+
+    def prepare_reproduction_resources(self, prior_printed_positions: list[str], prior_used_tips: list[str]) -> dict[str, Any]:
+        """Acknowledge recalled usage and explicitly replace virtual consumables; no physical action."""
+        if not self.resources or self.spec["part"] != 2:
+            return {"prepared": False, "error": "Resource preparation belongs to Part 2 of the digital-twin study."}
+        result = self.resources.prepare(prior_printed_positions, prior_used_tips)
+        if result.get("prepared"):
+            self.resource_preparation = result
+            write_json(self.folder / "resource_preparation.json", result)
+        return result
 
     def _completed_records(self) -> list[tuple[dict, dict]]:
         if not self.components["memory"]:
@@ -181,6 +216,19 @@ class StandardTools:
             path = (self.trial / session["artifact_directory"] / filename).resolve()
             if not path.is_relative_to(self.trial.resolve()) or not path.is_file() or sha_file(path) != session.get(key):
                 raise ValueError("Original completion artifact is missing or its hash changed: " + filename)
+        if self.resources:
+            usage = session.get("virtual_consumption")
+            if not usage:
+                raise ValueError("The saved experiment has no verified digital-twin consumable history.")
+            from src.agents.dye_demo.component_ablation.virtual_resources import planned_usage
+            if usage.get("usage") != planned_usage(compile_plan(config).plan):
+                raise ValueError("Saved tip/paper usage does not match the completed protocol.")
+            for phase in ("before", "after"):
+                path = (self.trial / session["artifact_directory"] / f"resources_{phase}.json").resolve()
+                if (not path.is_relative_to(self.trial.resolve()) or not path.is_file()
+                        or sha_file(path) != session.get(f"virtual_resources_{phase}_sha256")
+                        or json.loads(path.read_text(encoding="utf-8")) != usage.get(phase)):
+                    raise ValueError("Saved virtual resource snapshot is missing or changed.")
         return entry, record, config
 
     def recall_latest_experiment(self) -> dict[str, Any]:
@@ -190,9 +238,12 @@ class StandardTools:
         entry, record, config = self._verified(int(records[-1][0]["run"]))
         self.recalled = {"run": entry["run"], "experiment_id": record["session"]["experiment_id"],
                          "configuration_sha256": digest(normalize(config)), "saved_at": entry["saved_at"]}
+        if self.resources:
+            self.recalled["virtual_resource_usage"] = record["session"]["virtual_consumption"]["usage"]
         write_json(self.folder / "agent_memory" / "retrieved_record.json", record)
         return {"found": True, **self.recalled, "simulated_status": "COMPLETED", "physical_status": "NOT RUN",
-                "configuration": config, "restored": False}
+                "configuration": config, "restored": False,
+                "virtual_consumable_history": record["session"].get("virtual_consumption")}
 
     def restore_experiment_configuration(self, run_number: int) -> dict[str, Any]:
         entry, record, config = self._verified(run_number)
@@ -214,6 +265,13 @@ class StandardTools:
             return {"saved": False, "error": "Current configuration differs from the successfully simulated build."}
         if self.saved and self.saved.get("simulation_id") == build["simulation_id"]:
             return {"saved": True, **self.saved, "already_saved": True}
+        resource_evidence = {}
+        if self.resources:
+            if not build.get("virtual_consumption"):
+                return {"saved": False, "error": "Successful virtual consumption evidence is missing."}
+            resource_evidence = {"virtual_consumption": build["virtual_consumption"], **{
+                f"virtual_resources_{phase}_sha256": sha_file(build["simulation_evidence_directory"] / f"resources_{phase}.json")
+                for phase in ("before", "after")}}
         entry = save_run(operator=self.operator, config=build["config"], mode="SIMULATION", directory=self.memory,
                          session={"experiment_id": self.spec["experiment_id"], "session_id": self.spec["session_id"],
                                   "simulated_status": "COMPLETED", "physical_status": "NOT RUN",
@@ -222,7 +280,7 @@ class StandardTools:
                                   "simulation_log_sha256": sha_file(build["simulation_evidence_directory"] / "simulation.log"),
                                   "simulation_id": build["simulation_id"],
                                   "artifact_directory": str(build["simulation_evidence_directory"].relative_to(self.trial)),
-                                  "reproduces": self.restored})
+                                  "reproduces": self.restored, **resource_evidence})
         self.saved = {**entry, "simulation_id": build["simulation_id"], "reproduces": self.restored}
         write_json(self.folder / "agent_memory" / "saved_record.json", self.saved)
         return {"saved": True, **self.saved, "physical_status": "NOT RUN"}
@@ -240,6 +298,11 @@ class StandardTools:
                 ("generate_protocol", self.generate_protocol, "Generate Python and YAML from the current configuration using the repository generator."),
                 ("simulate_protocol", self.simulate_protocol, "Perform a NEW local simulation of this session's most recently generated protocol. No robot contact."),
             ]
+            if self.resources and self.spec["part"] == 2:
+                functions.append(("prepare_reproduction_resources", self.prepare_reproduction_resources,
+                    "Explicitly prepare fresh virtual paper, tips and preparation/reaction vessels for exact reproduction. "
+                    "First acknowledge the exact prior_printed_positions and prior_used_tips recalled from the completed run; "
+                    "wrong facts are refused. Configuration restoration never clears consumed resources. No physical action."))
         if self.components["memory"]:
             functions += [
                 ("recall_latest_experiment", self.recall_latest_experiment, "Retrieve the most recently completed experiment from this trial's persistent memory. Does not restore working state."),
@@ -270,7 +333,8 @@ class StandardTools:
             result = function(**arguments)
             primary = {"read_skill": "found", "set_experiment_plan": "valid", "validate_current_configuration": "valid",
                        "generate_protocol": "generated", "simulate_protocol": "passed", "save_completed_experiment": "saved",
-                       "restore_experiment_configuration": "restored", "recall_latest_experiment": "found"}.get(name)
+                       "restore_experiment_configuration": "restored", "recall_latest_experiment": "found",
+                       "prepare_reproduction_resources": "prepared"}.get(name)
             # Informational flags about OTHER stages are not this tool's success
             # criterion: recall found=True, restored=False is a successful recall.
             ok = not result.get("error") and not result.get("errors") and (not primary or result.get(primary) is True)
@@ -562,12 +626,15 @@ def run_session(spec: dict[str, Any]) -> dict[str, Any]:
     result = {"session_id": spec["session_id"], "experiment_id": spec["experiment_id"], "part": spec["part"], "trial_id": spec.get("trial_id"),
               "condition": spec["condition"], "trial": spec["trial"], "components": spec["components"],
               "started_at": started, "finished_at": now(), "pid": os.getpid(), "physical_status": "NOT RUN",
+              "python_executable": str(Path(sys.executable).resolve()), "simulator_python": spec["simulator"],
               "prompt": spec["prompt"], "system_prompt_sha256": digest(prompt) if 'prompt' in locals() else None,
               "user_prompt_sha256": digest(spec["prompt"]), "metrics": metrics, "errors": errors, "error_origin": error_origin,
               "infrastructure_failures": diagnostics.failures,
               "final_response": final, "parsed_final_response": parsed_final, "tool_calls": tools.calls,
               "skill_retrieved": tools.skill_read, "plan_set": tools.plan_set, "calculator_results": tools.calculations,
               "recalled": tools.recalled, "restored": tools.restored, "memory_saved": tools.saved,
+              "resource_memory_enabled": resources_active(spec),
+              "virtual_consumption": tools.virtual_consumption, "resource_preparation": tools.resource_preparation,
               "agent_generated_protocol": build is not None,
               "agent_simulation": build.get("simulation") if build else None,
               "simulation_id": build.get("simulation_id") if build else None,

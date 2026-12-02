@@ -10,22 +10,30 @@ import yaml
 from src.agents.dye_demo.component_ablation import standardized,modular_evaluation as study,performance_reporting as reporting
 from src.agents.dye_demo.component_ablation.control_reference import load_reference
 from src.agents.dye_demo.component_ablation.skill_library import component_hashes
-from src.agents.dye_demo.component_ablation.standardized_support import CONDITIONS,PART2_PROMPT,write_json,sha_file
-from src.agents.dye_demo.model import load_config,DEFAULT_CONFIG
+from src.agents.dye_demo.component_ablation.standardized_support import CONDITIONS,Events,write_json,sha_file
+from src.agents.dye_demo.component_ablation.virtual_resources import PART2_PROMPT,VERSION,VirtualResources,reproduction_checks
+from src.agents.dye_demo.model import load_config,DEFAULT_CONFIG,REPO
 
 
 @pytest.fixture
 def reference(tmp_path):
-    root=tmp_path/'saved_control';root.mkdir();base=load_config(DEFAULT_CONFIG);requests,targets=study.load_fixtures();hashes=component_hashes()
+    root=tmp_path/'saved_control';root.mkdir();base=load_config(REPO/study.INSTRUMENT);requests,targets=study.load_fixtures();hashes=component_hashes()
     settings=dict(provider='OFFLINE',model='SCRIPTED',temperature=0,max_turns=20,max_retries=3,
         request_interval=25,llm_timeout=60,simulator_version='offline',dependencies={})
     (root/'provenance').mkdir();(root/'provenance/starting_config.yaml').write_text(yaml.safe_dump(base),encoding='utf-8')
     config=study.expected_configuration(base,targets['A']).config;parent=root/'experiment_A/01_control/trial_001'
+    parent.mkdir(parents=True)
+    from src.agents.dye_demo.compiler import compile_plan
+    ledger=VirtualResources(parent,Events(parent/'synthetic_resource_events','offline-fixture'))
+    consumption1=ledger.consume(compile_plan(config).plan,'synthetic-sim-1')
+    usage=consumption1['usage']
+    preparation=ledger.prepare(usage['printed_positions'],usage['used_tips'])
+    consumption2=ledger.consume(compile_plan(config).plan,'synthetic-sim-2')
     for part,name in ((1,'part1_initial_experiment'),(2,'part2_recalled_experiment')):
         folder=parent/name;folder.mkdir(parents=True)
         (folder/'protocol.py').write_text('# OFFLINE SYNTHETIC EVIDENCE; NOT AN LLM OR PHYSICAL RUN\n',encoding='utf-8')
         (folder/'config.yaml').write_text(yaml.safe_dump(config),encoding='utf-8');(folder/'events.jsonl').write_text('',encoding='utf-8')
-        saved={'run':part};source={'run':1,'experiment_id':'synthetic-control/part1'}
+        saved={'run':part};source={'run':1,'experiment_id':'synthetic-control/part1','virtual_resource_usage':usage}
         result=dict(session_id=f'control-session-{part}',experiment_id=f'synthetic-control/part{part}',trial_id='source/A/01_control/trial_001',
             condition='01_control',part=part,trial=1,components=CONDITIONS['01_control'],component_hashes=hashes,configuration=config,
             plan_set=part==1,agent_generated_protocol=True,agent_simulation={'ok':True},memory_saved=saved,
@@ -33,9 +41,13 @@ def reference(tmp_path):
             protocol_sha256=sha_file(folder/'protocol.py'),simulation_id=f'synthetic-sim-{part}',pid=part,
             simulation_started_at=f'2026-11-30T10:0{part}:00',simulation_finished_at=f'2026-11-30T10:0{part}:01',metrics={},
             evaluation={'checks':{'scientific_correctness':True},'plan_valid':True,'yaml_rebuild_matches_protocol':True,'errors':[]})
+        result.update(resource_memory_enabled=True,virtual_consumption=consumption1 if part==1 else consumption2,
+                      resource_preparation=preparation if part==2 else None)
+        if part==2:
+            result['resource_reproduction']=reproduction_checks({'virtual_consumption':consumption1},result)
         write_json(folder/'results.json',result)
         write_json(folder/'session_spec.json',{**{k:settings[k] for k in ('temperature','max_turns','max_retries','request_interval','llm_timeout')},
-            'study':'modular','components':CONDITIONS['01_control'],'prompt':requests['A'] if part==1 else PART2_PROMPT})
+            'study':'modular','resource_memory':True,'components':CONDITIONS['01_control'],'prompt':requests['A'] if part==1 else PART2_PROMPT})
         write_json(folder/'performance_metrics.json',{'summary':{'request_id':'A','condition':'01_control','part':part,
             'session_id':result['session_id'],'trial_id':result['trial_id'],'primary_outcome':'PASS','llm_invocations':6,'total_tokens':100},
             'timing':{'wall_clock_seconds':150},'milestones':[{'milestone':'correct_complete_plan','status':'REACHED',
@@ -46,6 +58,7 @@ def reference(tmp_path):
     manifest={**{k:settings[k] for k in ('provider','model','temperature','simulator_version','dependencies')},'run_id':'synthetic-source',
         'finished_at':'2026-11-30T10:30:00','physical_status':'NOT RUN','component_hashes':hashes,'evaluator_version':study.EVALUATOR_VERSION,
         'scientist_requests':{'A':requests['A']},'independent_targets':{'A':targets['A']}}
+    manifest['resource_memory']={'version':VERSION}
     write_json(root/'experiment_manifest.json',manifest)
     refresh_hashes(root)
     return root,dict(base=base,requests=requests,targets=targets,hashes=hashes,settings=settings)

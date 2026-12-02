@@ -18,9 +18,13 @@ from src.agents.dye_demo.component_ablation.plans import resolve
 from src.agents.dye_demo.component_ablation.text_plan import TextPlan, operations_for
 from src.agents.dye_demo.component_ablation.standardized_support import normalize, plan_evidence, write_json
 
-EVALUATOR_VERSION = "nanodrop-modular-evaluator-2.0.1"
+EVALUATOR_VERSION = "nanodrop-modular-evaluator-4.0.0"
+from src.agents.dye_demo.component_ablation.virtual_resources import PART2_PROMPT, reproduction_checks
 REQUESTS = "configs/experiments/nanodrop_modular/requests.yaml"
 TARGETS = "configs/experiments/nanodrop_modular/expected.yaml"
+# The study's instrument configuration for every request A-F (protocol v20: hot plate, extra rack liquids). It is a
+# fixture of the study, not the GUI's default, so a GUI tuning change never silently alters a collection's base.
+INSTRUMENT = "configs/workflows/defaults/ai_agent_synthesis_dilution_print.yaml"
 
 
 def load_fixtures():
@@ -31,49 +35,81 @@ def load_fixtures():
     return requests, targets
 
 
+def target_plan(target: dict) -> TextPlan:
+    """A target as the same TextPlan an agent's plan becomes: samples (dilution + print), a synthesis, or both."""
+    factors = list(target.get("factors") or [])
+    if factors:
+        lengths = [len(target[k]) for k in ("factors", "wells", "paper_positions")]
+        if len(set(lengths)) != 1 or len(set(target["wells"])) != lengths[0]:
+            raise ValueError("Incomplete or duplicate target sample mapping.")
+        if not target.get("independent"):
+            raise ValueError("This workflow supports independent stock/diluent preparation.")
+    elif not target.get("synthesis"):
+        raise ValueError("A target needs samples, a synthesis or both.")
+    return TextPlan(dilutions=dict(zip(target.get("wells", []), factors)),
+                    prints=list(zip(target.get("wells", []), target.get("paper_positions", []))),
+                    total_volume_ul=target.get("preparation_volume_ul") if factors else None,
+                    droplet_volume_ul=target.get("droplet_volume_ul") if factors else None,
+                    drops_per_position=target.get("drops_per_position") if factors else None,
+                    replicates=target.get("replicates") if factors else None,
+                    synthesis=target.get("synthesis"), stock=target.get("stock"))
+
+
 def expected_configuration(base: dict, target: dict):
-    lengths = [len(target[k]) for k in ("factors", "wells", "paper_positions")]
-    if not lengths[0] or len(set(lengths)) != 1 or len(set(target["wells"])) != lengths[0]:
-        raise ValueError("Incomplete or duplicate target sample mapping.")
-    if not target["independent"]:
-        raise ValueError("This workflow supports independent stock/diluent preparation.")
-    plan = TextPlan(dilutions=dict(zip(target["wells"], target["factors"])),
-                    prints=list(zip(target["wells"], target["paper_positions"])),
-                    total_volume_ul=target["preparation_volume_ul"], droplet_volume_ul=target["droplet_volume_ul"],
-                    drops_per_position=target["drops_per_position"], replicates=target["replicates"])
-    result = resolve(operations_for(plan), base)
+    result = resolve(operations_for(target_plan(target)), base)
     if not result.ok:
         raise ValueError("Requested experiment is incompatible: " + "; ".join(result.errors))
     return result.compiled
 
 
+def same_synthesis(found: dict | None, expected: dict | None) -> bool:
+    """Same tube, the same liquids in the same order with the same volumes, same temperature and time."""
+    if not found or not expected:
+        return found == expected
+    pairs = list(zip(found["additions"], expected["additions"]))
+    return (found["vessel"] == expected["vessel"] and len(found["additions"]) == len(expected["additions"])
+            and all(a["material"] == b["material"] and abs(a["volume_ul"] - b["volume_ul"]) <= 0.011 for a, b in pairs)
+            and math.isclose(found["temperature_c"], expected["temperature_c"])
+            and math.isclose(found["duration_min"], expected["duration_min"]))
+
+
 def scientific_checks(compiled, base: dict, target: dict):
+    """Everything the target asks for, and that the steps it does not ask for stay off (a synthesis-only request
+    must not dilute or print; a dilution request must not synthesize, and must dilute the requested stock)."""
     evidence = plan_evidence(compiled)
     found = evidence["resolved_plan"]
     expected = plan_evidence(expected_configuration(base, target))["resolved_plan"]
-    wanted = dict(zip(target["wells"], target["factors"]))
-    actual = {d["well"]:d["factor"] for d in found.get("dilutions", [])}
-    total = target["preparation_volume_ul"]
+    has_samples, has_synthesis = bool(target.get("factors")), bool(target.get("synthesis"))
     settings = ("deck", "pipette", "materials", "mixing", "liquid_handling", "tips", "flow_rates", "safety")
     release = ("z_mm", "air_gap_ul", "air_gap_height_mm", "push_out_ul", "blow_out", "post_dispense_delay_s")
     checks = {
-        "sample_count": len(found.get("dilutions", [])) == len(wanted),
-        "dilution_factors_and_wells": actual == wanted,
-        "preparation_volumes": bool(actual) and all(math.isclose(d["total_ul"], total) for d in found.get("dilutions", [])),
-        "calculated_stock_and_diluent": bool(actual) and all(
-            d["well"] in wanted and abs(d["stock_ul"]-total/wanted[d["well"]]) <= 0.011 and
-            abs(d["diluent_ul"]-(total-total/wanted[d["well"]])) <= 0.011 for d in found.get("dilutions", [])),
-        "paper_positions_and_print_volumes": found.get("prints") == expected.get("prints"),
-        "independent_dilutions": found.get("transfers_only_from_vials") is True,
-        "replicates": found.get("replicates") == target["replicates"],
-        "requested_operations_enabled": found.get("do_dilution") is True and found.get("do_print") is True,
+        "requested_operations_enabled": found.get("do_dilution") is has_samples and found.get("do_print") is has_samples
+                                        and bool(found.get("do_synthesis")) is has_synthesis,
         "instrument_settings_unchanged": all(compiled.config.get(k) == base.get(k) for k in settings),
         "print_instrument_settings_unchanged": all(compiled.config.get("print", {}).get(k) == base.get("print", {}).get(k) for k in release),
-        "implemented_volumes": len(evidence["volumes"]) == len(wanted) and all(
-            v["well"] in wanted and abs(v["implemented_stock_ul"]-total/wanted[v["well"]]) <= 0.011 and
-            abs(v["implemented_water_ul"]-(total-total/wanted[v["well"]])) <= 0.011 and
-            abs(v["implemented_total_ul"]-total) <= 0.011 for v in evidence["volumes"]),
     }
+    if has_synthesis:
+        checks["synthesis_procedure"] = same_synthesis(found.get("synthesis"), expected.get("synthesis"))
+    if has_samples:
+        wanted = dict(zip(target["wells"], target["factors"]))
+        actual = {d["well"]: d["factor"] for d in found.get("dilutions", [])}
+        total = target["preparation_volume_ul"]
+        checks.update({
+            "sample_count": len(found.get("dilutions", [])) == len(wanted),
+            "dilution_factors_and_wells": actual == wanted,
+            "dilution_stock": found.get("dilution_stock") == expected.get("dilution_stock"),
+            "preparation_volumes": bool(actual) and all(math.isclose(d["total_ul"], total) for d in found.get("dilutions", [])),
+            "calculated_stock_and_diluent": bool(actual) and all(
+                d["well"] in wanted and abs(d["stock_ul"]-total/wanted[d["well"]]) <= 0.011 and
+                abs(d["diluent_ul"]-(total-total/wanted[d["well"]])) <= 0.011 for d in found.get("dilutions", [])),
+            "paper_positions_and_print_volumes": found.get("prints") == expected.get("prints"),
+            "independent_dilutions": found.get("transfers_only_from_stocks") is True,
+            "replicates": found.get("replicates") == target["replicates"],
+            "implemented_volumes": len(evidence["volumes"]) == len(wanted) and all(
+                v["well"] in wanted and abs(v["implemented_stock_ul"]-total/wanted[v["well"]]) <= 0.011 and
+                abs(v["implemented_water_ul"]-(total-total/wanted[v["well"]])) <= 0.011 and
+                abs(v["implemented_total_ul"]-total) <= 0.011 for v in evidence["volumes"]),
+        })
     checks["scientific_correctness"] = bool(compiled.ok and all(checks.values()))
     return {"checks": checks, **evidence}
 
@@ -107,6 +143,10 @@ def primary_verdict(result: dict, reference: dict | None, *, legitimate_reproduc
               "successful_agent_simulation": (result.get("agent_simulation") or {}).get("ok") is True}
     if legitimate_reproduction is not None:
         checks["legitimate_restoration_and_new_simulation"] = legitimate_reproduction
+    if result.get("resource_memory_enabled"):
+        checks["virtual_consumption_recorded"] = bool(result.get("virtual_consumption"))
+        if result.get("part") == 2:
+            checks["usage_aware_resource_reproduction"] = result.get("resource_reproduction", {}).get("complete") is True
     reasons = [key for key,value in checks.items() if not value]
     failed_science = [key for key,value in evaluation.get("checks", {}).items() if value is False]
     return {"status": "PASS" if all(checks.values()) else "FAIL", "checks": checks,
@@ -123,6 +163,10 @@ def annotate_trial(comparison: dict, parts: list[dict], reference_parts: list[di
                       and fidelity["new_independent_agent_simulation"] and recalled
                       and recalled.get("run") == restored.get("run")
                       and recalled.get("experiment_id") == first.get("experiment_id"))
+    if second.get("resource_memory_enabled"):
+        comparison["resource_reproduction"] = reproduction_checks(first, second)
+        second["resource_reproduction"] = comparison["resource_reproduction"]
+        legitimate = legitimate and comparison["resource_reproduction"]["complete"]
     comparison["legacy_workflow_assessment"] = {key:comparison[key] for key in
         ("complete_success", "automated_objective_success", "first_failure_stage", "failure_categories")}
     refs = reference_parts or ([first, second] if first.get("condition") == "01_control" else [None, None])
@@ -146,6 +190,8 @@ def annotate_trial(comparison: dict, parts: list[dict], reference_parts: list[di
             mechanisms.append("appropriate_clarification_or_abstention")
         if p.get("modularity", {}).get("failed_validation_attempts"):
             mechanisms.append("validation_or_representation_error_inspect_tool_feedback")
+    if second.get("resource_memory_enabled") and not comparison["resource_reproduction"]["complete"]:
+        mechanisms.append("virtual_consumable_history_or_replacement_incomplete")
     if not first.get("memory_saved"): mechanisms.append("memory_persistence_incomplete")
     comparison.update(version=EVALUATOR_VERSION, primary_benchmark={f"part{i}":v for i,v in enumerate(verdicts,1)},
                       complete_success=full, full_task_completion=full,
@@ -163,6 +209,7 @@ def write_reports(root: Path, rows: list[dict], experiments: list[str], conditio
             writer = csv.DictWriter(stream, fieldnames=fields);writer.writeheader();writer.writerows(rows)
     lines = ["# Modular NanoDrop architectural ablation study", "", "Simulation only. Physical execution: NOT RUN.",
              "PASS/FAIL measure scientific equivalence to a successful canonical control, executable generation and agent simulation; Part 2 additionally requires legitimate restoration and a fresh simulation.",
+             "Study 4.0 Part 2 also checks recalled tip/paper usage, explicit fresh virtual consumables and prevention of reuse on the same assets. Restoring the recipe never clears consumption.",
              "Part 1 persistence is separate. INCONCLUSIVE is infrastructure/evaluator/missing-reference, NOT RUN means no session was collected.", ""]
     unvalidated = sorted({f"{r['experiment']}/trial_{int(r['trial']):03d}" for r in rows if r.get("paired_control_passed") is False})
     if unvalidated:

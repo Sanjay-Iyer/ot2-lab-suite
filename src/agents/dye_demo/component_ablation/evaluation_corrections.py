@@ -12,6 +12,9 @@ import shutil
 from src.agents.dye_demo.component_ablation.standardized_support import now,sha_file,write_json
 
 CORRECTION='modular-part2-optional-resave-2.0.1'
+# The version this correction brings a 2.0.0 collection to. Pinned: a later evaluator (3.0.0 added D-F) must not
+# relabel an A-C collection that was only given the 2.0.1 Part 2 reporting rule.
+CORRECTED_VERSION='nanodrop-modular-evaluator-2.0.1'
 OLD_ERROR='Reported completion omits a required actual simulation or memory-save action.'
 
 
@@ -55,14 +58,14 @@ def correct_part2_reporting(root: Path,rows: list[dict],manifest: dict,backup: P
         new=runner.reporting_checks(result,require_memory_save=False)
         new['errors']=list(dict.fromkeys([e for e in old.get('errors',[]) if e!=OLD_ERROR]+new['errors']))
         new['accurate_observable_execution_claims']=not new['errors']
-        result['evaluation'].update(reporting=new,version=study.EVALUATOR_VERSION)
+        result['evaluation'].update(reporting=new,version=CORRECTED_VERSION)
         result['evaluation'].setdefault('criteria',{})['accurate_agent_reporting']=new['accurate_observable_execution_claims']
         comparison=read(comparison_path);old_complete=comparison.get('complete_success')
         first=read(trial/'part1_initial_experiment/results.json')
         primary=comparison.get('primary_benchmark',{})
         full=all(primary.get(f'part{n}',{}).get('status')=='PASS' for n in (1,2)) and bool(first.get('memory_saved')) and all(
             p.get('final_response') and not p.get('errors') and p.get('evaluation',{}).get('reporting',{}).get('accurate_observable_execution_claims') is not False for p in (first,result))
-        comparison.update(complete_success=full,full_task_completion=full,version=study.EVALUATOR_VERSION)
+        comparison.update(complete_success=full,full_task_completion=full,version=CORRECTED_VERSION)
         if full:
             comparison.update(first_failure_stage=None,failure_mechanisms=[],failure_categories=['complete_success'])
             if any(not call.get('ok') for p in (first,result) for call in p.get('tool_calls',[])) or any(p.get('metrics',{}).get('api_retries',0) for p in (first,result)):
@@ -78,7 +81,7 @@ def correct_part2_reporting(root: Path,rows: list[dict],manifest: dict,backup: P
             'old_reporting':old,'new_reporting':new,'old_complete_success':old_complete,'new_complete_success':full,
             'original_evaluator_version':old_version,
             'original_files':originals,'corrected_reporting_code_sha256':sha_file(REPO/'src/agents/dye_demo/component_ablation/standardized.py'),
-            'corrected_evaluator_version':study.EVALUATOR_VERSION,'corrector_sha256':sha_file(Path(__file__)),
+            'corrected_evaluator_version':CORRECTED_VERSION,'corrector_sha256':sha_file(Path(__file__)),
             'model_calls':0,'simulator_calls':0,'primary_scientific_checks_unchanged':True}
         for source,name in ((REPO/'src/agents/dye_demo/component_ablation/standardized.py','reporting_code.py'),(Path(__file__),'evaluator_correction.py')):
             shutil.copy2(source,backup/name)
@@ -93,7 +96,7 @@ def correct_part2_reporting(root: Path,rows: list[dict],manifest: dict,backup: P
         if (part/'independent_evaluation/evaluation.json').exists():write_json(part/'independent_evaluation/evaluation.json',result['evaluation'])
         write_json(comparison_path,comparison);records.append(record)
     if records:
-        manifest['evaluator_version']=study.EVALUATOR_VERSION
+        manifest['evaluator_version']=CORRECTED_VERSION
         manifest.setdefault('evaluator_corrections',[]).extend(records)
         count=int(manifest.get('trials_per_experiment_condition',manifest.get('trials_per_condition',1)))
         expected=len(manifest['experiments'])*len(manifest.get('conditions') or dict.fromkeys(r['condition'] for r in rows))*count

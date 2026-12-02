@@ -35,6 +35,7 @@ from src.agents.dye_demo.references import (
     normalize_sources,
     resolve,
 )
+from src.agents.dye_demo import synthesis as synthesis_stage
 
 
 @dataclass(frozen=True)
@@ -123,6 +124,8 @@ class Plan:
     # why the semantic print fields cannot be laid out as asked (a reference that does not resolve, more samples than
     # paper rows, no room left on the paper): validate() reports each one; they block a run, never an edit
     print_issues: list[str] = field(default_factory=list)
+    # the hot-plate synthesis stage (synthesis.summary), run before any dilution; None when the run does not synthesize
+    synthesis: dict[str, Any] | None = None
 
     @property
     def print_positions(self) -> list[str]:
@@ -524,7 +527,10 @@ def _operations(config: dict[str, Any], rows: list[str], factors: list[float], s
         for spec in (config.get("materials") or {}).values()
         if isinstance(spec, dict) and (role := spec.get("role"))
     }
-    operations: list[Operation] = []
+    if synthesis_stage.stock_key(config) is not None:
+        # dilution.stock: the series is made from another rack liquid or from the synthesis product (protocol v20)
+        vials["sample"] = synthesis_stage.stock_source(config)[1]
+    operations: list[Operation] = synthesis_operations(config, policy, limit, minimum)
     if do_dilution:
         for role in ("solvent", "sample"):
             for row, factor in zip(rows, factors):
@@ -590,6 +596,42 @@ def _operations(config: dict[str, Any], rows: list[str], factors: list[float], s
                         volume_ul=float(spot["volume_ul"]), factor=factor,
                         droplets=int(spot["droplets"]), column=int(spot["column"]),
                     ))
+    return operations
+
+
+def synthesis_operations(config: dict[str, Any], policy: str, limit: float, minimum: float) -> list[Operation]:
+    """The hot-plate synthesis stage (protocol v20): each addition from its rack vial into the heater tube, in the
+    listed order, with a fresh tip per addition whatever the tip policy (a reagent vial is never touched by a tip that
+    was in another liquid; new_tip_every_transfer takes one per transfer), then the tube is mixed with the last
+    addition's tip. Heating follows these operations and takes no tip. Mirrors the protocol's _synthesis_operations."""
+    if not synthesis_stage.synthesis_enabled(config):
+        return []
+    body = synthesis_stage.synthesis(config)
+    vessel = synthesis_stage.vessel_token(str(body.get("vessel") or ""))
+    dispense_mm = float(synthesis_stage.heater(config).get("dispense_height_mm", 0.0) or 0.0)
+    materials = config.get("materials") or {}
+    operations: list[Operation] = []
+    for index, item in enumerate(synthesis_stage.additions(config), start=1):
+        name = str(item.get("material"))
+        volume = float(item.get("volume_ul") or 0.0)
+        if volume <= EPSILON_UL:
+            continue
+        vial = str((materials.get(name) or {}).get("vial", ""))
+        chunks = split_volume(volume, limit, minimum)
+        for chunk_index, chunk in enumerate(chunks, start=1):
+            group = f"synthesis:{index}:{name}"
+            if policy == "new_tip_every_transfer":
+                group += f":{chunk_index}"
+            operations.append(Operation(
+                kind="synthesis_transfer", group=group, source=vial, destination=vessel, volume_ul=chunk,
+                factor=0.0, role=name, chunk=chunk_index, chunks=len(chunks), height_mm=dispense_mm,
+            ))
+    if operations and mixes_dilutions(config):
+        mixing = config.get("mixing") or {}
+        operations.append(Operation(
+            kind="synthesis_mix", group=operations[-1].group, source=vessel, destination=vessel,
+            volume_ul=float(mixing.get("volume_ul", 0) or 0), factor=0.0, reps=int(mixing["reps"]),
+        ))
     return operations
 
 
@@ -710,6 +752,7 @@ def build_plan(config: dict[str, Any], *, occupied: Iterable[str] = ()) -> Plan:
         mapped=mapped, print_sources=print_sources,
         paper_rows=[] if mapped else paper_rows_of(config, rows),
         print_issues=list(issues) if do_print else [],
+        synthesis=synthesis_stage.summary(config),
     )
 
 

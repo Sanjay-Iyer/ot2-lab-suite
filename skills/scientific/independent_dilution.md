@@ -6,7 +6,7 @@
 Prepare independently specified dilutions from an available stock and compatible diluent; reuse this guidance for calibration preparation or other workflows without paper printing. Do not use serial transfers between dilution samples.
 
 ## Required information
-The scientist supplies sample identities, dilution factors or stock/target concentrations, final preparation volumes and destination wells. Identify the configured stock and diluent sources. Request clarification if any required value, concentration unit or association is missing or ambiguous; startup selections are not the scientist's request.
+The scientist supplies sample identities, dilution factors or stock/target concentrations, final preparation volumes and destination wells. Identify the stock the request names (the configured default stock unless another rack liquid or a synthesis product is named) and the diluent. Request clarification if any required value, concentration unit or association is missing or ambiguous; startup selections are not the scientist's request.
 
 ## Scientific principles
 For dilution factor f and final volume V:

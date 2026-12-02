@@ -1,5 +1,49 @@
 # Separate WORK controls and ablations
 
+**Current 4.0.0 instructions:** [WORK_AF_DIGITAL_TWIN.md](WORK_AF_DIGITAL_TWIN.md). A-F Part 2 remembers used tips and
+occupied paper positions; fresh virtual consumables are explicit. All processes use the current Python environment.
+Collect new controls for the new Part 2 task. Earlier 3.x instructions/evidence are retained below.
+
+## 3.0.0 (experiments A-F) - read this first
+
+Study 3.0.0 adds D (hot-plate synthesis), E (nanoparticle stock dilution + print) and F (synthesis, then dilution + print
+of the product); see [SYNTHESIS_EXPERIMENTS_DEF.md](SYNTHESIS_EXPERIMENTS_DEF.md). It changes the instrument file, the
+component hashes and the evaluator version, so **no 2.x control can be a `--control-reference` for 3.0.0**: collect all
+six controls with 3.0.0 first. The commands below are the same pattern as the 2.x ones further down, with `$experiments`
+covering A-F.
+
+For current transfer commands, D/E/F execution and exact evidence paths, use
+[WORK_DEF_QUICKSTART.md](WORK_DEF_QUICKSTART.md). The historical transfer list below applies to the earlier patch.
+
+```powershell
+Set-Location 'C:\Code\opentrons_home\versions\git\ot2-lab-suite'
+git pull --ff-only origin 01_paper
+conda activate LLM
+$simPython = (python -c "import sys; print(sys.executable)").Trim()
+$separateArgs = @('--study','modular','--profile','configs/work/agent.yaml','--simulator-python',$simPython,'--output','C:\01_agents','--trials','1','--temperature','0','--max-turns','20','--max-retries','3','--request-interval','25','--llm-timeout','60')
+$controls = @{}
+foreach ($e in 'A','B','C','D','E','F') {
+    python scripts/experiments/run_standardized_ablation.py @separateArgs --experiments $e --conditions 01_control --output "C:\01_agents\controls3\$e"
+    if ($LASTEXITCODE -eq 0) { $controls[$e] = (Get-ChildItem "C:\01_agents\controls3\$e" -Directory | Sort-Object Name -Descending | Select-Object -First 1).FullName } else { Write-Warning "Control $e did not pass; do not run its ablations yet." }
+    Start-Sleep -Seconds 25    # request pacing is per collection; keep the 25 s gap between commands
+}
+```
+
+Then, one command per experiment/condition, only for experiments whose control passed:
+
+```powershell
+foreach ($e in $controls.Keys | Sort-Object) {
+    foreach ($c in '02_without_schema','03_without_skills','04_without_tools','05_without_memory') {
+        python scripts/experiments/run_standardized_ablation.py @separateArgs --experiments $e --conditions $c --allow-ablations --control-reference $controls[$e]
+        Start-Sleep -Seconds 25
+    }
+}
+```
+
+`controls3` keeps the 3.0.0 controls apart from the 2.x ones in `controls`. The rest of this page describes the 2.x
+(A-C) procedure and still applies to collections made before 3.0.0.
+
+
 The current request IDs are **A, B and C** (older C became B; older E became C). Each command below runs exactly one experiment/condition pair, with Part 1 and Part 2 in fresh processes. Its memory store is new and isolated. Run one command at a time, in one terminal; inspect the result before starting the next command. The existing batch runner is already sequential, so these commands provide pause/review points rather than reducing simultaneous requests further.
 
 All future WORK ablation output uses **`C:\01_agents`**. The WORK profile supplies this default for modular and legacy studies; an explicit `--output` overrides it. The commands below put controls in `C:\01_agents\controls\A|B|C\TIMESTAMP` and ablations in `C:\01_agents\TIMESTAMP`. The original failing attempt directory was 260 characters; the short control layout reduces that directory to 185 characters (200 including `simulation.log`). Existing collections are preserved at their original locations. No Windows registry, network or authentication changes are required.

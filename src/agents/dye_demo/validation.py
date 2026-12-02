@@ -44,6 +44,7 @@ from src.agents.dye_demo.plan import (
     steps_enabled,
     well_area_mm2,
 )
+from src.agents.dye_demo import synthesis as synthesis_stage
 
 REQUIRED_SECTIONS = ("deck", "pipette", "materials", "dilution", "mixing", "print", "tips", "safety")
 
@@ -167,18 +168,26 @@ def validate(config: dict[str, Any], *, printed_positions: Iterable[str] = ()) -
     if do_dilution:
         _check_materials(config, report)
     _check_dilution(config, report, p20_min, max_fill)
-    if do_dilution:
+    if do_dilution or synthesis_stage.synthesis_enabled(config):
         _check_mixing(config, report, p20_max)
     _check_liquid_handling(config, report, p20_min, p20_max)
     if do_print:
         _check_print(config, report, p20_min, p20_max)
     _check_tip_fields(config, report)
+    # protocol v20: the hot-plate synthesis stage and dilution.stock (nothing to check when neither is set)
+    for code, message in synthesis_stage.problems(config, p20_min=p20_min):
+        report.error(code, message)
     if report.errors:
         return report       # the plan-level checks below need a well-formed config
 
     plan = build_plan(config, occupied=printed_positions)
-    if not plan.do_dilution and not plan.do_print:
+    if not plan.do_dilution and not plan.do_print and plan.synthesis is None:
         report.error("steps.none", "nothing to run: both the dilution step and the print step are off")
+    if plan.do_dilution:
+        product = synthesis_stage.product_problem(config, sum(
+            op.volume_ul for op in plan.operations if op.kind == "transfer" and op.role == "sample"))
+        if product:
+            report.error(*product)
     for issue in plan.print_issues:
         report.error("print.layout", issue)
     if plan.do_print and not plan.print_positions and not plan.print_issues:
@@ -415,7 +424,7 @@ def _check_liquid_handling(config: dict[str, Any], report: Report, p20_min: floa
         air_gap = float(lh.get("air_gap_ul", 0) or 0)
     except (TypeError, ValueError):
         air_gap = -1.0
-    if dilution_active and not 0 <= air_gap <= max_vial_air_gap(config):
+    if (dilution_active or synthesis_stage.synthesis_enabled(config)) and not 0 <= air_gap <= max_vial_air_gap(config):
         report.error("liquid_handling.air_gap", f"the air gap must be 0 (off) to {fmt_num(max_vial_air_gap(config))} µL")
     shake = lh.get("well_plate_shake") or {}
     if shake.get("enabled") and dilution_active:

@@ -1,4 +1,4 @@
-"""Deterministic reader for a plan written in plain text: the schema-ablated condition (Experiment 4, without schema).
+"""Deterministic reader for a plan written in plain text: the schema-ablated condition (without schema).
 
 Without a schema the model's plan is prose, a list or a table. This reader turns it into the same patch operations the
 schema condition writes (patches.py), so both conditions then pass through the SAME validation, compiler, generator and
@@ -16,6 +16,16 @@ Rules (documented so a reader of the results can judge them):
     with the dilutions read so far, in order, when the counts match.
   * volumes need a unit (µL/uL/mL): the final volume comes from "N µL each/per well/final/total" or "make/prepare N
     µL"; the drop volume from a sentence about drops or printing; numbers without a unit are never used.
+    Explicit well-to-position lines under a Printing: heading inherit that printing context, including their
+    unit-bearing drop volume. A bare "A5 to F1" outside such a section does not acquire a paper destination.
+  * synthesis (protocol v20; read only when the caller passes the rack's liquid names): a sentence that mentions
+    synthesis, heating, the hot plate/heater, a reaction or a temperature, and no dilution, factor or paper position.
+    Its additions are "N µL [of] <liquid>" in the order written (a liquid is a rack key or label), its tube the A1-D6
+    name after "tube"/"heater"/"block"/"vessel", its temperature "N °C"/"N degrees", its time "N min"/"N h". Such
+    sentences are never read for dilutions, prints or volumes. Missing parts stay missing (the plan is then refused).
+  * stock: in a sentence about diluting, "synthesized/synthesis product", "reaction product" or "synthesized
+    nanoparticles" names the synthesis product; otherwise the first rack liquid named that is not the solvent.
+  * a plan with a synthesis that names no dilution (or no print) switches that step off.
 """
 from __future__ import annotations
 
@@ -54,12 +64,33 @@ class TextPlan:
     replicates: int | None = None
     unitless_volume_mentions: int = 0
     notes: list[str] = field(default_factory=list)
+    # protocol v20: {vessel, additions: [{material, volume_ul}], temperature_c, duration_min} as written, and the named
+    # dilution stock as written; both are normalized against the instrument configuration in plans.resolve
+    synthesis: dict[str, Any] | None = None
+    stock: str | None = None
 
     def found(self) -> dict[str, Any]:
         return {"dilutions": {well: self.dilutions[well] for well in sorted(self.dilutions, key=_well_key)},
                 "prints": [list(pair) for pair in self.prints], "total_volume_ul": self.total_volume_ul,
                 "droplet_volume_ul": self.droplet_volume_ul, "drops_per_position": self.drops_per_position,
-                "replicates": self.replicates, "unitless_volume_mentions": self.unitless_volume_mentions}
+                "replicates": self.replicates, "unitless_volume_mentions": self.unitless_volume_mentions,
+                "synthesis": self.synthesis, "stock": self.stock}
+
+
+def from_structured(document: dict[str, Any]) -> TextPlan:
+    """A structured ScientificPlan (as a dict) as the same TextPlan the text reader produces: the one conversion the
+    agent's tool, the evaluator and the performance analysis share."""
+    samples = [sample for sample in (document.get("samples") or []) if isinstance(sample, dict)]
+    totals = {float(sample["preparation_volume_ul"]) for sample in samples}
+    drops = {float(sample["droplet_volume_ul"]) for sample in samples}
+    if len(totals) > 1 or len(drops) > 1:
+        raise ValueError("The existing NanoDrop workflow uses one preparation and drop volume per run.")
+    return TextPlan(dilutions={sample["well"]: float(sample["factor"]) for sample in samples},
+                    prints=[(sample["well"], sample["paper_position"]) for sample in samples],
+                    total_volume_ul=next(iter(totals), None), droplet_volume_ul=next(iter(drops), None),
+                    drops_per_position=document.get("drops_per_position", 1) if samples else None,
+                    replicates=document.get("replicates", 1) if samples else None,
+                    synthesis=document.get("synthesis"), stock=document.get("stock"))
 
 
 def _well_key(well: str) -> tuple[int, str]:
@@ -151,24 +182,153 @@ def _number(word: str) -> int:
     return int(word) if word.isdigit() else _NUMBER_WORDS[word.lower()]
 
 
-def read_text_plan(text: str) -> TextPlan:
-    """Read a free-text plan into patch operations on the current plan (see the module rules)."""
+_SYNTHESIS_CUE = re.compile(r"\bsynthes\w*|\bheat\w*|\bhot\s*plate\b|\breaction\b|\bincubat\w*|"
+                            r"\d\s*(?:°\s*C|degrees?\b)", re.I)
+_DILUTION_CUE = re.compile(r"\bdilut\w*", re.I)
+_PRINT_CUE = re.compile(r"\bprint\w*|\bpaper\b|\bdrops?\b|\bdroplets?\b|\breplicates?\b", re.I)
+# "Stock: synthesis product", "- stock = gold nanoparticle stock": an explicit stock line names the diluted liquid
+_STOCK_LABEL = re.compile(r"(?:^|[\s\-*•])(?:dilution\s+)?(?:stock|source\s+liquid)\s*[:=]", re.I)
+_PRINT_SECTION = re.compile(r"\s*(?:[-•]|\d+[.)])?\s*(?:print(?:ing)?(?:\s+(?:plan|mapping))?|paper\s+printing)\s*:\s*", re.I)
+_OTHER_SECTION = re.compile(r"\s*(?:[-•]|\d+[.)])?\s*(?:synthesis|dilutions?|samples?|additions|heating|notes?|safety)\s*:", re.I)
+_WELL_TO_WELL = re.compile(r"(\b[A-H](?:1[0-2]|[1-9]))\s+to\s+(?=[A-H](?:1[0-2]|[1-9])\b)", re.I)
+_VESSEL = re.compile(r"\b(?:(?:heat(?:er|ing)[-\s]?(?:block\s*)?)?tubes?|heat(?:er|ing)[-\s]?block|block(?:\s+tube)?|"
+                     r"vessel|position)\s*:?\s*([A-D])([1-6])(?![0-9A-Za-z])", re.I)
+_TEMPERATURE = re.compile(r"(\d+(?:\.\d+)?)\s*(?:°\s*C\b|degrees?(?:\s+(?:C\b|celsius))?|deg\s*C\b|C\b)", re.I)
+_DURATION = re.compile(r"(\d+(?:\.\d+)?)\s*(min(?:ute)?s?|hours?|hrs?|h)\b", re.I)
+_PRODUCT = re.compile(r"\bsynthes\w*\s+(?:gold\s+)?(?:nano\w*\s+)?product\b|\bproduct\s+of\s+the\s+synthesis\b|"
+                      r"\breaction\s+product\b|\bsynthes\w*\s+(?:gold\s+)?nanoparticles?\b|\bthe\s+product\b", re.I)
+_AMOUNT = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?)\s*(uL|mL)\b", re.I)
+_ADJACENT = re.compile(r"^[\s(:=\-–]*$")
+
+
+def _liquids_in(segment: str, liquids: dict[str, str]) -> list[tuple[int, int, str]]:
+    """(start, end, rack key) of every rack liquid named in the segment, longest name first, in text order."""
+    words = [(m.start(), m.end(), re.sub(r"[^a-z0-9]", "", m.group(0).lower()))
+             for m in re.finditer(r"[A-Za-z0-9()]+", segment)]
+    found: list[tuple[int, int, str]] = []
+    index = 0
+    while index < len(words):
+        for width in range(min(8, len(words) - index), 0, -1):
+            key = liquids.get("".join(word for _, _, word in words[index:index + width]))
+            if key:
+                found.append((words[index][0], words[index + width - 1][1], key))
+                index += width
+                break
+        else:
+            index += 1
+    return found
+
+
+def _is_synthesis(segment: str) -> bool:
+    if not (_SYNTHESIS_CUE.search(segment) or _VESSEL.search(segment)) or _DILUTION_CUE.search(segment):
+        return False
+    if _STOCK_LABEL.search(segment):
+        return False         # "Stock: synthesis product" names the dilution stock; it is no synthesis step
+    if _factors(segment, TextPlan()) or _wells(segment)[1]:
+        return False
+    return True
+
+
+def _read_synthesis(segment: str, liquids: dict[str, str], parts: dict[str, Any]) -> None:
+    """Additions ("N uL [of] <liquid>" or "<liquid> (N uL)"), tube, temperature and time of one synthesis sentence."""
+    vessel = _VESSEL.search(segment)
+    if vessel and parts["vessel"] is None:
+        parts["vessel"] = (vessel.group(1) + vessel.group(2)).upper()
+    named = _liquids_in(segment, liquids)
+    amounts = list(_AMOUNT.finditer(segment))
+    previous_end = 0
+    for number, amount in enumerate(amounts):
+        volume = float(amount.group(1)) * (1000.0 if amount.group(2).lower() == "ml" else 1.0)
+        following = amounts[number + 1].start() if number + 1 < len(amounts) else len(segment)
+        before = [item for item in named if previous_end <= item[0] and item[1] <= amount.start()
+                  and _ADJACENT.match(segment[item[1]:amount.start()])]
+        after = [item for item in named if amount.end() <= item[0] < following]
+        choice = before[-1] if before else (after[0] if after else None)
+        if choice is not None:
+            parts["additions"].append({"material": choice[2], "volume_ul": volume})
+        previous_end = amount.end()
+    temperature = _TEMPERATURE.search(segment)
+    if temperature and parts["temperature_c"] is None:
+        parts["temperature_c"] = float(temperature.group(1))
+    duration = _DURATION.search(segment)
+    if duration and parts["duration_min"] is None:
+        value, unit = float(duration.group(1)), duration.group(2).lower()
+        parts["duration_min"] = value * 60.0 if unit.startswith("h") else value
+
+
+def _additions_table(lines: list[str], liquids: dict[str, str], parts: dict[str, Any]) -> bool:
+    """A Markdown table with a liquid/reagent column and a volume column lists synthesis additions in row order."""
+    header = [cell.strip().lower() for cell in lines[0].strip().strip("|").split("|")]
+    liquid = next((i for i, cell in enumerate(header) if re.search(r"liquid|reagent|material|component", cell)), None)
+    volume = next((i for i, cell in enumerate(header) if re.search(r"volume|amount", cell)), None)
+    if liquid is None or volume is None:
+        return False
+    scale = 1000.0 if re.search(r"\bml\b", header[volume]) else 1.0
+    for line in lines[1:]:
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if len(cells) <= max(liquid, volume) or all(re.fullmatch(r":?-{2,}:?", cell) for cell in cells if cell):
+            continue
+        named = _liquids_in(cells[liquid], liquids)
+        amount = _AMOUNT.search(cells[volume]) or re.search(r"(\d+(?:\.\d+)?)", cells[volume])
+        if named and amount:
+            unit = amount.group(2).lower() if amount.lastindex and amount.lastindex >= 2 else ""
+            factor = 1000.0 if unit == "ml" else (1.0 if unit else scale)
+            parts["additions"].append({"material": named[0][2], "volume_ul": float(amount.group(1)) * factor})
+    return True
+
+
+def read_text_plan(text: str, config: dict[str, Any] | None = None) -> TextPlan:
+    """Read a free-text plan into patch operations on the current plan (see the module rules). With the instrument
+    `config`, synthesis sentences and the named dilution stock are read too (its rack liquids give the names)."""
+    from src.agents.dye_demo.synthesis import liquid_names
     plan = TextPlan()
     text = normalize(text)
+    liquids = liquid_names(config) if config else {}
+    solvents = {key for key, spec in ((config or {}).get("materials") or {}).items()
+                if isinstance(spec, dict) and spec.get("role") == "solvent"}
+    parts: dict[str, Any] = {"vessel": None, "additions": [], "temperature_c": None, "duration_min": None}
+    in_synthesis = False
+    in_printing = False
     units: list[tuple[str, float]] = []
     segments = _segments(text)
     grouped: list[tuple[list[float], list[str], list[str], str]] = []
     index = 0
     while index < len(segments):
         segment = segments[index]
+        if _PRINT_SECTION.fullmatch(segment):
+            in_printing = True
+        elif _OTHER_SECTION.match(segment):
+            in_printing = False
+        if in_printing and len(_WELL.findall(segment)) >= 2:
+            # The explicit heading supplies the operation, not a scientific value.
+            # Keep the same source/destination and volume the agent actually wrote.
+            segment = "Print " + _WELL_TO_WELL.sub(r"\1 -> ", segment)
         if segment.strip().startswith("|"):
             block = []
             while index < len(segments) and segments[index].strip().startswith("|"):
                 block.append(segments[index])
                 index += 1
-            if len(block) >= 2:
+            if len(block) >= 2 and not (liquids and _additions_table(block, liquids, parts)):
                 grouped += _table(block, plan)
             continue
+        if liquids:
+            # A synthesis block runs on through its list items ("1. Add 240 uL water.", "- time: 60 minutes") until a
+            # sentence about diluting, factors, plate wells or printing starts.
+            leaving = (_DILUTION_CUE.search(segment) or _factors(segment, TextPlan()) or _PRINT_CUE.search(segment)
+                       or _STOCK_LABEL.search(segment) or (any(_wells(segment)) and not _VESSEL.search(segment)))
+            if _is_synthesis(segment) or (in_synthesis and not leaving):
+                in_synthesis = True
+                _read_synthesis(segment, liquids, parts)
+                index += 1
+                continue
+            in_synthesis = False
+        if liquids and plan.stock is None and (_DILUTION_CUE.search(segment) or _STOCK_LABEL.search(segment)):
+            if _PRODUCT.search(segment):
+                plan.stock = "synthesis"
+            else:
+                named = [key for _, _, key in _liquids_in(segment, liquids) if key not in solvents]
+                if named:
+                    plan.stock = named[0]
         plate, paper = _wells(segment)
         grouped.append((_factors(segment, plan), plate, paper, segment))
         index += 1
@@ -245,6 +405,14 @@ def read_text_plan(text: str) -> TextPlan:
         replicates.append(3)
     if replicates:
         plan.replicates = replicates[0]
+    # A synthesis needs additions, or at least a heating temperature and time: a tube or a temperature mentioned in
+    # passing ("the dye in tube A2") never invents one.
+    if parts["additions"] or (parts["temperature_c"] is not None and parts["duration_min"] is not None):
+        plan.synthesis = parts
+        missing = [name for name in ("vessel", "temperature_c", "duration_min") if parts[name] in (None, "")]
+        if missing or not parts["additions"]:
+            plan.notes.append("the synthesis is incomplete as written (missing: "
+                              + ", ".join(missing + ([] if parts["additions"] else ["additions"])) + ")")
 
     plan.operations = operations_for(plan)
     if not plan.dilutions:
@@ -259,8 +427,17 @@ def read_text_plan(text: str) -> TextPlan:
 
 
 def operations_for(plan: TextPlan) -> list[dict[str, Any]]:
-    """The patch operations (patches.py) of what was read. Values are only ever what the text said."""
+    """The patch operations (patches.py) of what was read. Values are only ever what the text said. "synthesis" and
+    "dilution.stock" are protocol-v20 settings that plans.resolve applies before the patch proposal."""
     operations: list[dict[str, Any]] = []
+    if plan.synthesis is not None:
+        operations.append({"op": "set", "path": "synthesis", "value": plan.synthesis})
+    if plan.stock not in (None, ""):
+        operations.append({"op": "set", "path": "dilution.stock", "value": plan.stock})
+    if plan.synthesis is not None and not plan.dilutions:
+        operations.append({"op": "set", "path": "dilution.enabled", "value": False, "edit_mode": "replace"})
+    if plan.synthesis is not None and not plan.prints:
+        operations.append({"op": "set", "path": "print.enabled", "value": False, "edit_mode": "replace"})
     if plan.dilutions:
         wells = sorted(plan.dilutions, key=_well_key)
         columns = {well[1:] for well in wells}
@@ -275,7 +452,11 @@ def operations_for(plan: TextPlan) -> list[dict[str, Any]]:
         else:
             plan.notes.append(f"dilutions in several plate columns ({', '.join(wells)}): one run makes its series in "
                               "one column, so the series was not changed")
-    if plan.total_volume_ul is not None:
+    # With a synthesis, a step the plan does not describe is off, and its settings are not taken from stray mentions
+    # ("Final volume: 600 uL" about the reaction tube is no dilution volume).
+    dilution_settings = plan.synthesis is None or bool(plan.dilutions)
+    print_settings = plan.synthesis is None or bool(plan.prints)
+    if plan.total_volume_ul is not None and dilution_settings:
         operations.append({"op": "set", "path": "dilution.total_volume_ul", "value": plan.total_volume_ul})
     if plan.prints:
         source_map: list[dict[str, Any]] = []
@@ -285,10 +466,10 @@ def operations_for(plan: TextPlan) -> list[dict[str, Any]]:
             else:
                 source_map.append({"source": source, "positions": [position]})
         operations.append({"op": "set", "path": "print.source_map", "value": source_map, "edit_mode": "replace"})
-    if plan.droplet_volume_ul is not None:
+    if plan.droplet_volume_ul is not None and print_settings:
         operations.append({"op": "set", "path": "print.droplet_volume_ul", "value": plan.droplet_volume_ul})
-    if plan.drops_per_position is not None:
+    if plan.drops_per_position is not None and print_settings:
         operations.append({"op": "set", "path": "print.droplets_per_spot", "value": plan.drops_per_position})
-    if plan.replicates is not None:
+    if plan.replicates is not None and print_settings:
         operations.append({"op": "set", "path": "print.replicates", "value": plan.replicates})
     return operations

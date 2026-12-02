@@ -166,6 +166,17 @@ _SPECS = (
             "printed onto paper. Self-validating; driven by scripts/ai_dye_demo.py."
         ),
     ),
+    PrintingWorkflowSpec(
+        "ai_agent_synthesis_dilution_print", 20,
+        _PRINT / "14_ai_agent_synthesis_dilution_print.py",
+        "ai_agent_synthesis_dilution_print",
+        _WORKFLOW_DEFAULTS / "ai_agent_synthesis_dilution_print.yaml",
+        lifecycle=Lifecycle.SUPPORTED, discoverable=False,
+        description=(
+            "v19 plus an optional hot-plate synthesis stage (Temperature Module GEN2) and a selectable dilution "
+            "stock; used by the modular NanoDrop study (experiments A-F). Self-validating."
+        ),
+    ),
 )
 
 _BY_NAME = {spec.name: spec for spec in _SPECS}
@@ -210,8 +221,8 @@ def builder_protocol_versions() -> dict[int, tuple[Path, str]]:
 
 # Versions outside the modern family registry whose protocol validates its own
 # YAML: the builder embeds the mapping as CONFIG and the protocol's pre-flight is
-# the authority on its shape. v19 is the conversational demo.
-_SELF_VALIDATING = {4, 6, 7, 8, 19}
+# the authority on its shape. v19 is the conversational demo; v20 adds its optional hot-plate synthesis stage.
+_SELF_VALIDATING = {4, 6, 7, 8, 19, 20}
 
 
 def embed_raw_versions() -> set[int]:

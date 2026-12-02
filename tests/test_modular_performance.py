@@ -14,21 +14,29 @@ from src.agents.dye_demo.component_ablation import performance as perf,performan
 from src.agents.dye_demo.component_ablation.performance_usage import normalized_usage,aggregate_usage
 from src.agents.dye_demo.component_ablation.skill_library import component_hashes,retrieve
 from src.agents.dye_demo.component_ablation.standardized_support import CONDITIONS,write_json,normalize,digest
-from src.agents.dye_demo.model import load_config,DEFAULT_CONFIG
+from src.agents.dye_demo.model import load_config,DEFAULT_CONFIG,REPO
+
+
+def instrument():return load_config(REPO/study.INSTRUMENT)
 
 
 def plan_for(target):
-    return {'independent':True,'samples':[dict(factor=f,well=w,paper_position=p,preparation_volume_ul=target['preparation_volume_ul'],
+    plan={'independent':True,'samples':[dict(factor=f,well=w,paper_position=p,preparation_volume_ul=target['preparation_volume_ul'],
         stock_ul=target['preparation_volume_ul']/f,water_ul=target['preparation_volume_ul']-target['preparation_volume_ul']/f,
-        droplet_volume_ul=target['droplet_volume_ul']) for f,w,p in zip(target['factors'],target['wells'],target['paper_positions'])],
-        'drops_per_position':target['drops_per_position'],'replicates':target['replicates']}
+        droplet_volume_ul=target['droplet_volume_ul']) for f,w,p in zip(target.get('factors',[]),target.get('wells',[]),target.get('paper_positions',[]))]}
+    if target.get('factors'):plan.update(drops_per_position=target['drops_per_position'],replicates=target['replicates'])
+    if target.get('stock'):plan['stock']={'synthesis':'synthesis_product','nanoparticles':'gold nanoparticle stock'}[target['stock']]
+    if target.get('synthesis'):plan['synthesis']=copy.deepcopy(target['synthesis'])
+    return plan
 
 
 def make_session(folder: Path,*,request='B',condition='01_control',part=1,corrected=False,wrong=False,
                  no_protocol=False,no_memory=False,missing_usage=False,infrastructure=False,source=None,duplicate_sim=False):
     """Hand-authored mock evidence, explicitly labelled; not generated LLM results."""
-    folder.mkdir(parents=True,exist_ok=True);target=study.load_fixtures()[1][request];base=load_config(DEFAULT_CONFIG)
-    config=study.expected_configuration(base,target).config;bad=copy.deepcopy(target);bad['factors'][0]*=2
+    folder.mkdir(parents=True,exist_ok=True);target=study.load_fixtures()[1][request];base=instrument()
+    config=study.expected_configuration(base,target).config;bad=copy.deepcopy(target)
+    if bad.get('factors'):bad['factors'][0]*=2
+    else:bad['synthesis']['temperature_c']+=10
     wrong_config=study.expected_configuration(base,bad).config
     identity=folder.relative_to(folder.parents[3]).as_posix();events=[];elapsed=0.0;turn=0;calls=[]
     def emit(kind,step=1,**data):
@@ -153,7 +161,7 @@ def test_decisions_milestones_and_incomplete_outcomes(tmp_path,scenario):
 
 def test_factor_to_well_swap_is_not_correct_plan_and_factors_are_exact():
     target=study.load_fixtures()[1]['B'];plan=plan_for(target);plan['samples'][0]['well'],plan['samples'][1]['well']=plan['samples'][1]['well'],plan['samples'][0]['well']
-    got,_,_=perf.plan_values(json.dumps(plan),True);expected=perf.target_values(target,load_config(DEFAULT_CONFIG))
+    got,_,_=perf.plan_values(json.dumps(plan),True,instrument());expected=perf.target_values(target,instrument())
     assert not all(perf.equal(value,expected[key]) for key,value in got.items())
     assert not perf.equal(got['dilution_wells'],expected['dilution_wells'])
     assert not perf.equal(4.001,4)
@@ -196,7 +204,7 @@ def test_control_relative_matching_uses_request_part_and_replicate():
 
 def reanalyze(folder,result,primary,events,source=None):
     (folder/'events.jsonl').write_text('\n'.join(json.dumps(e) for e in events)+'\n',encoding='utf-8')
-    return perf.analyze_session(result,study.load_fixtures()[1]['B'],load_config(DEFAULT_CONFIG),folder,request_id='B',primary=primary,source_result=source)
+    return perf.analyze_session(result,study.load_fixtures()[1]['B'],instrument(),folder,request_id='B',primary=primary,source_result=source)
 
 
 def test_two_plan_calls_in_one_response_match_their_own_configuration(tmp_path):
@@ -338,7 +346,7 @@ def test_archived_gemini_thoughts_recovered_from_raw_metadata_without_editing_ar
     result=reporting.read_json(archived/'results.json');events=[json.loads(line) for line in (archived/'events.jsonl').read_text(encoding='utf-8').splitlines()]
     folder=tmp_path/'experiment_A/01_control/trial_001/part1_initial_experiment';folder.mkdir(parents=True)
     (folder/'events.jsonl').write_text('\n'.join(json.dumps(e) for e in events),encoding='utf-8')
-    summary=perf.analyze_session(result,study.load_fixtures()[1]['A'],load_config(DEFAULT_CONFIG),folder,request_id='A',primary={'status':'PASS'})
+    summary=perf.analyze_session(result,study.load_fixtures()[1]['A'],instrument(),folder,request_id='A',primary={'status':'PASS'})
     expected=sum(e['response_metadata']['usage_metadata']['thoughts_token_count'] for e in events if e['type']=='model_response')
     assert summary['reasoning_tokens']==expected and expected>0
     assert before=={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in archived.iterdir() if p.is_file()}
@@ -382,7 +390,8 @@ def test_all_reporting_outputs_excel_and_sixteen_figures(tmp_path):
     assert summary['session_count']==6
     from openpyxl import load_workbook
     wb=load_workbook(root/'STUDY_RESULTS.xlsx',read_only=False,data_only=False)
-    assert len(wb.sheetnames)==17
+    assert len(wb.sheetnames)==20      # 14 study sheets + one per request A-F; unselected requests are labelled NOT RUN
+    assert wb['Experiment D']['A2'].value=='NOT RUN' and wb['Experiment F']['A2'].value=='NOT RUN'
     assert wb['Session Metrics'].freeze_panes=='A2' and wb['LLM Usage'].auto_filter.ref
     assert wb['Decision Milestones'].max_row>10 and len(wb['PASS-FAIL Matrix'].conditional_formatting)>0
     assert 'trial_id' in [c.value for c in wb['Decision Accuracy'][1]] and 'session_id' in [c.value for c in wb['LLM Usage'][1]]
@@ -529,3 +538,29 @@ def test_optional_resave_evaluator_correction_is_offline_audited_and_idempotent(
     assert protected=={p:hashlib.sha256(p.read_bytes()).hexdigest() for p in protected}
     assert m['component_hashes']==manifest['component_hashes'] and m['finished_at']=='original-time'
     assert regenerate(root,correct_part2=True)['evaluator_corrections_applied']==0
+
+
+
+@pytest.mark.parametrize('request_id,expected',[('D',{'synthesis_procedure'}),('E',{'dilution_stock','dilution_factors'}),
+                                                ('F',{'synthesis_procedure','dilution_stock','dilution_factors'})])
+def test_synthesis_and_stock_decisions_are_scored_only_where_the_request_has_them(tmp_path,request_id,expected):
+    parent=tmp_path/f'experiment_{request_id}/01_control/trial_001'
+    result,summary,primary,_=make_session(parent/'part1_initial_experiment',request=request_id)
+    rows=[json.loads(line) for line in (parent/'part1_initial_experiment'/'decision_trace.jsonl').read_text(encoding='utf-8').splitlines()]
+    assessed={r['category']:r['assessment'] for r in rows if r['event_id'] is not None}
+    for category in expected:
+        assert assessed.get(category)=='CORRECT',(category,assessed)
+    not_applicable={r['category'] for r in rows if r['assessment']=='NOT APPLICABLE'}
+    if request_id=='D':
+        assert {'dilution_factors','paper_positions','droplet_volume','dilution_stock','replicates'}<=not_applicable
+    else:
+        assert 'synthesis_procedure' not in not_applicable or request_id=='E'
+    assert summary['decision_coverage'] is not None
+
+
+def test_wrong_synthesis_temperature_is_an_incorrect_decision(tmp_path):
+    parent=tmp_path/'experiment_D/01_control/trial_001'
+    make_session(parent/'part1_initial_experiment',request='D',corrected=True)
+    rows=[json.loads(line) for line in (parent/'part1_initial_experiment'/'decision_trace.jsonl').read_text(encoding='utf-8').splitlines()]
+    synthesis=[r['assessment'] for r in rows if r['category']=='synthesis_procedure' and r['event_id'] is not None]
+    assert 'INCORRECT' in synthesis and synthesis[-1]=='CORRECT'

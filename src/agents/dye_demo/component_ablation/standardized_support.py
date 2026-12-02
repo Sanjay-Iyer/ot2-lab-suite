@@ -12,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from src.agents.dye_demo.component_ablation.plans import facts
 from src.agents.dye_demo.component_ablation.network_diagnostics import redact
@@ -212,12 +212,36 @@ class Sample(BaseModel):
     droplet_volume_ul: float = Field(gt=0)
 
 
+class Addition(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    material: str = Field(min_length=1, description="A liquid named in the instrument configuration.")
+    volume_ul: float = Field(gt=0)
+
+
+class Synthesis(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    vessel: str = Field(pattern=r"^[A-D][1-6]$", description="Hot-plate heater-block tube.")
+    additions: list[Addition] = Field(min_length=1, description="Liquids added to the tube, in addition order.")
+    temperature_c: float = Field(gt=0)
+    duration_min: float = Field(gt=0)
+
+
 class ScientificPlan(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    independent: Literal[True]
-    samples: list[Sample] = Field(min_length=1)
+    independent: Literal[True] = True
+    stock: str | None = Field(default=None, description=(
+        "Liquid the samples are diluted from: a liquid named in the instrument configuration, or "
+        "'synthesis_product' for this plan's synthesis product. Omitted: the configured default stock."))
+    synthesis: Synthesis | None = None
+    samples: list[Sample] = Field(default_factory=list)
     drops_per_position: int = Field(default=1, ge=1)
     replicates: int = Field(default=1, ge=1)
+
+    @model_validator(mode="after")
+    def _something_to_do(self) -> "ScientificPlan":
+        if not self.samples and self.synthesis is None:
+            raise ValueError("A plan needs at least one sample or a synthesis.")
+        return self
 
 
 class FinalAnswer(BaseModel):
@@ -258,7 +282,8 @@ def dependencies() -> dict[str, str | None]:
 def plan_evidence(compiled: Any) -> dict[str, Any]:
     observed = facts(compiled)
     implemented = []
-    if compiled.plan is not None:
+    # only wells this run fills: with dilution off, plan.wells lists the series rows a print would read, not wells made
+    if compiled.plan is not None and compiled.plan.do_dilution:
         for well in compiled.plan.wells:
             transfers = [op for op in compiled.plan.operations if op.kind == "transfer" and op.destination == well.well]
             stock = sum(op.volume_ul for op in transfers if op.role == "sample")

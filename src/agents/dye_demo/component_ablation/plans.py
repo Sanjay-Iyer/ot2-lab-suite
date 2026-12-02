@@ -28,7 +28,8 @@ from src.agents.dye_demo.component_ablation.text_plan import read_text_plan
 
 OPERATOR = "ablation_operator"
 COMPLETION_LINE = "=== AI Agent Dilution -> Paper Print Demo Completed ==="
-_KEY_LINE = re.compile(r"Pre-flight|Series|Print map|Paper rows|Tips:|Paper print complete|Completed ===")
+_KEY_LINE = re.compile(r"Pre-flight|Synthesis plan|Synthesis complete|Dilution stock|Series|Print map|Paper rows|Tips:|"
+                       r"Paper print complete|Completed ===")
 _ERROR_LINE = re.compile(r"Traceback|Error|Exception|FAILED", re.I)
 
 
@@ -102,8 +103,35 @@ class Resolution:
         return errors + (list(self.compiled.errors) if self.compiled is not None else [])
 
 
+STAGE_PATHS = ("synthesis", "dilution.stock")
+
+
+def apply_stage_settings(operations: list[dict[str, Any]], base: dict[str, Any]
+                         ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Protocol v20's synthesis section and dilution stock, normalized against the instrument configuration (rack
+    liquids by key or label, units), applied to a copy of `base`; returns it with the remaining dye-demo operations.
+    These are not conversational fields (patches.py), so the proposal checks never see them. Raises SynthesisError."""
+    from src.agents.dye_demo import synthesis as stage
+    config = json.loads(json.dumps(base))
+    remaining = []
+    for operation in operations:
+        path = operation.get("path")
+        if path == "synthesis":
+            config["synthesis"] = stage.normalize_synthesis(operation.get("value"), config)
+        elif path == "dilution.stock":
+            config.setdefault("dilution", {})["stock"] = stage.normalize_stock(operation.get("value"), config)
+        else:
+            remaining.append(operation)
+    return config, remaining
+
+
 def resolve(operations: list[dict[str, Any]], base: dict[str, Any], *, request: str = "") -> Resolution:
     """Apply patch operations to the starting plan with the repository's own proposal checks, then compile."""
+    from src.agents.dye_demo.synthesis import SynthesisError
+    try:
+        base, operations = apply_stage_settings(operations, base)
+    except SynthesisError as exc:
+        return Resolution(None, None, rejected=f"SynthesisError: {exc}")
     state = ExperimentState(base)
     if operations:
         try:
@@ -134,7 +162,19 @@ def facts(compiled: CompiledPlan | None) -> dict[str, Any]:
     prints = [op for op in plan.operations if op.kind == "print"]
     vials = {str(spec.get("vial")) for spec in (config.get("materials") or {}).values() if isinstance(spec, dict)}
     p20 = config.get("safety") or {}
+    from src.agents.dye_demo import synthesis as stage
+    stocks = stage.stock_vials(config)
+    stock = stage.stock_key(config)
+    if stock is None:
+        stock = next((key for key, spec in (config.get("materials") or {}).items()
+                      if isinstance(spec, dict) and spec.get("role") == "sample"), None)
     return {
+        "do_synthesis": plan.synthesis is not None, "synthesis": plan.synthesis,
+        # the liquid the series is made from (a rack key, or "synthesis" for the product); None when not diluting
+        "dilution_stock": stock if plan.do_dilution else None,
+        # every dilution drawn only from a stock (a rack vial or the synthesis tube), never from another plate well
+        "transfers_only_from_stocks": (bool(transfers) and all(op.source in stocks for op in transfers))
+                                      if plan.do_dilution else None,
         "do_dilution": plan.do_dilution, "do_print": plan.do_print,
         "dilutions": [{"well": well.well, "factor": well.factor, "stock_ul": round(well.sample_ul, 4),
                        "diluent_ul": round(well.solvent_ul, 4), "total_ul": round(well.sample_ul + well.solvent_ul, 4)}
@@ -163,8 +203,8 @@ def runner_build(config: dict[str, Any]) -> str:
     full = json.loads(json.dumps(config))
     run_modes = full.pop("run_modes", {})
     version = int(full.pop("protocol_version", 19))
-    if version != 19 or version not in EMBED_RAW_VERSIONS:
-        raise ValueError(f"the ablation harness only builds protocol v19, not v{version}")
+    if version not in (19, 20) or version not in EMBED_RAW_VERSIONS:
+        raise ValueError(f"the ablation harness only builds protocol v19 or v20, not v{version}")
     full["protocol_version"] = version
     template, _ = PROTOCOL_VERSIONS[version]
     source = build_source(template.read_text(encoding="utf-8"), full, run_modes)

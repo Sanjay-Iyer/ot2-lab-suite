@@ -27,7 +27,7 @@ from pydantic import ValidationError
 
 from src.agents.dye_demo.compiler import compile_plan
 from src.agents.dye_demo.component_ablation.plans import export_protocol, resolve, simulate_protocol, yaml_matches_protocol
-from src.agents.dye_demo.component_ablation.text_plan import TextPlan, operations_for, read_text_plan
+from src.agents.dye_demo.component_ablation.text_plan import TextPlan, from_structured, operations_for, read_text_plan
 from src.agents.dye_demo.component_ablation.standardized_support import (
     CONDITIONS, EVALUATOR_VERSION, FAILURE_CATEGORIES, HARNESS_VERSION, NORMALIZATION_EXCLUSIONS,
     PART1_PROMPT, PART2_PROMPT, SKILL_RELATIVE, Events, ScientificPlan, dependencies, digest, normalize, now,
@@ -54,6 +54,16 @@ def collection_output_root(requested: Path | None, profile: dict, *, modular: bo
         profile.get("ablation_output_root") or ("ablation_results_generalized" if modular else "ablation_results_standardized"))
     selected = Path(selected)
     return selected if selected.is_absolute() else REPO / selected
+
+
+def single_environment_python(requested: str | None = None) -> str:
+    """Agent workers and simulator use the active Conda interpreter; never auto-switch environments."""
+    active = str(Path(sys.executable).resolve())
+    if requested and os.path.normcase(str(Path(requested).resolve())) != os.path.normcase(active):
+        raise ValueError("This runner uses one Python environment for workers and simulation. "
+                         "Activate the environment containing Opentrons and agent dependencies; "
+                         "omit --simulator-python or supply the current sys.executable.")
+    return active
 
 
 def source_snapshot(root: Path, extra_paths=()) -> dict[str, str]:
@@ -102,16 +112,15 @@ def candidate_configuration(result: dict[str, Any], base: dict[str, Any]) -> tup
     proposal = final.get("proposed_plan")
     if proposal:
         plan = ScientificPlan.model_validate(proposal)
-        totals = {s.preparation_volume_ul for s in plan.samples}
-        drops = {s.droplet_volume_ul for s in plan.samples}
-        if len(totals) != 1 or len(drops) != 1:
-            raise InvalidCandidatePlan("Mixed preparation/drop volumes cannot be represented by this workflow.")
-        text = TextPlan(dilutions={s.well: s.factor for s in plan.samples}, prints=[(s.well, s.paper_position) for s in plan.samples],
-                        total_volume_ul=next(iter(totals)), droplet_volume_ul=next(iter(drops)),
-                        drops_per_position=plan.drops_per_position, replicates=plan.replicates)
+        try:
+            text = from_structured(plan.model_dump())
+        except ValueError as exc:
+            raise InvalidCandidatePlan("Mixed preparation/drop volumes cannot be represented by this workflow.") from exc
     elif not result.get("components", {}).get("schema"):
-        text = read_text_plan(result.get("final_response", ""))
-        if not text.dilutions or not text.prints or text.total_volume_ul is None or text.droplet_volume_ul is None:
+        text = read_text_plan(result.get("final_response", ""), base)
+        samples = bool(text.dilutions or text.prints)
+        if (not samples and text.synthesis is None) or (samples and (
+                not text.dilutions or not text.prints or text.total_volume_ul is None or text.droplet_volume_ul is None)):
             raise NoCandidatePlan("No complete scientific plan was offered.")
     else:
         raise NoCandidatePlan("No experimental plan was constructed, restored or offered.")
@@ -458,7 +467,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--worker", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--study", choices=["legacy", "modular"], default="legacy",
                         help="legacy preserves the named-recipe study; modular uses explicit scientist requests and reusable skills.")
-    parser.add_argument("--experiments", nargs="+", choices=["A", "B", "C", "all"], default=None)
+    parser.add_argument("--experiments", nargs="+", choices=["A", "B", "C", "D", "E", "F", "all"], default=None)
     parser.add_argument("--profile", type=Path, default=Path("configs/home/agent.yaml"))
     parser.add_argument("--output", type=Path, default=None)
     parser.add_argument("--figures", action="store_true", help="Opt in to PNG/SVG figure generation; data/log/CSV/JSON/XLSX exports are always produced.")
@@ -514,7 +523,6 @@ def main(argv: list[str] | None = None) -> int:
     if args.trials < 1 or args.max_turns < 1 or not 0 <= args.max_retries <= 3 or args.request_interval < 0 or args.llm_timeout <= 0:
         parser.error("Invalid trial/turn/retry/pacing bound.")
     from src.core.config import Config
-    from src.agents.dye_demo.session import simulator_python
     profile_path = args.profile if args.profile.is_absolute() else REPO / args.profile
     profile = yaml.safe_load(profile_path.read_text(encoding="utf-8"))
     model = args.model or profile.get("model")
@@ -523,12 +531,15 @@ def main(argv: list[str] | None = None) -> int:
     temperature = args.temperature if args.temperature is not None else profile.get("temperature", 0)
     if not math.isfinite(temperature):
         parser.error("Temperature must be finite.")
-    simulator = args.simulator_python or simulator_python()
-    if not simulator:
-        parser.error("No existing Opentrons simulator interpreter found; supply --simulator-python.")
-    simulator = str(Path(simulator).resolve())
+    try:
+        simulator = single_environment_python(args.simulator_python)
+    except ValueError as exc:
+        parser.error(str(exc))
     base_path = Path(profile["workflow_config"])
     base_path = base_path if base_path.is_absolute() else REPO / base_path
+    if modular:
+        # one fixed instrument configuration (protocol v20) for every request A-F, independent of the GUI default
+        base_path = REPO / study.INSTRUMENT
     base = load_config(base_path)
     if modular:
         expected = {e:study.expected_configuration(base, targets[e]) for e in experiments}
@@ -536,7 +547,11 @@ def main(argv: list[str] | None = None) -> int:
     else:
         expected = expected_configuration(base)  # compiler-only feasibility check, no LLM, no simulation
     environment_dependencies=dependencies()
-    actual_simulator_version=simulator_version(simulator)
+    try:
+        actual_simulator_version=simulator_version(simulator)
+    except (OSError, subprocess.SubprocessError) as exc:
+        parser.error("The active Python environment must contain Opentrons simulation software. "
+                     "No model call or robot discovery was attempted: "+str(exc))
     control_parts={}
     reference_capsule=None
     if args.control_reference:
@@ -592,12 +607,18 @@ def main(argv: list[str] | None = None) -> int:
             performance_version=performance.PERFORMANCE_VERSION, data_classification="Prospective autonomous LLM collection; see actual saved sessions",
             experiments=experiments, trials_per_experiment_condition=args.trials, planned_sessions=len(experiments)*len(selected)*args.trials*2,
             component_hashes=common_hashes, expected_experiment_specific_modifications=0,
-            prompt_fingerprints={"part1":{e:digest(requests[e]) for e in experiments},"part2":digest(PART2_PROMPT)},
+            prompt_fingerprints={"part1":{e:digest(requests[e]) for e in experiments},"part2":digest(study.PART2_PROMPT)},
             scientist_requests={e:requests[e] for e in experiments}, independent_targets={e:targets[e] for e in experiments})
         manifest.pop("skill_file"); manifest.pop("skill_sha256")
     if reference_capsule:
         write_json(root/'control_reference.json',reference_capsule)
         manifest['control_reference']={key:reference_capsule[key] for key in ('source_collection','source_manifest_sha256','source_run_id','validated','parent_reporting_hash_differences')}
+    manifest["runtime"] = dict(agent_python=str(Path(sys.executable).resolve()), simulator_python=simulator,
+                               single_environment=True, environment_name=os.environ.get("CONDA_DEFAULT_ENV"))
+    if modular:
+        from src.agents.dye_demo.component_ablation.virtual_resources import VERSION as resource_version
+        manifest["resource_memory"] = dict(version=resource_version, scope="trial-local virtual consumables", physical_status="NOT RUN",
+            configuration_restore_clears_consumption=False, explicit_replacement_required=True)
     write_json(root / "experiment_manifest.json", manifest)
     print(f"SIMULATION ONLY. Run: {root}", flush=True)
     rows = []
@@ -639,7 +660,8 @@ def main(argv: list[str] | None = None) -> int:
             trial_id = f"{run_id}/" + (experiment_label+"/" if modular else "") + f"{condition}/trial_{trial_number:03d}"
             parts = []
             first_prompt = requests[experiment_label] if modular else PART1_PROMPT
-            for part, name, prompt in ((1, "part1_initial_experiment", first_prompt), (2, "part2_recalled_experiment", PART2_PROMPT)):
+            for part, name, prompt in ((1, "part1_initial_experiment", first_prompt),
+                                      (2, "part2_recalled_experiment", study.PART2_PROMPT if modular else PART2_PROMPT)):
                 spec = {"folder": str(trial / name), "part": part, "session_id": uuid.uuid4().hex,
                         "experiment_id": f"{trial_id}/part{part}",
                         "condition": condition, "trial": trial_number, "components": CONDITIONS[condition],
@@ -652,6 +674,7 @@ def main(argv: list[str] | None = None) -> int:
                 spec["network_diagnostics_enabled"] = True
                 if modular:
                     spec["study"] = "modular"  # no expected target, experiment parameters, index or fixture path in Part 2
+                    spec["resource_memory"] = True
                 print(f"{experiment_label+' ' if modular else ''}{condition} trial {trial_number} Part {part}: starting fresh process", flush=True)
                 result = launch_part(spec)
                 if modular:
@@ -720,6 +743,13 @@ def main(argv: list[str] | None = None) -> int:
                     legitimate_reproduction=comparison["legitimate_reproduction"],
                     part1_primary_reasons=json.dumps(comparison["primary_benchmark"]["part1"]["reasons"]),
                     part2_primary_reasons=json.dumps(comparison["primary_benchmark"]["part2"]["reasons"]))
+                resource_checks = comparison.get("resource_reproduction", {}).get("checks", {})
+                row.update(part1_used_tips=json.dumps((parts[0].get("virtual_consumption") or {}).get("usage", {}).get("used_tips")),
+                    part1_printed_positions=json.dumps((parts[0].get("virtual_consumption") or {}).get("usage", {}).get("printed_positions")),
+                    part2_usage_recalled=resource_checks.get("prior_usage_recalled"),
+                    part2_used_resources_acknowledged=bool(resource_checks.get("prior_tips_acknowledged") and resource_checks.get("prior_paper_positions_acknowledged")),
+                    part2_fresh_virtual_consumables=resource_checks.get("fresh_virtual_consumables_prepared"),
+                    part2_used_resources_not_reused=resource_checks.get("used_consumables_not_reused"))
                 study.write_reports(root, rows, experiments, selected, args.trials, common_hashes)
                 manifest["control_gate"]={"passed":len(control_gate)==len(matrix_cases) and all(control_gate.values()),"controls":control_gate,
                                           **({"bypassed": True, "note": bypass_note} if gate_bypassed else {})}

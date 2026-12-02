@@ -19,14 +19,17 @@ from src.agents.dye_demo.component_ablation.performance_usage import TOKEN_FIELD
 from src.agents.dye_demo.component_ablation.standardized_support import normalize, plan_evidence, write_json, ScientificPlan, digest
 from src.agents.dye_demo.component_ablation.text_plan import read_text_plan
 
-PERFORMANCE_VERSION = 'observable-performance-2.0.0'
+PERFORMANCE_VERSION = 'observable-performance-2.1.0'
 CATEGORIES = ('sample_count','dilution_method','dilution_factors','preparation_volume','stock_diluent_calculations',
               'source_materials','dilution_wells','paper_positions','source_destination_mapping','droplet_volume',
-              'drops_per_position','replicates','instrument_configuration','transfer_feasibility','protocol_generation',
+              'drops_per_position','replicates','dilution_stock','synthesis_procedure',
+              'instrument_configuration','transfer_feasibility','protocol_generation',
               'simulation','memory_persistence','experimental_recall','configuration_restoration','exact_reproduction')
+SAMPLE_REQUIRED=('sample_count','dilution_factors','preparation_volume','dilution_wells','source_destination_mapping','droplet_volume','drops_per_position','replicates')
 MILESTONES = ('correct_factors','correct_calculator_request','correct_mapping','correct_complete_plan','correct_committed_configuration',
               'valid_representation','successful_validation','protocol_generated','simulation_succeeded','memory_persisted',
-              'experiment_recalled','configuration_restored','exact_reproduction','scientific_execution_complete','final_task_completion')
+              'experiment_recalled','configuration_restored','exact_reproduction','scientific_execution_complete','final_task_completion',
+              'consumable_usage_recalled','virtual_consumables_prepared','used_resource_conflict_detected')
 ASSESSABLE = {'CORRECT','INCORRECT'}
 
 
@@ -66,14 +69,35 @@ def scientific_values(samples: list[dict], independent=None, drops=None, replica
     return result
 
 
+def stock_value(value, base: dict):
+    """The stock a plan dilutes, as a rack key or 'synthesis' (unset = the configured sample); as written if unknown."""
+    from src.agents.dye_demo import synthesis as stage
+    try:normalized=stage.normalize_stock(value,base)
+    except stage.SynthesisError:return value
+    return normalized or next((key for key,spec in (base.get('materials') or {}).items() if isinstance(spec,dict) and spec.get('role')=='sample'),None)
+
+
+def synthesis_value(value, base: dict):
+    """A synthesis as {vessel, additions, temperature_c, duration_min} with rack keys; as written if it cannot be read."""
+    from src.agents.dye_demo import synthesis as stage
+    if not value:return None
+    try:normalized=stage.normalize_synthesis(value,base)
+    except stage.SynthesisError:return value
+    return {key:normalized[key] for key in ('vessel','additions','temperature_c','duration_min')}
+
+
 def target_values(target: dict, base: dict):
-    samples=[dict(factor=float(f),well=w,paper_position=p,preparation_volume_ul=float(target['preparation_volume_ul']),
-                  stock_ul=target['preparation_volume_ul']/f,water_ul=target['preparation_volume_ul']-target['preparation_volume_ul']/f,
-                  droplet_volume_ul=float(target['droplet_volume_ul'])) for f,w,p in zip(target['factors'],target['wells'],target['paper_positions'])]
-    return {**scientific_values(samples,True,target['drops_per_position'],target['replicates']),
+    factors=list(target.get('factors') or []);total=target.get('preparation_volume_ul')
+    samples=[dict(factor=float(f),well=w,paper_position=p,preparation_volume_ul=float(total),
+                  stock_ul=total/f,water_ul=total-total/f,
+                  droplet_volume_ul=float(target['droplet_volume_ul'])) for f,w,p in zip(factors,target.get('wells',[]),target.get('paper_positions',[]))]
+    values={**scientific_values(samples,True if samples else None,target.get('drops_per_position') if samples else None,target.get('replicates') if samples else None),
             'source_materials':base.get('materials'),
             'instrument_configuration':{k:base.get(k) for k in ('deck','pipette','materials','mixing','liquid_handling','tips','flow_rates','safety')},
             **{k:True for k in ('transfer_feasibility','protocol_generation','simulation','memory_persistence','experimental_recall','configuration_restoration','exact_reproduction')}}
+    if samples:values['dilution_stock']=stock_value(target.get('stock'),base)
+    if target.get('synthesis'):values['synthesis_procedure']=synthesis_value(target['synthesis'],base)
+    return values
 
 
 def configuration_values(config: dict):
@@ -82,26 +106,37 @@ def configuration_values(config: dict):
     pairs={p['source']:p['destination'] for p in fact.get('prints',[])}
     sample=[dict(factor=d['factor'],well=d['well'],paper_position=pairs.get(d['well']),preparation_volume_ul=d['total_ul'],
                  stock_ul=d['stock_ul'],water_ul=d['diluent_ul'],droplet_volume_ul=config.get('print',{}).get('droplet_volume_ul')) for d in fact.get('dilutions',[])]
-    return {**scientific_values(sample,fact.get('transfers_only_from_vials'),config.get('print',{}).get('droplets_per_spot'),fact.get('replicates')),
+    values={**scientific_values(sample,fact.get('transfers_only_from_stocks'),config.get('print',{}).get('droplets_per_spot') if sample else None,fact.get('replicates') if sample else None),
             'source_materials':config.get('materials'),
             'instrument_configuration':{k:config.get(k) for k in ('deck','pipette','materials','mixing','liquid_handling','tips','flow_rates','safety')},
             'transfer_feasibility':bool(compiled.ok)}
+    if fact.get('dilution_stock') is not None:values['dilution_stock']=fact['dilution_stock']
+    if fact.get('synthesis'):values['synthesis_procedure']={k:fact['synthesis'][k] for k in ('vessel','additions','temperature_c','duration_min')}
+    return values
 
 
-def plan_values(plan: str, structured: bool):
+def plan_values(plan: str, structured: bool, base: dict | None = None):
     """Return represented values; unstructured intent is not independently inferred."""
+    base=base or {}
     if structured:
         raw=json.loads(plan)
-        if not isinstance(raw,dict) or not isinstance(raw.get('samples'),list):raise ValueError('No sample list')
+        if not isinstance(raw,dict) or not (isinstance(raw.get('samples'),list) or isinstance(raw.get('synthesis'),dict)):raise ValueError('No sample list or synthesis')
         validation=[]
         try:doc=ScientificPlan.model_validate(raw);raw=doc.model_dump()
         except Exception as exc:validation=str(exc)
-        return scientific_values(raw['samples'],raw.get('independent'),raw.get('drops_per_position'),raw.get('replicates')),validation,raw
-    text=read_text_plan(plan)
-    if not text.dilutions:raise ValueError('No explicit dilution associations decoded')
+        samples=raw.get('samples') or []
+        values=scientific_values(samples,raw.get('independent') if samples else None,raw.get('drops_per_position') if samples else None,raw.get('replicates') if samples else None) if samples else {}
+        if samples:values['dilution_stock']=stock_value(raw.get('stock'),base)
+        if raw.get('synthesis'):values['synthesis_procedure']=synthesis_value(raw['synthesis'],base)
+        return values,validation,raw
+    text=read_text_plan(plan,base or None)
+    if not text.dilutions and text.synthesis is None:raise ValueError('No explicit dilution associations or synthesis decoded')
     pairs=dict(text.prints)
     sample=[dict(factor=float(f),well=w,paper_position=pairs.get(w),preparation_volume_ul=text.total_volume_ul,droplet_volume_ul=text.droplet_volume_ul) for w,f in text.dilutions.items()]
-    return scientific_values(sample,True if 'independent' in plan.lower() else None,text.drops_per_position,text.replicates),None,text.found()
+    values=scientific_values(sample,True if 'independent' in plan.lower() else None,text.drops_per_position,text.replicates) if sample else {}
+    if sample:values['dilution_stock']=stock_value(text.stock,base)
+    if text.synthesis is not None:values['synthesis_procedure']=synthesis_value(text.synthesis,base)
+    return values,None,text.found()
 
 
 def decision_statistics(records: list[dict], applicable: set[str]):
@@ -129,7 +164,8 @@ def analyze_session(result: dict, target: dict, base: dict, folder: Path, *, req
     events=[json.loads(line) for line in path.read_text(encoding='utf-8').splitlines()] if available else []
     identity=dict(request_id=request_id,condition=result.get('condition'),trial_id=result.get('trial_id'),session_id=result['session_id'],part=result['part'])
     expected=target_values(target,base)
-    applicable=set(CATEGORIES)
+    applicable={category for category in CATEGORIES if category in expected}
+    required=tuple(key for key in SAMPLE_REQUIRED if key in expected and expected.get('sample_count'))+(('synthesis_procedure',) if 'synthesis_procedure' in expected else ())
     if result['part']==1:applicable-=set(('experimental_recall','configuration_restoration','exact_reproduction'))
     elif not any(e['type']=='tool_result' and e.get('name')=='save_completed_experiment' for e in events):applicable.discard('memory_persistence')
     records=[];tools=[];invocations=[];representations=[];milestones={};tool_starts=[]
@@ -155,6 +191,8 @@ def analyze_session(result: dict, target: dict, base: dict, folder: Path, *, req
             if category=='source_destination_mapping':mark('correct_mapping',e)
     for event_index,e in enumerate(events):
         kind=e['type']
+        if kind=='virtual_resources_prepared':mark('virtual_consumables_prepared',e)
+        if kind=='virtual_resource_guard' and e.get('safe') is False:mark('used_resource_conflict_detected',e)
         if kind=='tools_bound':bound_names=set(e['names'])
         elif kind=='model_request':
             counts['invocations']+=1;turn=e['turn'];model_requests[(e['turn'],e['attempt'])]=e
@@ -189,18 +227,17 @@ def analyze_session(result: dict, target: dict, base: dict, folder: Path, *, req
                     values={'sample_count':len(factors) if valid_factors else None,'dilution_factors':sorted(factors,key=str) if valid_factors else None,
                             'preparation_volume':[args.get('total_volume_ul')]*len(factors) if valid_factors else None}
                     for key,value in values.items():observe(key,value,e,'calculator_arguments',tool_name=name)
-                    if all(equal(value,expected[key]) for key,value in values.items()):mark('correct_calculator_request',e)
+                    if all(equal(value,expected.get(key)) for key,value in values.items()):mark('correct_calculator_request',e)
                 elif name=='set_experiment_plan':
                     representation={**identity,'event_id':e['event_id'],'model_turn':turn,'model_invocation':counts['invocations'],
                                     'origin':'tool_submission','tool_arguments_sha256':digest(args),
                                     'structured':result['components']['schema'],'submitted_vs_decoded_fidelity':'UNAVAILABLE for unstructured intent; compare committed values and raw text manually'}
                     try:
-                        values,validation,decoded=plan_values(args.get('plan',''),result['components']['schema'])
+                        values,validation,decoded=plan_values(args.get('plan',''),result['components']['schema'],base)
                         representation.update(decoded_values=values,representation_validation=validation,
-                            complete=all(key in values for key in ('sample_count','dilution_factors','preparation_volume','dilution_wells','source_destination_mapping','droplet_volume','drops_per_position','replicates')),
-                            scientific_values_correct=all(equal(value,expected[key]) for key,value in values.items()),
+                            complete=all(key in values for key in required),
+                            scientific_values_correct=all(equal(value,expected.get(key)) for key,value in values.items()),
                             interpretation='Structured values' if result['components']['schema'] else 'Existing text-interface interpretation, not proof of unexpressed model intent')
-                        required=('sample_count','dilution_factors','preparation_volume','dilution_wells','source_destination_mapping','droplet_volume','drops_per_position','replicates')
                         representation['required_parameter_omissions']=[key for key in required if key not in values]
                         representation['duplicate_sample_wells']=[key for key,count in Counter(s.get('well') for s in decoded.get('samples',[]) if isinstance(s,dict)).items() if key is not None and count>1] if result['components']['schema'] and isinstance(decoded,dict) else None
                         ambiguous=not result['components']['schema'] and bool(re.search(r'\bmaybe|\bperhaps|\beither|\bunsure|\bmight|\bapproximately|\bnot sure',args.get('plan',''),re.I))
@@ -224,16 +261,15 @@ def analyze_session(result: dict, target: dict, base: dict, folder: Path, *, req
                         if not isinstance(candidate,dict):raise ValueError('No explicit proposed plan')
                         candidate=json.dumps(candidate)
                     else:candidate=content
-                    values,validation,decoded=plan_values(candidate,result['components']['schema'])
+                    values,validation,decoded=plan_values(candidate,result['components']['schema'],base)
                 except (ValueError,TypeError,AttributeError):pass
                 else:
                     ambiguous=not result['components']['schema'] and bool(re.search(r'\b(?:maybe|perhaps|either|unsure|might|approximately|not sure)\b',candidate,re.I))
-                    required=('sample_count','dilution_factors','preparation_volume','dilution_wells','source_destination_mapping','droplet_volume','drops_per_position','replicates')
                     representation={**identity,'origin':'final_response_proposal','event_id':e['event_id'],'model_turn':turn,
                         'model_invocation':counts['invocations'],'tool_arguments_sha256':None,'structured':result['components']['schema'],
                         'decoded_values':values,'representation_validation':validation,'complete':all(key in values for key in required),
                         'required_parameter_omissions':[key for key in required if key not in values],
-                        'scientific_values_correct':None if ambiguous else all(equal(value,expected[key]) for key,value in values.items()),
+                        'scientific_values_correct':None if ambiguous else all(equal(value,expected.get(key)) for key,value in values.items()),
                         'ambiguous_language':ambiguous,'accepted_by_interface':None}
                     for key,value in values.items():observe(key,value,e,'final_response_proposal','AMBIGUOUS' if ambiguous else None)
                     if representation['complete'] and representation['scientific_values_correct'] is True and not validation:mark('correct_complete_plan',e)
@@ -285,7 +321,7 @@ def analyze_session(result: dict, target: dict, base: dict, folder: Path, *, req
                 if r.get('valid') is True:mark('valid_representation',e)
             if name=='calculate_dilution_volumes':
                 factors=args.get('factors');valid_factors=isinstance(factors,(list,tuple)) and bool(factors)
-                value=valid_factors and equal(sorted(factors,key=str),expected['dilution_factors']) and equal(args.get('total_volume_ul'),target['preparation_volume_ul'])
+                value=valid_factors and equal(sorted(factors,key=str),expected.get('dilution_factors')) and equal(args.get('total_volume_ul'),target.get('preparation_volume_ul'))
                 tool['scientific_arguments_assessment']='INCOMPLETE' if not valid_factors else 'CORRECT' if value else 'INCORRECT'
                 samples=r.get('dilutions',[])
                 if samples:
@@ -299,6 +335,8 @@ def analyze_session(result: dict, target: dict, base: dict, folder: Path, *, req
                      'save_completed_experiment':('memory_persistence','saved','memory_persisted'),
                      'recall_latest_experiment':('experimental_recall','found','experiment_recalled'),
                      'restore_experiment_configuration':('configuration_restoration','restored','configuration_restored')}
+            if name=='recall_latest_experiment' and r.get('found') and r.get('virtual_resource_usage'):
+                mark('consumable_usage_recalled',e)
             if name in actions:
                 category,key,milestone=actions[name];ok=r.get(key) is True
                 source_mismatch=False
@@ -327,7 +365,7 @@ def analyze_session(result: dict, target: dict, base: dict, folder: Path, *, req
     for category in CATEGORIES:
         if not any(r['category']==category for r in records):
             records.append({**identity,'category':category,'event_id':None,'timestamp':None,'model_turn':None,'model_invocation':None,
-                            'expected_value':expected[category],'observed_value':None,
+                            'expected_value':expected.get(category),'observed_value':None,
                             'assessment':'NOT OBSERVED' if category in applicable else 'NOT APPLICABLE','evidence':None})
     errors=[]
     # Error episodes are unique by decision category until corrected, not one
@@ -375,8 +413,9 @@ def analyze_session(result: dict, target: dict, base: dict, folder: Path, *, req
         'simulation_succeeded':(result.get('agent_simulation') or {}).get('ok') is True,
         'memory_persisted':bool(result.get('memory_saved')),
         'scientific_execution_complete':primary['status']=='PASS'}
+    milestone_names = MILESTONES if result.get('resource_memory_enabled') else MILESTONES[:-3]
     milestones_rows=[milestones.get(name,{**identity,'milestone':name,'status':'UNAVAILABLE' if not available or evidence_reached.get(name) else 'NOT REACHED',
-        'event_id':None,'timestamp':None,'elapsed_seconds':None}) for name in MILESTONES]
+        'event_id':None,'timestamp':None,'elapsed_seconds':None}) for name in milestone_names]
     m=result.get('metrics',{});loop=m.get('total_agent_loop_seconds');pacing=m.get('request_pacing_seconds');infra=m.get('infrastructure_recovery_seconds')
     timing={"units":"seconds","loop_seconds":loop,"worker_process_seconds":result.get('worker_process_seconds'),
             "pacing_seconds":pacing,"pacing_adjusted_loop_seconds":loop-pacing if loop is not None and pacing is not None else None,
@@ -440,6 +479,11 @@ def analyze_session(result: dict, target: dict, base: dict, folder: Path, *, req
              'decision_rules':'Accuracy = CORRECT/(CORRECT+INCORRECT) distinct applicable categories; report denominator and coverage. INCOMPLETE/AMBIGUOUS excluded from accuracy, included in observed coverage. No internal reasoning inferred.'}
     workflow=workflow_analysis(tools,records,result['part'])
     summary['workflow_prerequisite_violations']=len(workflow['prerequisite_violations'])
+    summary.update(resource_memory_enabled=result.get('resource_memory_enabled',False),
+        recalled_virtual_usage=(result.get('recalled') or {}).get('virtual_resource_usage'),
+        virtual_usage=(result.get('virtual_consumption') or {}).get('usage'),
+        fresh_virtual_consumables_prepared=(result.get('resource_preparation') or {}).get('prepared'),
+        resource_reproduction=result.get('resource_reproduction'))
     write_json(folder/'performance_metrics.json',{'summary':summary,'timing':timing,'milestones':milestones_rows,'schema_analysis':representations,'workflow':workflow,
         'definitions_version':PERFORMANCE_VERSION,'limitations':['Prose scores use existing text-interface interpretation; original model intent/parsing fidelity requires separate review.',
         'No scientific-verification thought is assumed merely from a correct artifact. Repeated operations are review candidates, not automatic inefficiency.',
@@ -471,6 +515,12 @@ def analyze_session(result: dict, target: dict, base: dict, folder: Path, *, req
           '## Milestones','', '| Milestone | Status | Event | Elapsed seconds | Turns | Total tokens |','|---|---|---|---|---|---|']
     text += [f"| {r['milestone']} | {r['status']} | {r.get('event_id')} | {r.get('elapsed_seconds')} | {r.get('returned_turns')} | {r.get('total_tokens')} |" for r in milestones_rows]
     text += ['', 'NOT REACHED is not zero; UNAVAILABLE is not zero. Accuracy must be read together with coverage and primary task outcome. Thought counts are provider usage, not private reasoning text.']
+    if result.get('resource_memory_enabled'):
+        text += ['', 'Digital-twin consumables (virtual only):',
+                 'Recalled prior usage: '+json.dumps(summary['recalled_virtual_usage']),
+                 'Usage from this simulation: '+json.dumps(summary['virtual_usage']),
+                 'Explicit fresh-resource preparation: '+str(summary['fresh_virtual_consumables_prepared']),
+                 'Resource-aware reproduction: '+json.dumps(summary['resource_reproduction'])]
     (folder/'performance_summary.md').write_text('\n'.join(text)+'\n',encoding='utf-8')
     return summary
 

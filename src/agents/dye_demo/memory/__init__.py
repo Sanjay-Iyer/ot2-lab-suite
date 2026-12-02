@@ -69,6 +69,10 @@ def summarize(config: dict[str, Any]) -> str:
     """One line a scientist recognises the run by."""
     plan = build_plan(config)
     parts = []
+    if plan.synthesis:
+        synthesis=plan.synthesis
+        parts.append(f"synthesis protocol in heater tube {synthesis['vessel']}: "
+                     f"{synthesis['temperature_c']:g} C for {synthesis['duration_min']:g} min")
     if plan.do_dilution and plan.wells:
         factors = ", ".join(fmt_factor(well.factor) for well in plan.wells)
         parts.append(f"{len(plan.wells)} dilution{'s' if len(plan.wells) != 1 else ''} ({factors}) in plate column "
@@ -83,7 +87,11 @@ def summarize(config: dict[str, Any]) -> str:
                      f"{'s' if replicates != 1 else ''}, {plan.total_drops} drop{'s' if plan.total_drops != 1 else ''}")
     policy = {"single_tip": "one tip for the whole run", "per_liquid": "one tip per liquid",
               "new_tip_every_transfer": "a new tip every transfer"}.get(plan.policy, plan.policy)
-    parts.append(policy)
+    if plan.synthesis:
+        tips=[assignment.tip for assignment in plan.tips]
+        parts.append(f"{len(tips)} tips used ({positions_text(tips, limit=8)}); dilution tip policy: {plan.policy}")
+    else:
+        parts.append(policy)
     return "; ".join(parts)
 
 

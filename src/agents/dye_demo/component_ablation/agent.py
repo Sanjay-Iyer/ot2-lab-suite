@@ -116,7 +116,7 @@ def setup_lines(config: dict[str, Any]) -> str:
     roles = {spec.get("role"): spec for spec in materials.values() if isinstance(spec, dict)}
     pipette = config.get("pipette") or {}
     mixing, handling, tips = config.get("mixing") or {}, config.get("liquid_handling") or {}, config.get("tips") or {}
-    return "\n".join([
+    lines = [
         f"- One single-channel P20 GEN2 pipette ({pipette.get('mount', 'left')} mount) does every step; one aspiration "
         f"holds {safety['p20_min_volume_ul']:g}-{safety['p20_max_volume_ul']:g} µL including any air gap.",
         f"- Deck: vial rack in slot {deck['tuberack']['slot']} (water, the diluent, in vial {roles['solvent']['vial']}; "
@@ -128,7 +128,24 @@ def setup_lines(config: dict[str, Any]) -> str:
         f"- Lab-owned liquid handling: {float(handling.get('air_gap_ul', 0)):g} µL air gap after each vial aspiration, "
         f"blow-out after plate dispenses, mixing {mixing.get('reps')} x {float(mixing.get('volume_ul', 0)):g} µL after "
         f"the dye is added, tip policy {tips.get('policy')}.",
-    ])
+    ]
+    # Protocol v20 instruments only (further rack liquids, the hot plate); a v19 configuration describes as before.
+    extra = [(name, spec) for name, spec in materials.items()
+             if isinstance(spec, dict) and spec.get("role") not in ("solvent", "sample")]
+    if extra:
+        named = {spec.get("role"): name for name, spec in materials.items() if isinstance(spec, dict)}
+        lines.append("- Further vial-rack liquids: " + "; ".join(f"{spec.get('label') or name} in vial {spec.get('vial')}"
+                                                                 for name, spec in extra)
+                     + ". A plan names a rack liquid by its liquid name: " + ", ".join(f"'{name}'" for name in materials)
+                     + f" (water is '{named.get('solvent')}', the dye stock '{named.get('sample')}'). Dilutions are "
+                     "made from the dye stock unless a plan names another stock.")
+    heater = deck.get("heater")
+    if isinstance(heater, dict) and heater.get("slot") is not None:
+        lines.append(f"- Hot plate in slot {heater['slot']}: a heating block of 1.5 mL tubes A1-D6 (rows A-D, columns 1-6), "
+                     f"{float(heater['min_temperature_c']):g}-{float(heater['max_temperature_c']):g} °C. A reaction tube "
+                     f"holds {float(heater['dead_volume_ul']):g}-{float(heater['capacity_ul']):g} µL; the hot plate "
+                     "heats it for a set time and is then switched off.")
+    return "\n".join(lines)
 
 
 def plain_plan(config: dict[str, Any]) -> str:

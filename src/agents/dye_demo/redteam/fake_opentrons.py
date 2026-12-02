@@ -46,6 +46,10 @@ class FakeLabware:
         if path.exists():
             data = json.loads(path.read_text(encoding="utf-8"))
             ordering, specs = data["ordering"], data["wells"]
+        elif "24_aluminumblock" in load_name:
+            # the hot plate's 24-tube block (protocol v20): rows A-D, columns 1-6, 1.5 mL tubes
+            ordering = [[f"{row}{column}" for row in "ABCD"] for column in range(1, 7)]
+            specs = {f"{row}{column}": {"diameter": 10.2, "depth": 37.9} for row in "ABCD" for column in range(1, 7)}
         else:
             ordering = [[f"{row}{column}" for row in "ABCDEFGH"] for column in range(1, 13)]
             specs = {}
@@ -109,13 +113,36 @@ class FakePipette:
         self.log.append(("mix", reps, float(volume), location.key()))
 
 
+class FakeModule:
+    """A temperature module (protocol v20's hot plate): records set_temperature/deactivate in the motion log."""
+
+    def __init__(self, name, slot, protocol):
+        self.name, self.slot, self.protocol = name, slot, protocol
+
+    def load_labware(self, load_name, namespace=None, version=None):
+        self.protocol.loaded.append((load_name, f"module:{self.slot}"))
+        return FakeLabware(load_name, f"module:{self.slot}")
+
+    def set_temperature(self, celsius):
+        self.protocol.log.append(("set_temperature", float(celsius)))
+
+    def deactivate(self):
+        self.protocol.log.append(("deactivate",))
+
+
 class FakeProtocol:
     def __init__(self):
         self.log, self.comments, self.loaded = [], [], []
+        self.modules = []
 
     def load_labware(self, load_name, slot, namespace=None, version=None):
         self.loaded.append((load_name, slot))
         return FakeLabware(load_name, slot)
+
+    def load_module(self, name, slot):
+        module = FakeModule(name, slot, self)
+        self.modules.append((name, slot))
+        return module
 
     def load_instrument(self, name, mount, tip_racks=None):
         return FakePipette(name, self.log)
@@ -124,7 +151,7 @@ class FakeProtocol:
         self.comments.append(text)
 
     def delay(self, seconds=0, minutes=0):
-        self.log.append(("delay", float(seconds)))
+        self.log.append(("delay", float(seconds) + 60.0 * float(minutes)))
 
 
 _MODULE: Any = None

@@ -7,7 +7,7 @@ from typing import Any
 from src.agents.dye_demo.model import REPO
 from src.agents.dye_demo.component_ablation.standardized_support import FinalAnswer, ScientificPlan, canonical, sha_file, digest
 
-STUDY_VERSION = "nanodrop-modular-2.0.0"
+STUDY_VERSION = "nanodrop-modular-4.0.0"
 INDEX = "skills/SKILLS_INDEX.md"
 SKILLS = {
     "independent-dilution": "skills/scientific/independent_dilution.md",
@@ -17,8 +17,14 @@ SKILLS = {
     "experimental-validation": "skills/laboratory/experimental_validation.md",
     "experimental-reproduction": "skills/workflows/experimental_reproduction.md",
     "nanodrop": "skills/workflows/nanodrop.md",
+    "nanoparticle-synthesis": "skills/scientific/nanoparticle_synthesis.md",
+    "hot-plate-heating": "skills/laboratory/hot_plate_heating.md",
+    "nanoparticle-workflow": "skills/workflows/nanoparticle_workflow.md",
 }
-DEPENDENCIES = {"nanodrop": tuple(name for name in SKILLS if name != "nanodrop")}
+_DILUTION_MODULES = ("independent-dilution", "liquid-transfer", "sample-mapping", "paper-printing",
+                     "experimental-validation", "experimental-reproduction")
+DEPENDENCIES = {"nanodrop": _DILUTION_MODULES,
+                "nanoparticle-workflow": ("nanoparticle-synthesis", "hot-plate-heating", *_DILUTION_MODULES)}
 
 
 def component_hashes() -> dict[str, Any]:
@@ -38,7 +44,13 @@ def component_hashes() -> dict[str, Any]:
                 "src/agents/dye_demo/component_ablation/skill_library.py",
                 "src/agents/dye_demo/component_ablation/plans.py",
                 "src/agents/dye_demo/component_ablation/text_plan.py",
-                "src/agents/dye_demo/compiler.py")}}
+                "src/agents/dye_demo/component_ablation/virtual_resources.py",
+                "src/agents/dye_demo/compiler.py",
+                "src/agents/dye_demo/plan.py",
+                "src/agents/dye_demo/validation.py",
+                "src/agents/dye_demo/synthesis.py",
+                "src/agents/dye_demo/memory/__init__.py",
+                "src/protocols/printing/14_ai_agent_synthesis_dilution_print.py")}}
 
 
 def retrieve(name: str) -> dict[str, Any]:
@@ -64,6 +76,10 @@ def system_prompt(tools) -> str:
               "Local simulations are authorized. Tool results provide feedback that you may use to correct your work. "
               "If required information, capability or history is unavailable, explain it rather than guessing.\n\n"
               "INSTRUMENT CONFIGURATION\n" + setup_lines(tools.initial) + "\n")
+    if tools.resources:
+        prompt += ("\nDIGITAL TWIN: successful simulations record virtual paper, tip and vessel usage across sessions. "
+                   "Reloading a recipe never clears usage. Resource replacement is explicit and virtual only; "
+                   "physical consumables are never changed.\n")
     if tools.components["skills"]:
         prompt += "\nPROCEDURAL SKILL INDEX\n" + (REPO / INDEX).read_text(encoding="utf-8")
     if tools.components["schema"]:

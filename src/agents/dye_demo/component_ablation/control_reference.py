@@ -68,6 +68,9 @@ def load_reference(source: Path, experiments: list[str], trials: int, *, base: d
     manifest=read(source/'experiment_manifest.json')
     require(bool(manifest.get('finished_at')),'collection has not finished; wait for the control command to return.')
     require(manifest.get('physical_status')=='NOT RUN','expected simulation-only evidence.')
+    from src.agents.dye_demo.component_ablation.virtual_resources import VERSION as resource_version
+    require((manifest.get('resource_memory') or {}).get('version')==resource_version,
+            'control predates consumable-aware memory; collect a new control.')
     parent_differences=parent_reporting_differences(manifest.get('component_hashes'),hashes,source)
     require(manifest.get('evaluator_version')==study.EVALUATOR_VERSION,'evaluator versions differ.')
     for key in ('provider','model','temperature','simulator_version','dependencies'):
@@ -104,7 +107,9 @@ def load_reference(source: Path, experiments: list[str], trials: int, *, base: d
                 require(result.get('components')==CONDITIONS['01_control'] and result.get('component_hashes')==manifest.get('component_hashes'),
                         f'{experiment}: control components differ.')
                 require(spec.get('study')=='modular' and spec.get('components')==CONDITIONS['01_control'],f'{experiment}: session is not a modular control.')
-                require(spec.get('prompt')==(requests[experiment] if part==1 else PART2_PROMPT),f'{experiment}: session prompt differs.')
+                require(spec.get('resource_memory') is True and result.get('resource_memory_enabled') is True,
+                        f'{experiment}: consumable-aware memory evidence is missing.')
+                require(spec.get('prompt')==(requests[experiment] if part==1 else study.PART2_PROMPT),f'{experiment}: session prompt differs.')
                 for key in ('temperature','max_turns','max_retries','request_interval','llm_timeout'):
                     require(spec.get(key)==settings[key],f'{experiment}: {key} differs; keep settings identical across conditions.')
                 require(not result.get('errors'),f'{experiment}: control has unresolved session errors.')
@@ -127,6 +132,8 @@ def load_reference(source: Path, experiments: list[str], trials: int, *, base: d
                 parts.append(result)
             require(protocol_hashes[0]==protocol_hashes[1],f'{experiment}: control Python protocols differ.')
             require(normalize(parts[0]['configuration'])==normalize(parts[1]['configuration']),f'{experiment}: control configurations differ.')
+            from src.agents.dye_demo.component_ablation.virtual_resources import reproduction_checks
+            require(reproduction_checks(*parts)['complete'],f'{experiment}: prior paper/tip history or fresh virtual resources not verified.')
             fidelity=comparison.get('reproduction_fidelity',{})
             require(fidelity.get('new_independent_agent_simulation') is True,f'{experiment}: no independent Part 2 simulation.')
             require(parts[0].get('memory_saved') and parts[1].get('recalled') and parts[1].get('restored'),f'{experiment}: source memory evidence is incomplete.')

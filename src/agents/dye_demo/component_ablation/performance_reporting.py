@@ -280,7 +280,8 @@ def export_study(root: Path, trials: list[dict], experiments: list[str], *, make
             ['condition','trial_id','session_id','part','metric','observed','control','absolute_difference','percentage_difference','comparison_scope']),encoding='utf-8')
         sheets.append((f'Experiment {experiment}',subset))
     # Keep all requested experiment sheets visible even for a selected subset.
-    for experiment in ('A','B','C'):
+    from src.agents.dye_demo.component_ablation.modular_evaluation import load_fixtures
+    for experiment in load_fixtures()[0]:
         if experiment not in experiments:sheets.append((f'Experiment {experiment}',[dict(status='NOT RUN',reason='Not selected')]))
     sheets += [('Session Metrics',sessions+totals+references),('LLM Usage',tables['llm']),('Tool Usage',tables['tools']),
                ('Decision Accuracy',[{k:r.get(k) for k in ('request_id','condition','trial_id','session_id','part','first_correct','first_assessable','first_attempt_accuracy','final_correct','final_assessable','final_decision_accuracy','observed_categories','applicable_categories','decision_coverage','unique_incorrect_decisions','corrected_decision_categories','unresolved_incorrect_decisions','first_status_counts','final_status_counts')} for r in sessions]),
