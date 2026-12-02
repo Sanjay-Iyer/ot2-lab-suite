@@ -1,13 +1,18 @@
-"""Read-only diagnostic script to inspect active LLM service, gcloud/ADC identity,
-enabled Google Cloud APIs, Vertex AI quotas, and recent API request counts.
+"""Read-only check of which Google LLM service this laptop uses, which account it
+signs in as, what that account may do on the project, and what quotas and recent
+usage the project has.
 
-Run from the repo root:
+Run from the repo root (any conda env that has google-auth + requests):
     python scripts/maintenance/check_llm_quotas.py
-    python scripts/maintenance/check_llm_quotas.py --offline
+    python scripts/maintenance/check_llm_quotas.py --provider vertexai
     python scripts/maintenance/check_llm_quotas.py --all-quotas
+    python scripts/maintenance/check_llm_quotas.py --offline
     python scripts/maintenance/check_llm_quotas.py --json
 
-Never touches the OT-2 robot, never sends LLM generation prompts, and never prints secrets.
+Safety: never touches the OT-2, never sends a generation prompt, never prints
+secrets. The only model calls are Vertex AI countTokens (Vertex path) and the
+Gemini models.list (API-key path); neither generates text or is billed.
+Exit code is 1 when any summary line is FAIL, else 0.
 """
 from __future__ import annotations
 
@@ -16,8 +21,10 @@ import datetime as dt
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote, urlencode, urlparse
@@ -37,6 +44,25 @@ SERVICES_TO_CHECK = (
     ("monitoring.googleapis.com", "Cloud Monitoring API"),
 )
 
+# Permission -> what it lets you do (and the role that usually grants it).
+PERMISSIONS_TO_CHECK = (
+    ("aiplatform.endpoints.predict", "call Gemini through Vertex AI (Vertex AI User)"),
+    ("resourcemanager.projects.get", "see the project in the console (Browser / Viewer)"),
+    ("serviceusage.services.list", "list enabled APIs (Service Usage Viewer)"),
+    ("serviceusage.services.use", "bill API calls to the project (Service Usage Consumer)"),
+    ("serviceusage.quotas.get", "view quotas (Quota Viewer / Service Usage Viewer)"),
+    ("monitoring.timeSeries.list", "view API request metrics (Monitoring Viewer)"),
+    ("serviceusage.services.enable", "enable APIs (Service Usage Admin / Owner)"),
+)
+
+QUOTA_KEYWORDS = ("generate_content", "online_prediction", "gemini", "token")
+
+USAGE_WINDOWS = (("last_1h", 60, "Last 1 hour  "), ("last_24h", 1440, "Last 24 hours"), ("last_7d", 10080, "Last 7 days  "))
+
+
+# ---------------------------------------------------------------------------
+# Small helpers
+# ---------------------------------------------------------------------------
 
 def mask_secret(value: str) -> str:
     if not value:
@@ -57,16 +83,25 @@ def redact_proxy_url(value: str) -> str:
     return value
 
 
+def _redact(text: str, *secrets: str) -> str:
+    for secret in secrets:
+        if secret:
+            text = text.replace(secret, "***")
+    return text
+
+
+def vertex_host(location: str) -> str:
+    if location.lower() == "global":
+        return "aiplatform.googleapis.com"
+    return f"{location}-aiplatform.googleapis.com"
+
+
 def expected_service_info(provider: str, location: str, base_url: str) -> dict[str, str]:
     if provider == "vertexai":
-        if location.lower() == "global":
-            endpoint = "https://aiplatform.googleapis.com"
-        else:
-            endpoint = f"https://{location}-aiplatform.googleapis.com"
         return {
             "service_id": "aiplatform.googleapis.com",
             "service_name": "Vertex AI API",
-            "endpoint": endpoint,
+            "endpoint": f"https://{vertex_host(location)}",
             "auth_mechanism": "gcloud ADC / OAuth 2.0 Bearer token",
         }
     return {
@@ -76,6 +111,10 @@ def expected_service_info(provider: str, location: str, base_url: str) -> dict[s
         "auth_mechanism": "GOOGLE_API_KEY (static API key)",
     }
 
+
+# ---------------------------------------------------------------------------
+# Local (offline) inspection
+# ---------------------------------------------------------------------------
 
 def find_adc_path() -> tuple[Path, str]:
     env_path = os.getenv("GOOGLE_APPLICATION_CREDENTIALS", "").strip()
@@ -143,6 +182,39 @@ def inspect_gcloud_cli(timeout: int = 8) -> dict[str, Any]:
     return result
 
 
+# ---------------------------------------------------------------------------
+# Network
+# ---------------------------------------------------------------------------
+
+def check_dns(hosts: list[str]) -> list[dict[str, Any]]:
+    results = []
+    for host in hosts:
+        start = time.monotonic()
+        try:
+            infos = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+            addresses = sorted({info[4][0] for info in infos})
+            results.append({"host": host, "ok": True, "addresses": addresses[:3], "error": None,
+                            "seconds": round(time.monotonic() - start, 2)})
+        except OSError as exc:
+            results.append({"host": host, "ok": False, "addresses": [], "error": str(exc),
+                            "seconds": round(time.monotonic() - start, 2)})
+    return results
+
+
+def hosts_for(provider: str, location: str, base_url: str) -> list[str]:
+    if provider == "vertexai":
+        hosts = ["oauth2.googleapis.com", vertex_host(location), "serviceusage.googleapis.com"]
+    else:
+        hosts = [urlparse(base_url).hostname or "generativelanguage.googleapis.com"] if base_url else [
+            "generativelanguage.googleapis.com"
+        ]
+    return list(dict.fromkeys(hosts))
+
+
+# ---------------------------------------------------------------------------
+# Google Cloud REST calls (Vertex / ADC path)
+# ---------------------------------------------------------------------------
+
 def get_adc_token() -> tuple[str | None, str | None, str | None]:
     """Return (access_token, detected_project, error_message) without printing secrets."""
     try:
@@ -164,6 +236,69 @@ def get_adc_token() -> tuple[str | None, str | None, str | None]:
         return None, None, str(exc)
 
 
+def get_token_identity(token: str, timeout: int = 10) -> dict[str, Any]:
+    """Which Google account the ADC token belongs to (can differ from `gcloud config` account)."""
+    try:
+        resp = requests.post(
+            "https://oauth2.googleapis.com/tokeninfo",
+            data={"access_token": token},
+            timeout=timeout,
+        )
+        payload = resp.json()
+    except Exception as exc:
+        return {"email": None, "error": f"{type(exc).__name__}: {exc}"}
+    if resp.status_code >= 400:
+        return {"email": None, "error": str(payload.get("error_description") or f"HTTP {resp.status_code}")}
+    return {"email": payload.get("email"), "error": None}
+
+
+def _send(
+    method: str,
+    url: str,
+    headers: dict[str, str],
+    params: dict[str, Any] | None,
+    json_body: Any,
+    timeout: int,
+) -> tuple[int, Any, str | None]:
+    try:
+        resp = requests.request(method, url, headers=headers, params=params, json=json_body, timeout=timeout)
+    except Exception as exc:
+        return 0, None, f"{type(exc).__name__}: {exc}"
+    try:
+        payload = resp.json()
+    except ValueError:
+        payload = resp.text[:400]
+    if resp.status_code >= 400:
+        err_msg = None
+        if isinstance(payload, dict) and isinstance(payload.get("error"), dict):
+            err_msg = payload["error"].get("message")
+        return resp.status_code, payload, err_msg or f"HTTP {resp.status_code}"
+    return resp.status_code, payload, None
+
+
+def _gcp_request(
+    method: str,
+    url: str,
+    token: str,
+    project: str,
+    *,
+    params: dict[str, Any] | None = None,
+    json_body: Any = None,
+    timeout: int = 10,
+) -> tuple[int, Any, str | None]:
+    headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
+    if project:
+        headers["x-goog-user-project"] = project
+    status, payload, err = _send(method, url, headers, params, json_body, timeout)
+    if status == 403 and project and "USER_PROJECT_DENIED" in json.dumps(payload or ""):
+        # No serviceusage.services.use on the project: retry without billing the call to it.
+        headers.pop("x-goog-user-project", None)
+        retry = _send(method, url, headers, params, json_body, timeout)
+        if retry[2] is None:
+            return retry
+    return status, payload, err
+
+
 def _gcp_get(
     url: str,
     token: str,
@@ -171,27 +306,54 @@ def _gcp_get(
     params: dict[str, Any] | None = None,
     timeout: int = 10,
 ) -> tuple[int, Any, str | None]:
-    headers = {
-        "Authorization": f"Bearer {token}",
-        "x-goog-user-project": project,
-        "Accept": "application/json",
+    return _gcp_request("GET", url, token, project, params=params, timeout=timeout)
+
+
+def get_project_info(project: str, token: str, timeout: int = 10) -> dict[str, Any]:
+    url = f"https://cloudresourcemanager.googleapis.com/v1/projects/{quote(project, safe='')}"
+    status, payload, err = _gcp_get(url, token, project, timeout=timeout)
+    if err or not isinstance(payload, dict):
+        return {"http_status": status, "error": err or "unexpected response"}
+    return {
+        "http_status": status,
+        "error": None,
+        "project_id": payload.get("projectId"),
+        "name": payload.get("name"),
+        "project_number": payload.get("projectNumber"),
+        "state": payload.get("lifecycleState"),
     }
-    try:
-        resp = requests.get(url, headers=headers, params=params, timeout=timeout)
-    except Exception as exc:
-        return 0, None, str(exc)
 
-    try:
-        payload = resp.json()
-    except ValueError:
-        payload = resp.text[:400]
 
-    if resp.status_code >= 400:
-        err_msg = None
-        if isinstance(payload, dict) and isinstance(payload.get("error"), dict):
-            err_msg = payload["error"].get("message")
-        return resp.status_code, payload, err_msg or f"HTTP {resp.status_code}"
-    return resp.status_code, payload, None
+def check_iam_permissions(project: str, token: str, timeout: int = 10) -> dict[str, Any]:
+    """Ask Google which of PERMISSIONS_TO_CHECK the caller holds (needs no admin rights)."""
+    url = f"https://cloudresourcemanager.googleapis.com/v1/projects/{quote(project, safe='')}:testIamPermissions"
+    wanted = [perm for perm, _ in PERMISSIONS_TO_CHECK]
+    status, payload, err = _gcp_request(
+        "POST", url, token, project, json_body={"permissions": wanted}, timeout=timeout
+    )
+    granted: set[str] = set()
+    unknown: set[str] = set()
+    if err and status == 400:
+        # One unsupported permission fails the whole batch; test them one at a time.
+        for perm in wanted:
+            _, single, single_err = _gcp_request(
+                "POST", url, token, project, json_body={"permissions": [perm]}, timeout=timeout
+            )
+            if single_err:
+                unknown.add(perm)
+            elif isinstance(single, dict) and perm in (single.get("permissions") or []):
+                granted.add(perm)
+        if len(unknown) < len(wanted):
+            err, status = None, 200
+    elif not err and isinstance(payload, dict):
+        granted = set(payload.get("permissions") or [])
+    if err:
+        return {"http_status": status, "error": err, "results": []}
+    results = [
+        {"permission": perm, "meaning": meaning, "granted": None if perm in unknown else perm in granted}
+        for perm, meaning in PERMISSIONS_TO_CHECK
+    ]
+    return {"http_status": status, "error": None, "results": results}
 
 
 def check_enabled_services(project: str, token: str, timeout: int = 10) -> list[dict[str, Any]]:
@@ -210,6 +372,48 @@ def check_enabled_services(project: str, token: str, timeout: int = 10) -> list[
             }
         )
     return results
+
+
+def _vertex_model_hint(status: int, payload: Any, err: str, location: str) -> str:
+    text = f"{err} {json.dumps(payload) if payload else ''}"
+    if status == 0:
+        return "Could not reach the Vertex endpoint (network / DNS / proxy)."
+    if "SERVICE_DISABLED" in text or "has not been used in project" in text:
+        return "Vertex AI API is disabled on this project; a project Owner must enable aiplatform.googleapis.com."
+    if status == 401:
+        return "ADC token rejected. Run: gcloud auth application-default login"
+    if status == 403:
+        return "This account lacks the Vertex AI User role (aiplatform.endpoints.predict) on this project."
+    if status == 404:
+        return (
+            f"Model not found in location '{location}'. Check GEMINI_MODEL spelling, "
+            "or try GOOGLE_CLOUD_LOCATION=global."
+        )
+    if status == 429:
+        return "Quota / shared capacity exhausted right now (HTTP 429). Wait and retry."
+    return ""
+
+
+def check_vertex_model(
+    project: str,
+    token: str,
+    *,
+    location: str,
+    model: str,
+    timeout: int = 15,
+) -> dict[str, Any]:
+    """countTokens on the configured model: proves access end to end without generating anything."""
+    url = (
+        f"https://{vertex_host(location)}/v1/projects/{quote(project, safe='')}"
+        f"/locations/{quote(location, safe='')}/publishers/google/models/{quote(model, safe='')}:countTokens"
+    )
+    body = {"contents": [{"role": "user", "parts": [{"text": "ping"}]}]}
+    status, payload, err = _gcp_request("POST", url, token, project, json_body=body, timeout=timeout)
+    if err:
+        return {"ok": False, "http_status": status, "error": err,
+                "hint": _vertex_model_hint(status, payload, err, location)}
+    total = payload.get("totalTokens") if isinstance(payload, dict) else None
+    return {"ok": True, "http_status": status, "error": None, "total_tokens": total}
 
 
 def _unit_period_label(unit: str) -> str:
@@ -240,9 +444,7 @@ def parse_service_usage_quotas(
         metric_name = str(m.get("metric", ""))
         display_name = str(m.get("displayName", ""))
         haystack = f"{metric_name} {display_name}".lower()
-        if not all_quotas and not any(
-            kw in haystack for kw in ("generate_content", "online_prediction", "gemini", "token")
-        ):
+        if not all_quotas and not any(kw in haystack for kw in QUOTA_KEYWORDS):
             continue
 
         for limit in m.get("consumerQuotaLimits", []) or []:
@@ -317,6 +519,52 @@ def fetch_vertex_quotas(
     }
 
 
+def _monitoring_params(service_id: str, start: dt.datetime, end: dt.datetime, minutes: int, aggregate: bool) -> dict[str, Any]:
+    params: dict[str, Any] = {
+        "filter": (
+            'metric.type="serviceruntime.googleapis.com/api/request_count" '
+            'AND resource.type="consumed_api" '
+            f'AND resource.labels.service="{service_id}"'
+        ),
+        "interval.startTime": start.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "interval.endTime": end.strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+    if aggregate:
+        params.update(
+            {
+                "aggregation.alignmentPeriod": f"{minutes * 60}s",
+                "aggregation.perSeriesAligner": "ALIGN_SUM",
+                "aggregation.crossSeriesReducer": "REDUCE_SUM",
+                "aggregation.groupByFields": ["metric.label.response_code", "resource.label.method"],
+            }
+        )
+    return params
+
+
+def _point_count(point: dict[str, Any]) -> int:
+    value = point.get("value", {}) or {}
+    raw = value.get("int64Value", value.get("doubleValue", 0)) or 0
+    try:
+        return int(float(raw))
+    except (TypeError, ValueError):
+        return 0
+
+
+def summarize_time_series(series_list: list[dict[str, Any]]) -> tuple[int, dict[str, int], dict[str, int]]:
+    total = 0
+    by_status: dict[str, int] = {}
+    by_method: dict[str, int] = {}
+    for series in series_list:
+        code = str((series.get("metric", {}).get("labels", {}) or {}).get("response_code", "unknown"))
+        method = str((series.get("resource", {}).get("labels", {}) or {}).get("method", "unknown"))
+        method = method.rsplit(".", 1)[-1]  # google.cloud.aiplatform.v1.PredictionService.GenerateContent
+        count = sum(_point_count(pt) for pt in series.get("points", []) or [])
+        total += count
+        by_status[code] = by_status.get(code, 0) + count
+        by_method[method] = by_method.get(method, 0) + count
+    return total, by_status, by_method
+
+
 def _sum_monitoring_window(
     project: str,
     token: str,
@@ -324,63 +572,209 @@ def _sum_monitoring_window(
     minutes: int,
     timeout: int = 10,
 ) -> dict[str, Any]:
-    now = dt.datetime.now(dt.timezone.utc)
-    start = now - dt.timedelta(minutes=minutes)
+    end = dt.datetime.now(dt.timezone.utc)
+    start = end - dt.timedelta(minutes=minutes)
     url = f"https://monitoring.googleapis.com/v3/projects/{quote(project, safe='')}/timeSeries"
-    params = {
-        "filter": (
-            'metric.type="serviceruntime.googleapis.com/api/request_count" '
-            f'AND resource.labels.service="{service_id}"'
-        ),
-        "interval.startTime": start.strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "interval.endTime": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
-    }
-    status, payload, err = _gcp_get(url, token, project, params=params, timeout=timeout)
+    status, err = 0, None
+    series_list: list[dict[str, Any]] = []
+    for aggregate in (True, False):  # fall back to raw points if the aggregation is rejected
+        series_list, page_token = [], None
+        for _ in range(10):
+            params = _monitoring_params(service_id, start, end, minutes, aggregate)
+            if page_token:
+                params["pageToken"] = page_token
+            status, payload, err = _gcp_get(url, token, project, params=params, timeout=timeout)
+            if err or not isinstance(payload, dict):
+                break
+            series_list.extend(payload.get("timeSeries", []) or [])
+            page_token = payload.get("nextPageToken")
+            if not page_token:
+                break
+        if not err or status != 400:
+            break
     if err:
-        return {"window_minutes": minutes, "http_status": status, "error": err, "total_requests": None, "by_status": {}}
-
-    total = 0
-    by_status: dict[str, int] = {}
-    series_list = payload.get("timeSeries", []) if isinstance(payload, dict) else []
-    for series in series_list:
-        code = str((series.get("metric", {}).get("labels", {}) or {}).get("response_code", "unknown"))
-        for pt in series.get("points", []) or []:
-            val = pt.get("value", {}) or {}
-            count = int(val.get("int64Value", 0) or 0)
-            total += count
-            by_status[code] = by_status.get(code, 0) + count
-
-    return {
-        "window_minutes": minutes,
-        "http_status": 200,
-        "error": None,
-        "total_requests": total,
-        "by_status": by_status,
-    }
+        return {"window_minutes": minutes, "http_status": status, "error": err,
+                "total_requests": None, "by_status": {}, "by_method": {}}
+    total, by_status, by_method = summarize_time_series(series_list)
+    return {"window_minutes": minutes, "http_status": 200, "error": None,
+            "total_requests": total, "by_status": by_status, "by_method": by_method}
 
 
 def fetch_recent_usage(project: str, token: str, service_id: str, timeout: int = 10) -> dict[str, Any]:
-    windows = {}
-    for label, mins in (("last_1m", 1), ("last_1h", 60), ("last_24h", 1440)):
-        windows[label] = _sum_monitoring_window(project, token, service_id, mins, timeout=timeout)
+    windows: dict[str, Any] = {}
+    for label, minutes, _ in USAGE_WINDOWS:
+        windows[label] = _sum_monitoring_window(project, token, service_id, minutes, timeout=timeout)
         if windows[label].get("http_status") in (401, 403):
-            # Avoid repeating forbidden calls
-            break
+            break  # same answer for every window
     return windows
 
+
+# ---------------------------------------------------------------------------
+# API-key path
+# ---------------------------------------------------------------------------
+
+def check_api_key_models(api_key: str, base_url: str, model: str, timeout: int = 10) -> dict[str, Any]:
+    """List the models GOOGLE_API_KEY can see (no generation) and look for GEMINI_MODEL."""
+    if not api_key:
+        return {"checked": False, "key_valid": None, "error": "GOOGLE_API_KEY is not set."}
+    url = f"{(base_url or 'https://generativelanguage.googleapis.com').rstrip('/')}/v1beta/models"
+    headers = {"x-goog-api-key": api_key, "Accept": "application/json"}
+    models: list[dict[str, Any]] = []
+    page_token: str | None = None
+    for _ in range(5):
+        params: dict[str, Any] = {"pageSize": 1000}
+        if page_token:
+            params["pageToken"] = page_token
+        status, payload, err = _send("GET", url, headers, params, None, timeout)
+        if err:
+            return {"checked": True, "key_valid": False if status in (400, 401, 403) else None,
+                    "http_status": status, "error": _redact(err, api_key)}
+        models.extend(payload.get("models", []) if isinstance(payload, dict) else [])
+        page_token = payload.get("nextPageToken") if isinstance(payload, dict) else None
+        if not page_token:
+            break
+
+    def short(name: str) -> str:
+        return name.split("/", 1)[1] if name.startswith("models/") else name
+
+    match = next((m for m in models if short(str(m.get("name", ""))) == model), None)
+    gemini_names = sorted(short(str(m.get("name", ""))) for m in models if "gemini" in str(m.get("name", "")))
+    return {
+        "checked": True,
+        "key_valid": True,
+        "http_status": 200,
+        "error": None,
+        "model_count": len(models),
+        "configured_model_found": match is not None,
+        "configured_model": None if match is None else {
+            "display_name": match.get("displayName"),
+            "input_token_limit": match.get("inputTokenLimit"),
+            "output_token_limit": match.get("outputTokenLimit"),
+        },
+        "gemini_models": gemini_names,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Report
+# ---------------------------------------------------------------------------
 
 def console_urls(provider: str, project: str) -> dict[str, str]:
     if provider != "vertexai" or not project:
         return {
-            "google_ai_studio_rate_limits": "https://aistudio.google.com/",
-            "gcp_quotas_console": "https://console.cloud.google.com/iam-admin/quotas",
+            "api_keys_and_their_projects": "https://aistudio.google.com/apikey",
+            "gemini_api_rate_limits_doc": "https://ai.google.dev/gemini-api/docs/rate-limits",
         }
     q = urlencode({"project": project})
     return {
-        "vertex_quotas": f"https://console.cloud.google.com/iam-admin/quotas?{q}&pageState=(%22allQuotasTable%22:(%22f%22:%22%255B%257B_22k_22_3A_22_22_2C_22t_22_3A10_2C_22v_22_3A_22_5C_22aiplatform.googleapis.com_5C_22_22%257D%255D%22))",
+        "vertex_api_page": f"https://console.cloud.google.com/apis/library/aiplatform.googleapis.com?{q}",
         "enabled_apis": f"https://console.cloud.google.com/apis/dashboard?{q}",
+        "vertex_quotas": f"https://console.cloud.google.com/iam-admin/quotas?{q}&pageState=(%22allQuotasTable%22:(%22f%22:%22%255B%257B_22k_22_3A_22_22_2C_22t_22_3A10_2C_22v_22_3A_22_5C_22aiplatform.googleapis.com_5C_22_22%257D%255D%22))",
         "vertex_api_metrics": f"https://console.cloud.google.com/apis/api/aiplatform.googleapis.com/metrics?{q}",
+        "iam_members": f"https://console.cloud.google.com/iam-admin/iam?{q}",
     }
+
+
+def build_summary(report: dict[str, Any]) -> list[dict[str, str]]:
+    items: list[dict[str, str]] = []
+
+    def add(level: str, message: str) -> None:
+        items.append({"level": level, "message": message})
+
+    cfg = report["config"]
+    for entry in report.get("network") or []:
+        if not entry["ok"]:
+            add("FAIL", f"DNS lookup failed for {entry['host']}: {entry['error']}")
+
+    if cfg["llm_provider"] != "vertexai":
+        key = report.get("api_key_check") or {}
+        model = cfg["gemini_model"]
+        if cfg["google_api_key"] == "(not set)":
+            add("FAIL", "GOOGLE_API_KEY is not set in .env.")
+        elif key.get("key_valid"):
+            if key.get("configured_model_found"):
+                add("OK", f"GOOGLE_API_KEY works and can use GEMINI_MODEL={model}.")
+            else:
+                add("FAIL", f"GOOGLE_API_KEY works but GEMINI_MODEL={model} is not in its model list.")
+        elif key.get("error"):
+            add("FAIL", f"GOOGLE_API_KEY check failed: {key['error']}")
+        add("INFO", "This is the Generative Language API (API key), not Vertex AI. Its RPM/RPD limits and "
+                    "free vs paid tier are not exposed by any API: open https://aistudio.google.com/apikey to see "
+                    "which Cloud project the key belongs to and its tier.")
+        return items
+
+    project = cfg["google_cloud_project"]
+    if not project:
+        add("FAIL", "GOOGLE_CLOUD_PROJECT is not set in .env.")
+        return items
+    local = report["local_gcloud_adc"]
+    if not local["adc_file"]["exists"]:
+        add("FAIL", "No ADC credentials file. Run: gcloud auth application-default login")
+    if local["project_mismatch"]:
+        add("WARN", f"gcloud default project ({local['gcloud_cli']['project']}) differs from .env "
+                    f"GOOGLE_CLOUD_PROJECT ({project}). The lab scripts use the .env one.")
+
+    remote = report["remote_checks"]
+    if remote.get("skipped"):
+        add("INFO", f"Remote checks skipped: {remote.get('reason')}")
+        return items
+    if not remote.get("adc_token_ok"):
+        add("FAIL", f"Could not get an ADC token ({remote.get('error')}). "
+                    "Run: gcloud auth application-default login")
+        return items
+
+    email = (remote.get("adc_identity") or {}).get("email")
+    if email:
+        add("INFO", f"Python calls Google as {email} (the ADC login). That account needs access to {project}.")
+
+    pinfo = remote.get("project_info") or {}
+    if pinfo.get("error"):
+        add("WARN", f"Cannot read project '{project}' ({pinfo['error']}). Either the ID is wrong or this "
+                    "account has no Browser/Viewer role on it.")
+    elif pinfo:
+        add("OK", f"Project ID '{project}' is named '{pinfo.get('name')}' (number {pinfo.get('project_number')}). "
+                  "Pick that name in the console's top-left project picker.")
+
+    services = {s["service_id"]: s for s in remote.get("enabled_services") or []}
+    vertex = services.get("aiplatform.googleapis.com")
+    if vertex and vertex["state"] == "ENABLED":
+        add("OK", "Vertex AI API (aiplatform.googleapis.com) is ENABLED on this project.")
+    elif vertex and vertex["state"] == "DISABLED":
+        add("FAIL", "Vertex AI API is DISABLED on this project. A project Owner must enable aiplatform.googleapis.com.")
+    elif vertex:
+        add("WARN", f"Could not read whether Vertex AI API is enabled ({vertex.get('error')}). The console hides "
+                    "APIs and quotas from accounts without Service Usage Viewer.")
+
+    perm_info = remote.get("permissions") or {}
+    perms = {r["permission"]: r["granted"] for r in perm_info.get("results", [])}
+    if perms:
+        if perms.get("aiplatform.endpoints.predict") is False:
+            add("FAIL", "This account lacks aiplatform.endpoints.predict (Vertex AI User role) on the project.")
+        missing = [p for p in ("serviceusage.services.list", "serviceusage.quotas.get", "monitoring.timeSeries.list")
+                   if perms.get(p) is False]
+        if missing:
+            add("WARN", f"Missing view permissions ({', '.join(missing)}): the console can hide the Vertex AI API, "
+                        "its quotas or its metrics from you even when calls work. Ask the project admin for "
+                        "Service Usage Viewer + Monitoring Viewer if you need to see them.")
+    elif perm_info.get("error"):
+        add("WARN", f"Could not test IAM permissions ({perm_info['error']}).")
+
+    model_check = remote.get("model_check") or {}
+    if model_check.get("ok"):
+        add("OK", f"Vertex AI answered countTokens for {cfg['gemini_model']} in {cfg['google_cloud_location']}: "
+                  "this laptop can use Vertex AI.")
+    elif model_check:
+        add("FAIL", f"Vertex AI model check failed (HTTP {model_check.get('http_status')}): "
+                    f"{model_check.get('error')} {model_check.get('hint') or ''}".strip())
+
+    quotas = remote.get("vertex_quotas") or {}
+    if quotas.get("error"):
+        add("WARN", f"Could not list Vertex AI quotas ({quotas['error']}).")
+    elif not quotas.get("quotas"):
+        add("INFO", "No fixed Gemini quota matched this region/model. Gemini on Vertex AI generally uses Dynamic "
+                    "Shared Quota: there is no per-project RPM number, and HTTP 429 means shared capacity is busy "
+                    "(retry with backoff).")
+    return items
 
 
 def collect_report(*, offline: bool = False, all_quotas: bool = False, timeout: int = 10) -> dict[str, Any]:
@@ -390,7 +784,8 @@ def collect_report(*, offline: bool = False, all_quotas: bool = False, timeout: 
     model = Config.get_gemini_model()
     transport = Config.get_vertex_api_transport()
     api_key = os.getenv("GOOGLE_API_KEY", "")
-    service = expected_service_info(provider, location, Config.GEMINI_BASE_URL)
+    base_url = Config.GEMINI_BASE_URL
+    service = expected_service_info(provider, location, base_url)
     live_gate_err = Config.live_robot_llm_auth_error()
 
     adc_info = inspect_adc_file()
@@ -420,206 +815,231 @@ def collect_report(*, offline: bool = False, all_quotas: bool = False, timeout: 
                 project and gcloud_info.get("project") and project != gcloud_info.get("project")
             ),
         },
+        "network": None,
+        "api_key_check": None,
         "remote_checks": {"skipped": offline, "reason": "Requested --offline" if offline else None},
         "console_urls": console_urls(provider, project),
     }
 
     if offline:
+        report["summary"] = build_summary(report)
         return report
+
+    report["network"] = check_dns(hosts_for(provider, location, base_url))
 
     if provider != "vertexai":
+        report["api_key_check"] = check_api_key_models(api_key, base_url, model, timeout=timeout)
         report["remote_checks"] = {
             "skipped": True,
-            "reason": (
-                "Active provider is 'api-key' (Generative Language API). "
-                "Google Cloud IAM Quotas / Monitoring checks apply to 'vertexai' (gcloud ADC) projects; "
-                "view API-key RPM/TPM/RPD limits in Google AI Studio."
-            ),
+            "reason": "Provider is api-key. Project IAM / quota / usage checks apply to Vertex AI; "
+                      "run with --provider vertexai to check a gcloud project.",
         }
-        return report
+    elif not project:
+        report["remote_checks"] = {"skipped": True, "reason": "GOOGLE_CLOUD_PROJECT is not set in .env or environment."}
+    else:
+        token, adc_detected_project, token_err = get_adc_token()
+        if token_err or not token:
+            report["remote_checks"] = {
+                "skipped": False,
+                "adc_token_ok": False,
+                "adc_detected_project": adc_detected_project,
+                "error": token_err or "Unable to obtain ADC access token.",
+            }
+        else:
+            report["remote_checks"] = {
+                "skipped": False,
+                "adc_token_ok": True,
+                "adc_detected_project": adc_detected_project,
+                "adc_identity": get_token_identity(token, timeout=timeout),
+                "project_info": get_project_info(project, token, timeout=timeout),
+                "permissions": check_iam_permissions(project, token, timeout=timeout),
+                "enabled_services": check_enabled_services(project, token, timeout=timeout),
+                "model_check": check_vertex_model(project, token, location=location, model=model,
+                                                  timeout=max(timeout, 15)),
+                "vertex_quotas": fetch_vertex_quotas(project, token, location=location, model=model,
+                                                     all_quotas=all_quotas, timeout=timeout),
+                "recent_usage": fetch_recent_usage(project, token, "aiplatform.googleapis.com", timeout=timeout),
+            }
 
-    if not project:
-        report["remote_checks"] = {
-            "skipped": True,
-            "reason": "GOOGLE_CLOUD_PROJECT is not set in .env or environment.",
-        }
-        return report
-
-    token, adc_detected_project, token_err = get_adc_token()
-    if token_err or not token:
-        report["remote_checks"] = {
-            "skipped": False,
-            "adc_token_ok": False,
-            "adc_detected_project": adc_detected_project,
-            "error": token_err or "Unable to obtain ADC access token.",
-            "hint": "Run: gcloud auth application-default login",
-        }
-        return report
-
-    services = check_enabled_services(project, token, timeout=timeout)
-    quotas = fetch_vertex_quotas(
-        project,
-        token,
-        location=location,
-        model=model,
-        all_quotas=all_quotas,
-        timeout=timeout,
-    )
-    usage = fetch_recent_usage(project, token, "aiplatform.googleapis.com", timeout=timeout)
-
-    report["remote_checks"] = {
-        "skipped": False,
-        "adc_token_ok": True,
-        "adc_detected_project": adc_detected_project,
-        "enabled_services": services,
-        "vertex_quotas": quotas,
-        "recent_usage": usage,
-    }
+    report["summary"] = build_summary(report)
     return report
+
+
+def _print_quotas(qinfo: dict[str, Any], cfg: dict[str, Any]) -> None:
+    if qinfo.get("error"):
+        print(f"   Could not list quotas (HTTP {qinfo.get('http_status')}): {qinfo['error']}")
+        return
+    rows = qinfo.get("quotas", [])
+    if not rows:
+        print(f"   No quota rows matched region='{cfg['google_cloud_location']}' and model='{cfg['gemini_model']}' "
+              f"(scanned {qinfo.get('total_metrics_scanned', 0)} metrics). Use --all-quotas to list everything.")
+        return
+    for row in rows[:25]:
+        dims = ", ".join(f"{k}={v}" for k, v in (row.get("dimensions") or {}).items())
+        limit_val = row.get("effective_limit")
+        limit_disp = "unlimited" if str(limit_val) in ("-1", "None") else str(limit_val)
+        print(f"   - {row['display_name'] or row['metric']}")
+        print(f"     limit {limit_disp} {row['period']}  [{dims or 'project-wide'}]")
+    if len(rows) > 25:
+        print(f"   ... and {len(rows) - 25} more (use --json to see all).")
 
 
 def print_report(report: dict[str, Any]) -> None:
     cfg = report["config"]
-    print("=" * 68)
-    print("OT-2 Lab Suite — LLM Service, gcloud ADC & Quota Diagnostic")
-    print("=" * 68)
+    vertex = cfg["llm_provider"] == "vertexai"
+    print("=" * 72)
+    print("OT-2 Lab Suite - LLM service, identity & quota check (read-only)")
+    print("=" * 72)
 
-    print("\n1. Active LLM Service & Configuration")
-    print(f"   LLM provider        : {cfg['llm_provider']}")
+    print("\n1. Configured LLM service (.env)")
+    print(f"   LLM_PROVIDER        : {cfg['llm_provider']}")
     print(f"   Google API service  : {cfg['service_name']} ({cfg['service_id']})")
-    print(f"   API endpoint        : {cfg['endpoint']}")
-    print(f"   Auth mechanism      : {cfg['auth_mechanism']}")
-    print(f"   Gemini model        : {cfg['gemini_model']}")
-    print(f"   Google Cloud project: {cfg['google_cloud_project'] or '(not set)'}")
-    print(f"   Google Cloud region : {cfg['google_cloud_location']}")
+    print(f"   Endpoint            : {cfg['endpoint']}")
+    print(f"   Auth                : {cfg['auth_mechanism']}")
+    print(f"   GEMINI_MODEL        : {cfg['gemini_model']}")
+    print(f"   GOOGLE_CLOUD_PROJECT: {cfg['google_cloud_project'] or '(not set)'}")
+    print(f"   GOOGLE_CLOUD_LOCATION: {cfg['google_cloud_location']}")
     if cfg["vertex_api_transport"]:
         print(f"   Vertex transport    : {cfg['vertex_api_transport']}")
     print(f"   GOOGLE_API_KEY      : {cfg['google_api_key']}")
     print(f"   HTTP / HTTPS proxy  : {cfg['http_proxy']} / {cfg['https_proxy']}")
-    print(f"   Live robot gate     : {'ALLOWED' if cfg['live_robot_auth_allowed'] else 'REFUSED'}")
-    if not cfg["live_robot_auth_allowed"]:
-        print(f"     -> {cfg['live_robot_auth_note']}")
+    print(f"   Live OT-2 LLM gate  : {'ALLOWED' if cfg['live_robot_auth_allowed'] else 'REFUSED (simulation only)'}")
 
-    loc = report["local_gcloud_adc"]
-    adc = loc["adc_file"]
-    cli = loc["gcloud_cli"]
-    print("\n2. Local gcloud & ADC Identity (read-only)")
-    print(f"   ADC file ({adc['source']}): {adc['path']}")
-    print(f"   ADC exists          : {adc['exists']}")
+    local = report["local_gcloud_adc"]
+    adc, cli = local["adc_file"], local["gcloud_cli"]
+    print("\n2. Local gcloud & ADC login")
+    print(f"   ADC file            : {adc['path']} ({'found' if adc['exists'] else 'missing'})")
     if adc["exists"]:
         print(f"   ADC type            : {adc['type'] or '(unknown)'}")
-        if adc["quota_project_id"]:
-            print(f"   ADC quota_project_id: {adc['quota_project_id']}")
+        print(f"   ADC quota project   : {adc['quota_project_id'] or '(none)'}")
         if adc["client_email"]:
-            print(f"   ADC client_email    : {adc['client_email']}")
+            print(f"   ADC service account : {adc['client_email']}")
         if adc["error"]:
             print(f"   ADC warning         : {adc['error']}")
-    print(f"   gcloud CLI installed: {cli['installed']}")
+    print(f"   gcloud CLI          : {cli['path'] or 'not installed'}")
     if cli["installed"]:
         print(f"   gcloud account      : {cli['account'] or '(none logged in)'}")
         print(f"   gcloud project      : {cli['project'] or '(none set)'}")
         if cli["error"]:
             print(f"   gcloud warning      : {cli['error']}")
-    if loc["project_mismatch"]:
-        print(
-            f"   WARNING: .env GOOGLE_CLOUD_PROJECT ({cfg['google_cloud_project']}) "
-            f"differs from gcloud default project ({cli['project']})."
-        )
-
     remote = report["remote_checks"]
-    print("\n3. Remote Google Cloud Checks (Services, Quotas & Recent Usage)")
-    if remote.get("skipped"):
-        print(f"   Skipped: {remote.get('reason')}")
-    elif not remote.get("adc_token_ok"):
-        print(f"   ADC token refresh FAILED: {remote.get('error')}")
-        if remote.get("hint"):
-            print(f"   Hint: {remote['hint']}")
-    else:
-        print("   ADC token refresh   : OK (valid OAuth access token obtained)")
-        print("\n   3a. Enabled APIs on Project")
-        for svc in remote.get("enabled_services", []):
-            status_str = svc["state"]
-            if svc["error"]:
-                status_str = f"{status_str} (HTTP {svc['http_status']}: {svc['error']})"
-            print(f"       - {svc['service_id']:<34} {status_str}")
+    ident = remote.get("adc_identity") or {}
+    if ident.get("email"):
+        print(f"   ADC token account   : {ident['email']}")
 
-        print("\n   3b. Vertex AI Quotas (filtered to configured region/model)")
-        qinfo = remote.get("vertex_quotas", {})
-        if qinfo.get("error"):
-            print(f"       Could not list quotas (HTTP {qinfo.get('http_status')}): {qinfo['error']}")
-            print("       (If HTTP 403, your account may have Vertex AI User without Quota Viewer permission.)")
+    if report.get("network"):
+        print("\n3. Network (DNS)")
+        for entry in report["network"]:
+            status = ", ".join(entry["addresses"]) if entry["ok"] else f"FAILED: {entry['error']}"
+            print(f"   {entry['host']:<38} {status} ({entry['seconds']}s)")
+
+    key = report.get("api_key_check")
+    if key and key.get("checked"):
+        print("\n4. GOOGLE_API_KEY check (models.list, nothing generated)")
+        if key.get("error"):
+            print(f"   FAILED (HTTP {key.get('http_status')}): {key['error']}")
         else:
-            qlist = qinfo.get("quotas", [])
-            if not qlist:
-                print(
-                    f"       No fixed static quota entries matched region='{cfg['google_cloud_location']}' "
-                    f"and model='{cfg['gemini_model']}' (scanned {qinfo.get('total_metrics_scanned', 0)} metrics)."
-                )
-                print(
-                    "       Note: Newer Gemini models on Vertex AI often use Dynamic Shared Quota (DSQ)\n"
-                    "       with no fixed per-minute/per-day number. Re-run with --all-quotas to see all entries."
-                )
+            print(f"   Key valid           : yes ({key['model_count']} models visible)")
+            found = key.get("configured_model")
+            if found:
+                print(f"   {cfg['gemini_model']:<20}: found - input limit {found['input_token_limit']} tokens, "
+                      f"output limit {found['output_token_limit']} tokens")
             else:
-                for row in qlist[:25]:
-                    dims = ", ".join(f"{k}={v}" for k, v in (row.get("dimensions") or {}).items())
-                    limit_val = row.get("effective_limit")
-                    limit_disp = "Unlimited / DSQ" if str(limit_val) in ("-1", "None") else str(limit_val)
-                    print(f"       - {row['display_name'] or row['metric']}")
-                    print(f"         Limit: {limit_disp} ({row['period']})  [{dims or 'project-wide'}]")
-                if len(qlist) > 25:
-                    print(f"       ... and {len(qlist) - 25} more (use --json to inspect all).")
+                print(f"   {cfg['gemini_model']:<20}: NOT FOUND. Gemini models this key can use:")
+                for name in key.get("gemini_models", [])[:20]:
+                    print(f"     - {name}")
 
-        print("\n   3c. Recent Vertex AI Request Counts (Cloud Monitoring)")
-        usage = remote.get("recent_usage", {})
-        for label, friendly in (("last_1m", "Last 1 minute "), ("last_1h", "Last 1 hour   "), ("last_24h", "Last 24 hours ")):
-            entry = usage.get(label)
-            if not entry:
-                continue
-            if entry.get("error"):
-                print(f"       - {friendly}: unavailable (HTTP {entry.get('http_status')}: {entry['error']})")
+    if vertex:
+        print("\n4. Google Cloud project, permissions, quotas & usage")
+        if remote.get("skipped"):
+            print(f"   Skipped: {remote.get('reason')}")
+        elif not remote.get("adc_token_ok"):
+            print(f"   ADC token FAILED: {remote.get('error')}")
+        else:
+            pinfo = remote.get("project_info") or {}
+            if pinfo.get("error"):
+                print(f"   Project             : cannot read (HTTP {pinfo.get('http_status')}): {pinfo['error']}")
             else:
-                codes = entry.get("by_status") or {}
-                code_str = ", ".join(f"HTTP {k}: {v}" for k, v in sorted(codes.items())) if codes else "no traffic"
-                print(f"       - {friendly}: {entry['total_requests']} requests ({code_str})")
+                print(f"   Project             : {pinfo.get('project_id')} = '{pinfo.get('name')}' "
+                      f"(number {pinfo.get('project_number')}, {pinfo.get('state')})")
 
-    print("\n4. Direct Console Links")
+            print("\n   4a. Your permissions on the project")
+            perm_info = remote.get("permissions") or {}
+            if perm_info.get("error"):
+                print(f"   Could not test (HTTP {perm_info.get('http_status')}): {perm_info['error']}")
+            for row in perm_info.get("results", []):
+                mark = {True: "YES", False: "no ", None: " ? "}[row["granted"]]
+                print(f"   [{mark}] {row['permission']:<32} {row['meaning']}")
+
+            print("\n   4b. APIs enabled on the project")
+            for svc in remote.get("enabled_services", []):
+                state = svc["state"] if not svc["error"] else f"{svc['state']} (HTTP {svc['http_status']}: {svc['error']})"
+                print(f"   - {svc['service_id']:<36} {state}")
+
+            print("\n   4c. Model access (countTokens, nothing generated)")
+            mc = remote.get("model_check") or {}
+            if mc.get("ok"):
+                print(f"   OK: {cfg['gemini_model']} in {cfg['google_cloud_location']} answered ({mc.get('total_tokens')} tokens)")
+            else:
+                print(f"   FAILED (HTTP {mc.get('http_status')}): {mc.get('error')}")
+                if mc.get("hint"):
+                    print(f"   -> {mc['hint']}")
+
+            print("\n   4d. Vertex AI quotas (filtered to the configured region/model)")
+            _print_quotas(remote.get("vertex_quotas") or {}, cfg)
+
+            print("\n   4e. Vertex AI requests from this project (Cloud Monitoring, a few minutes behind)")
+            usage = remote.get("recent_usage") or {}
+            for label, _, friendly in USAGE_WINDOWS:
+                entry = usage.get(label)
+                if not entry:
+                    continue
+                if entry.get("error"):
+                    print(f"   - {friendly}: unavailable (HTTP {entry.get('http_status')}: {entry['error']})")
+                    continue
+                codes = ", ".join(f"{k}: {v}" for k, v in sorted(entry["by_status"].items())) or "no traffic"
+                print(f"   - {friendly}: {entry['total_requests']} requests (HTTP codes {codes})")
+                methods = entry.get("by_method") or {}
+                if methods:
+                    top = sorted(methods.items(), key=lambda kv: -kv[1])[:4]
+                    print("       " + ", ".join(f"{name} {count}" for name, count in top))
+
+    print("\n5. Console links")
     for name, url in report["console_urls"].items():
         print(f"   - {name}: {url}")
+
+    print("\n" + "=" * 72)
+    print("SUMMARY")
+    print("=" * 72)
+    for item in report.get("summary") or []:
+        print(f"[{item['level']:<4}] {item['message']}")
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Inspect active LLM service, gcloud ADC identity, Vertex AI quotas, and recent API usage."
+        description="Show which Google LLM service is configured, who it signs in as, permissions, quotas and usage."
     )
-    parser.add_argument(
-        "--offline",
-        action="store_true",
-        help="Inspect local .env, ADC file, and gcloud CLI config only (no network requests).",
-    )
-    parser.add_argument(
-        "--all-quotas",
-        action="store_true",
-        help="Show all Vertex AI quota entries instead of filtering to the configured region/model.",
-    )
-    parser.add_argument(
-        "--json",
-        action="store_true",
-        help="Output the full diagnostic report as JSON.",
-    )
-    parser.add_argument(
-        "--timeout",
-        type=int,
-        default=10,
-        help="Per-request HTTP timeout in seconds (default: 10).",
-    )
+    parser.add_argument("--provider", choices=("vertexai", "api-key"),
+                        help="Check this provider instead of LLM_PROVIDER from .env.")
+    parser.add_argument("--offline", action="store_true",
+                        help="Only read .env, the ADC file and gcloud config (no network requests).")
+    parser.add_argument("--all-quotas", action="store_true",
+                        help="List every Vertex AI quota, not just the configured region/model.")
+    parser.add_argument("--json", action="store_true", help="Print the full report as JSON.")
+    parser.add_argument("--timeout", type=int, default=10, help="Per-request HTTP timeout in seconds (default 10).")
     args = parser.parse_args(argv)
+
+    if args.provider:
+        os.environ["LLM_PROVIDER"] = args.provider
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
 
     report = collect_report(offline=args.offline, all_quotas=args.all_quotas, timeout=args.timeout)
     if args.json:
         print(json.dumps(report, indent=2))
     else:
         print_report(report)
-    return 0
+    return 1 if any(item["level"] == "FAIL" for item in report.get("summary") or []) else 0
 
 
 if __name__ == "__main__":
