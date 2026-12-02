@@ -1,0 +1,15 @@
+{
+  "classification": "OFFLINE CONTROLLED BENCHMARK, NOT LIVE LLM DATA",
+  "timings": {
+    "original_new_client": 0.7394641000137199,
+    "persistent_client": 0.8851495999842882
+  },
+  "baseline_factory_calls": 4,
+  "persistent_factory_calls": 1,
+  "controlled_factory_delay_seconds": 0.02,
+  "deterministic_avoided_factory_delay_seconds": 0.06,
+  "scientific_fixture_outcomes_identical": true,
+  "live_llm_calls": 0,
+  "physical_robot_contact": false,
+  "scope": "Controlled factory microbenchmark; excludes IPC and fresh worker import overhead; no live speedup established."
+}

@@ -34,6 +34,9 @@ def component_hashes() -> dict[str, Any]:
             "response_schema": digest(FinalAnswer.model_json_schema()),
             "implementation": {path: sha_file(REPO / path) for path in (
                 "src/agents/dye_demo/component_ablation/standardized_agent.py",
+                "src/agents/dye_demo/component_ablation/batch_runtime.py",
+                "src/agents/dye_demo/component_ablation/batch_transport.py",
+                "src/core/config.py",
                 "src/agents/dye_demo/component_ablation/standardized.py",
                 "src/agents/dye_demo/component_ablation/control_reference.py",
                 "src/agents/dye_demo/component_ablation/standardized_support.py",

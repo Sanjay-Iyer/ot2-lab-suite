@@ -395,8 +395,64 @@ def system_prompt(tools: StandardTools) -> str:
     return common
 
 
-def run_session(spec: dict[str, Any]) -> dict[str, Any]:
-    """Called in its own OS process; initializes a new model, messages and toolbox."""
+def initialize_model(spec, events, metrics, diagnostics, diagnose):
+    """One construction path for cold workers and the persistent batch startup."""
+    from src.core.config import Config
+    retry_limit = min(3, spec["max_retries"])
+    modular = spec.get("study") == "modular"
+    def can_retry(error, interpretation):
+        return retryable_provider_error(error) and not interpretation['permanent_failure'] and interpretation['category'] not in (
+            'authentication_failure','daily_quota_exhaustion','software_implementation_failure')
+    for attempt in range(1, retry_limit + 2):
+        if modular:
+            events.emit("model_initialization_started", attempt=attempt)
+        initialization_started = time.perf_counter()
+        try:
+            if spec.get('execution_mode')=='persistent':
+                from .batch_transport import RemoteClient
+                llm=RemoteClient(spec)
+            else:
+                llm = Config.get_llm(temperature=spec["temperature"], max_retries=0, timeout=spec.get("llm_timeout", 180.0))
+            if modular:
+                initialization_seconds = time.perf_counter()-initialization_started
+                metrics["model_initialization_seconds"] += initialization_seconds
+                events.emit("model_initialization_completed", attempt=attempt, seconds=initialization_seconds)
+            if attempt > 1: diagnostics.recovered(stage='model_initialization',attempt=attempt)
+            break
+        except Exception as exc:
+            failure_at = time.perf_counter()
+            if modular:
+                metrics["model_initialization_seconds"] += failure_at-initialization_started
+            error = scrub(f"{type(exc).__name__}: {exc}")
+            events.emit("model_initialization_exception", attempt=attempt, error=error,
+                        error_origin=provider_error_origin(error), exception_chain=exception_evidence(exc),
+                        **({"seconds":failure_at-initialization_started} if modular else {}))
+            record = diagnose(exc,'model_initialization',attempt)
+            interpretation = record['classification']
+            if interpretation['category']!='software_implementation_failure':
+                metrics['infrastructure_failed_initialization_seconds'] += failure_at-initialization_started
+            retry_evidence = evidence_text(record['original_exception'])
+            transient = can_retry(retry_evidence,interpretation)
+            delay = provider_retry_delay(retry_evidence, attempt) if transient else None
+            if attempt > retry_limit or delay is None:
+                events.emit("initialization_retry_stopped", attempts=attempt, error=error,
+                            error_origin=provider_error_origin(error), classification=interpretation,
+                            reason="retry_budget_exhausted" if transient and delay is not None else "not_retryable_or_long_provider_wait")
+                diagnostics.status('Initialization will terminate: '+('retry budget exhausted.' if delay is not None else 'no permitted automatic retry.'))
+                raise
+            metrics["initialization_retries"] += 1
+            remaining = max(0.0,delay-(time.perf_counter()-failure_at))
+            diagnostics.status(f'Initialization retry {attempt}/{retry_limit} in {remaining:.1f}s; backoff {delay:.0f}s includes diagnostic time.')
+            metrics["retry_wait_seconds"] += logged_wait(events, "initialization_retry", remaining,
+                failed_attempt=attempt, next_attempt=attempt + 1, error=error,
+                backoff_seconds=delay,
+                error_origin=provider_error_origin(error))
+    return llm
+
+
+def run_session(spec: dict[str, Any], *, shared_client=None) -> dict[str, Any]:
+    """New messages and toolbox per session; optionally reuse only the stateless client."""
+    session_setup_started=time.perf_counter()
     from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
     from src.core.config import Config
     from src.agents.dye_demo.llm import message_text
@@ -428,6 +484,7 @@ def run_session(spec: dict[str, Any]) -> dict[str, Any]:
     active_failure = None
 
     def diagnose(exc, stage, attempt, turn=None):
+        nonlocal active_failure
         diagnostic_start = time.perf_counter()
         try:
             record = diagnostics.inspect(exc,stage=stage,attempt=attempt,turn=turn)
@@ -442,6 +499,7 @@ def run_session(spec: dict[str, Any]) -> dict[str, Any]:
                         duration_seconds=record['duration_seconds'],stage=stage,attempt=attempt,turn=turn)
             diagnostics.status('Diagnostics incomplete; preserving the original exception.')
         metrics['network_diagnostics_seconds'] += record['duration_seconds']
+        active_failure = (id(exc), record['classification'])
         return record
 
     def can_retry(error, interpretation):
@@ -455,60 +513,24 @@ def run_session(spec: dict[str, Any]) -> dict[str, Any]:
                     part=spec["part"], initial_configuration_sha256=digest(normalize(tools.initial)),
                     request_pacing_scope="collection" if spec.get("request_pacing_state") else "session",
                     minimum_request_interval_seconds=spec["request_interval"],
-                    fresh_session={"conversation_history": False, "previous_working_plan": False, "previous_model_object": False,
+                    fresh_session={"conversation_history": False, "previous_working_plan": False, "previous_model_object": shared_client is not None, "transport_only_reused": shared_client is not None,
                                    "previous_protocol_state": False, "prior_records_only_via_memory_tools": True})
         events.emit("system_prompt", content=prompt, sha256=digest(prompt))
         events.emit("user_prompt", content=spec["prompt"], supplied_context=context, sha256=digest(spec["prompt"]))
-        # Factory construction may itself refresh ADC. Retry transport failures
-        # without changing credentials or counting an unreturned scientific turn.
-        for attempt in range(1, retry_limit + 2):
-            if modular:
-                events.emit("model_initialization_started", attempt=attempt)
-            initialization_started = time.perf_counter()
-            try:
-                llm = Config.get_llm(temperature=spec["temperature"], max_retries=0)
-                if modular:
-                    initialization_seconds = time.perf_counter()-initialization_started
-                    metrics["model_initialization_seconds"] += initialization_seconds
-                    events.emit("model_initialization_completed", attempt=attempt, seconds=initialization_seconds)
-                if attempt > 1: diagnostics.recovered(stage='model_initialization',attempt=attempt)
-                active_failure = None
-                break
-            except Exception as exc:
-                failure_at = time.perf_counter()
-                if modular:
-                    metrics["model_initialization_seconds"] += failure_at-initialization_started
-                error = scrub(f"{type(exc).__name__}: {exc}")
-                events.emit("model_initialization_exception", attempt=attempt, error=error,
-                            error_origin=provider_error_origin(error), exception_chain=exception_evidence(exc),
-                            **({"seconds":failure_at-initialization_started} if modular else {}))
-                record = diagnose(exc,'model_initialization',attempt)
-                interpretation = record['classification'];active_failure = (id(exc),interpretation)
-                if interpretation['category']!='software_implementation_failure':
-                    metrics['infrastructure_failed_initialization_seconds'] += failure_at-initialization_started
-                retry_evidence = evidence_text(record['original_exception'])
-                transient = can_retry(retry_evidence,interpretation)
-                delay = provider_retry_delay(retry_evidence, attempt) if transient else None
-                if attempt > retry_limit or delay is None:
-                    events.emit("initialization_retry_stopped", attempts=attempt, error=error,
-                                error_origin=provider_error_origin(error), classification=interpretation,
-                                reason="retry_budget_exhausted" if transient and delay is not None else "not_retryable_or_long_provider_wait")
-                    diagnostics.status('Initialization will terminate: '+('retry budget exhausted.' if delay is not None else 'no permitted automatic retry.'))
-                    raise
-                metrics["initialization_retries"] += 1
-                remaining = max(0.0,delay-(time.perf_counter()-failure_at))
-                diagnostics.status(f'Initialization retry {attempt}/{retry_limit} in {remaining:.1f}s; backoff {delay:.0f}s includes diagnostic time.')
-                metrics["retry_wait_seconds"] += logged_wait(events, "initialization_retry", remaining,
-                    failed_attempt=attempt, next_attempt=attempt + 1, error=error,
-                    backoff_seconds=delay,
-                    error_origin=provider_error_origin(error))
+        if shared_client is None:
+            llm = initialize_model(spec, events, metrics, diagnostics, diagnose)
+        else:
+            llm = shared_client.model
+            metrics["model_initialization_seconds"] = 0.0
+            events.emit("shared_client_reused", **shared_client.metadata)
         endpoint = getattr(llm,'api_endpoint',None)
         if isinstance(endpoint,str): diagnostics.context['vertex_endpoint'] = endpoint
-        timeout_field = next((key for key in ("timeout", "request_timeout") if key in type(llm).model_fields), None)
+        actual_fields=getattr(llm,'remote_model_fields',getattr(type(llm),'model_fields',{}))
+        timeout_field = next((key for key in ("timeout", "request_timeout") if key in actual_fields), None)
         if timeout_field:
-            setattr(llm, timeout_field, spec.get("llm_timeout", 60.0))
+            setattr(llm, timeout_field, spec.get("llm_timeout", 180.0))
         generation = {key: getattr(llm, key, None) for key in
-                      ("temperature", "top_p", "top_k", "max_output_tokens", "max_tokens", "seed", "max_retries", "timeout", "request_timeout")}
+                      ("temperature", "top_p", "top_k", "max_output_tokens", "max_tokens", "seed", "max_retries", "timeout", "request_timeout", "cache")}
         if modular:
             generation.update({key:getattr(llm,key,None) for key in ("thinking_config","thinking_budget","include_thoughts","reasoning_effort")})
         events.emit("model_initialized", provider=Config.get_llm_provider(), model=Config.get_gemini_model(), generation_settings=generation)
@@ -519,6 +541,7 @@ def run_session(spec: dict[str, Any]) -> dict[str, Any]:
         by_name = {tool.name: tool for tool in bound}
         messages = [SystemMessage(prompt), HumanMessage(context)]
         pacer = RequestPacer(spec["request_interval"], spec.get("request_pacing_state"))
+        metrics['session_setup_seconds']=time.perf_counter()-session_setup_started
         for turn in range(1, spec["max_turns"] + 1):
             reply = None
             for attempt in range(1, retry_limit + 2):
@@ -527,6 +550,7 @@ def run_session(spec: dict[str, Any]) -> dict[str, Any]:
                 if attempt > 1: metrics['infrastructure_retry_pacing_seconds'] += paced
                 metrics["provider_api_requests"] += 1
                 events.emit("model_request", turn=turn, attempt=attempt, message_count=len(messages))
+                print(f'[llm] Turn {turn}, attempt {attempt}: requesting model response.',flush=True)
                 invocation = time.perf_counter()
                 try:
                     reply = model.invoke(messages)
@@ -541,9 +565,11 @@ def run_session(spec: dict[str, Any]) -> dict[str, Any]:
                         measured = usage(reply)
                     tokens.append(measured)
                     events.emit("model_response", turn=turn, attempt=attempt, seconds=elapsed, content=content,
+                                http_status=None,http_status_note='Successful status not exposed by the adapter.',
                                 tool_calls=calls, usage=measured,
                                 response_metadata={k: v for k, v in (getattr(reply, "response_metadata", None) or {}).items()
                                                    if k in {"finish_reason", "model_name", "model_version", "usage_metadata", "token_usage"}})
+                    print(f'[llm] Turn {turn}: response in {elapsed:.3f}s; tool calls={len(calls)}; total tokens={measured.get("total_tokens")}.',flush=True)
                     if attempt > 1: diagnostics.recovered(stage='model_invocation',attempt=attempt,turn=turn)
                     active_failure = None
                     break
@@ -646,6 +672,9 @@ def run_session(spec: dict[str, Any]) -> dict[str, Any]:
               "protocol_sha256": sha_file(folder / "protocol.py") if (folder / "protocol.py").exists() else None,
               "starting_configuration_sha256": digest(normalize(tools.initial)),
               "generation_settings": generation if 'generation' in locals() else None}
+    if spec.get('execution_mode')=='persistent' and 'llm' in locals():
+        result.update(execution_mode='persistent',shared_client_id=getattr(llm,'client_id',None))
+        llm.close()
     (folder / "agent_response.txt").write_text(str(scrub(final)), encoding="utf-8")
     if parsed_final is not None:
         write_json(folder / "agent_response.json", parsed_final)

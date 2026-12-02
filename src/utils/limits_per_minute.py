@@ -2,6 +2,7 @@ import time
 from collections import deque
 from dataclasses import dataclass, field
 from typing import List, Any
+from src.core.config import Config
 
 @dataclass
 class RateLimitGuard:
@@ -18,6 +19,15 @@ class RateLimitGuard:
     # Store timestamps of calls in a double-ended queue
     call_timestamps: deque = field(default_factory=deque)
 
+    def __post_init__(self):
+        # This compatibility guard is used by optional agents, not the study's
+        # RequestPacer. Vertex gets no automatic free-tier cap or precautionary wait.
+        if Config.get_llm_provider() == 'vertexai':
+            self.safe_calls_per_minute = 0
+            self.max_calls_per_minute = 0
+            self.natural_delay_seconds = 0
+            self.pause_seconds = 0
+
     def _clean_window(self):
         """Remove timestamps older than 60 seconds."""
         now = time.time()
@@ -33,14 +43,14 @@ class RateLimitGuard:
         num_calls = len(self.call_timestamps)
 
         # Enforce Safe Limit Pause
-        if num_calls >= self.safe_calls_per_minute:
+        if self.safe_calls_per_minute and num_calls >= self.safe_calls_per_minute:
             print(f"\n[RATE LIMIT GUARD] Safe limit reached ({num_calls} calls in 60s).")
             print(f"[RATE LIMIT GUARD] Pausing for {self.pause_seconds} seconds to avoid 429...")
             time.sleep(self.pause_seconds)
             self._clean_window()
         
         # Enforce Natural Delay between calls
-        elif num_calls > 0:
+        elif num_calls > 0 and self.natural_delay_seconds > 0:
             print(f"[RATE LIMIT GUARD] {num_calls} calls in window. Waiting {self.natural_delay_seconds}s natural delay...")
             time.sleep(self.natural_delay_seconds)
 

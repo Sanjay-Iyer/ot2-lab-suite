@@ -1,5 +1,6 @@
 """Data-only export/recovery checks. No model, network or simulation calls."""
 import copy
+import ast
 import json
 from pathlib import Path
 import subprocess
@@ -82,8 +83,10 @@ def test_report_only_controller_change_retains_eligible_agent_components(tmp_pat
     differences=parent_reporting_differences(recorded,current,tmp_path)
     assert set(differences)=={relative}
     # A changed worker body must not pass this exception for reporting updates.
-    snapshot.write_text(snapshot.read_text().replace('return worker(args.worker)','return worker(args.worker)')
-        .replace('def worker(spec_path: Path) -> int:', 'def worker(spec_path: Path) -> int:\n    raise RuntimeError("changed worker")'),encoding='utf-8')
+    tree=ast.parse(snapshot.read_text(encoding='utf-8'))
+    worker=next(node for node in tree.body if isinstance(node,ast.FunctionDef) and node.name=='worker')
+    worker.body.insert(0,ast.parse('raise RuntimeError("changed worker")').body[0])
+    snapshot.write_text(ast.unparse(tree),encoding='utf-8')
     recorded['implementation'][relative]=sha_file(snapshot)
     with pytest.raises(ValueError,match='scientific/worker'):parent_reporting_differences(recorded,current,tmp_path)
 

@@ -1,5 +1,19 @@
 # WORK ablation execution
 
+**Current optimized runtime:** see [PERSISTENT_ABLATION_RUNTIME.md](PERSISTENT_ABLATION_RUNTIME.md). The runner
+pre-initializes once, starts automatically, and creates fresh agent state for every part while reusing the stateless
+client. WORK defaults to zero request pacing; slow initialization and optional diagnostics are warnings. Quota
+metadata is not a readiness requirement. Required model access, simulation and result preservation remain essential.
+
+```powershell
+Set-Location 'C:\Code\opentrons_home\versions\git\ot2-lab-suite'
+conda activate LLM
+python scripts/experiments/run_standardized_ablation.py --study modular --experiments all --profile configs/work/agent.yaml --output 'C:\01_agents' --model gemini-2.5-flash --allow-ablations --conditions all --trials 1 --temperature 0 --max-turns 20 --max-retries 3 --request-interval 0 --llm-timeout 180 --initialization-timeout 300
+```
+
+Use the linked guide for the local API 2.15 cache command and scoped Git transfer. The remaining named-recipe
+examples describe the historical study; use `--study modular --experiments all` for the current A-F benchmark.
+
 Use the existing WORK **LLM** environment for both the agent and Opentrons 9.0.0 simulation, with existing Vertex AI/ADC authentication. All commands run local simulations. The cached Protocol API 2.15 value is separate from the installed Opentrons package version.
 
 Future WORK collections default to **`C:\01_agents\TIMESTAMP\`** to keep Windows evidence paths short. Existing collections retain their original locations. For the redesigned A/B/C modular study and separate controls/ablations, use [WORK_SEPARATE_ABLATIONS.md](WORK_SEPARATE_ABLATIONS.md); the commands below describe the historical named-recipe study.
@@ -64,11 +78,11 @@ $ablationArgs = @(
     '--simulator-python', $simPython
     '--output', 'C:\01_agents'
     '--temperature', '0', '--max-turns', '18', '--max-retries', '3'
-    '--request-interval', '25', '--llm-timeout', '120'
+    '--request-interval', '0', '--llm-timeout', '180'
 )
 ```
 
-The cache command changes `configs/robot.yaml` only if the cached API is not already `2.15`; it makes no robot request. `$ablationArgs` explicitly selects the active Python interpreter, so automatic simulator discovery and a second environment are unnecessary. Set the model before constructing the array and keep model/settings fixed across comparable conditions. Use a request interval suitable for your quota; `60` provides a more conservative collection-wide interval.
+The cache command changes `configs/robot.yaml` only if the cached API is not already `2.15`; it makes no robot request. `$ablationArgs` explicitly selects the active Python interpreter, so automatic simulator discovery and a second environment are unnecessary. Set the model before constructing the array and keep model/settings fixed across comparable conditions. WORK's Vertex default is zero pacing; optional `--request-interval 2` provides light spacing. API-key defaults remain conservative.
 
 ## Run each experiment individually
 

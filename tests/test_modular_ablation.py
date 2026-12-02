@@ -197,7 +197,7 @@ def test_part2_model_sees_only_generic_request_and_bound_tools(modular_spec,monk
 def test_matrix_uses_all_controls_before_ablations_and_distinct_memory(tmp_path,monkeypatch,failed_control,continue_after):
     from src.agents.dye_demo.component_ablation import performance_reporting
     _,targets=study.load_fixtures();base=instrument();seen=[];firsts={};hashes=component_hashes()
-    def fake_part(spec):
+    def fake_part(spec, **kwargs):
         seen.append(spec);folder=Path(spec['folder']);folder.mkdir(parents=True)
         (folder/'events.jsonl').write_text('',encoding='utf-8')
         label=next(e for e in targets if f'experiment_{e}' in str(folder))
@@ -225,6 +225,7 @@ def test_matrix_uses_all_controls_before_ablations_and_distinct_memory(tmp_path,
         return dict(checks={'scientific_correctness':correct},plan_valid=bool(result['agent_generated_protocol']),yaml_rebuild_matches_protocol=True,errors=[],execution_seconds=0,
             reporting={'accurate_observable_execution_claims':True},criteria={key:True for key in ('correct_experimental_interpretation','plan_validity','agent_triggered_protocol_generation',
             'agent_triggered_simulation','independent_evaluator_simulation','memory_persistence','correct_experiment_recall','configuration_restoration')})
+    monkeypatch.setattr(standardized, 'prepare_batch', lambda *a, **k: SimpleNamespace(metadata={'client_id':'offline-startup'}))
     monkeypatch.setattr(standardized,'launch_part',fake_part);monkeypatch.setattr(standardized,'evaluate_session',evaluate)
     monkeypatch.setattr(standardized,'source_snapshot',lambda *a:{})
     monkeypatch.setattr(standardized,'simulator_version',lambda *a:'offline')

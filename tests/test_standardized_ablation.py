@@ -351,10 +351,11 @@ def test_failed_control_stops_before_any_ablation_condition(tmp_path, monkeypatc
     from src.agents.dye_demo.component_ablation import standardized
     seen = []
     base = load_config(DEFAULT_CONFIG)
-    def fake_part(specification):
+    def fake_part(specification, **kwargs):
         seen.append(specification["condition"])
         return {"session_id": specification["session_id"], "part": specification["part"],
                 "components": specification["components"], "configuration": base, "metrics": {}, "errors": []}
+    monkeypatch.setattr(standardized, 'prepare_batch', lambda *a, **k: SimpleNamespace(metadata={'client_id':'offline-startup'}))
     monkeypatch.setattr(standardized, "launch_part", fake_part)
     monkeypatch.setattr(standardized, "evaluate_session", lambda *_: {"checks": {"scientific_correctness": False},
                        "criteria": {}, "execution_seconds": 0, "reporting": {}})
@@ -371,10 +372,11 @@ def test_failed_control_can_continue_when_asked(tmp_path, monkeypatch):
     from src.agents.dye_demo.component_ablation import standardized
     seen = []
     base = load_config(DEFAULT_CONFIG)
-    def fake_part(specification):
+    def fake_part(specification, **kwargs):
         seen.append(specification["condition"])
         return {"session_id": specification["session_id"], "part": specification["part"],
                 "components": specification["components"], "configuration": base, "metrics": {}, "errors": []}
+    monkeypatch.setattr(standardized, 'prepare_batch', lambda *a, **k: SimpleNamespace(metadata={'client_id':'offline-startup'}))
     monkeypatch.setattr(standardized, "launch_part", fake_part)
     monkeypatch.setattr(standardized, "evaluate_session", lambda *_: {"checks": {"scientific_correctness": False},
                        "criteria": {}, "execution_seconds": 0, "reporting": {}})
@@ -572,11 +574,12 @@ def test_selected_ablations_restart_without_control_and_share_only_pacing(tmp_pa
     from src.agents.dye_demo.component_ablation import standardized
     seen = []
     monkeypatch.setenv('GEMINI_MODEL', 'offline-test-placeholder')
-    def fake_part(specification):
+    def fake_part(specification, **kwargs):
         seen.append(specification)
         return {'session_id': specification['session_id'], 'part': specification['part'],
                 'components': specification['components'], 'configuration': load_config(DEFAULT_CONFIG),
                 'metrics': {}, 'errors': [], 'final_response': 'No real model call.'}
+    monkeypatch.setattr(standardized, 'prepare_batch', lambda *a, **k: SimpleNamespace(metadata={'client_id':'offline-startup'}))
     monkeypatch.setattr(standardized, 'launch_part', fake_part)
     monkeypatch.setattr(standardized, 'evaluate_session', lambda *_: {'checks': {'scientific_correctness': None},
                        'criteria': {}, 'execution_seconds': 0, 'reporting': {}})

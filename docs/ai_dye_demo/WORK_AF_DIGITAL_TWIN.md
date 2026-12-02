@@ -51,7 +51,7 @@ The exact new Part 2 prompt is `PART2_PROMPT` in
 
 ## One Conda environment
 
-The runner, fresh Part 1/2 workers and local Opentrons simulator all use the active `sys.executable`. There is no
+The runner, fresh Part 1/2 agent sessions and local Opentrons simulator all use the active `sys.executable`. There is no
 automatic switch to a pinned interpreter or `OT2_API_2_15_PYTHON`. `--simulator-python` remains accepted for existing
 commands, but must name this same active interpreter. Activate the existing environment containing both agent
 dependencies and Opentrons. No new environments/packages or authentication changes are required.
@@ -105,10 +105,12 @@ conda run --no-capture-output -n ai python scripts/experiments/validate_ablation
 ## Later: WORK AI study
 
 This command intentionally invokes the configured LLM on WORK. It was not run during the current HOME no-LLM checks.
-It performs all six controls first, then the four ablations for each request, with 25-second model-request pacing.
+It performs all six controls first, then the four ablations for each request. The current persistent runtime reuses
+stateless infrastructure, initializes fresh agent state for each part and applies zero default Vertex pacing.
+See [readiness policy and validation](PERSISTENT_ABLATION_RUNTIME.md).
 
 ```powershell
-python scripts/experiments/run_standardized_ablation.py --study modular --experiments all --profile configs/work/agent.yaml --output 'C:\01_agents' --allow-ablations --conditions all --trials 1 --temperature 0 --max-turns 20 --max-retries 3 --request-interval 25 --llm-timeout 60
+python scripts/experiments/run_standardized_ablation.py --study modular --experiments all --profile configs/work/agent.yaml --output 'C:\01_agents' --allow-ablations --conditions all --trials 1 --temperature 0 --max-turns 20 --max-retries 3 --request-interval 0 --llm-timeout 180 --initialization-timeout 300
 ```
 
 Use `--experiments A` through `F` for one request/all five conditions at a time. For separate control/ablation commands,

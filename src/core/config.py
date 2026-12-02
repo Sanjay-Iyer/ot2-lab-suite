@@ -1,4 +1,5 @@
 import os
+import math
 from pathlib import Path
 from urllib.parse import urlparse
 from dotenv import load_dotenv
@@ -125,6 +126,21 @@ class Config:
         return "api-key"
 
     @staticmethod
+    def get_llm_request_interval() -> float:
+        """WORK uses sequential requests without deliberate pacing; API keys stay conservative."""
+        value = float(os.getenv("LLM_REQUEST_INTERVAL", "0" if Config.get_llm_provider() == "vertexai" else "25"))
+        if not math.isfinite(value) or value < 0:
+            raise ValueError("LLM_REQUEST_INTERVAL must be finite and nonnegative.")
+        return value
+
+    @staticmethod
+    def get_llm_timeout() -> float:
+        value = float(os.getenv("LLM_TIMEOUT", "180"))
+        if not math.isfinite(value) or value <= 0:
+            raise ValueError("LLM_TIMEOUT must be finite and positive.")
+        return value
+
+    @staticmethod
     def describe_llm_auth() -> str:
         """Human-readable LLM auth summary with no secrets."""
         provider = Config.get_llm_provider()
@@ -160,7 +176,7 @@ class Config:
         )
 
     @staticmethod
-    def _get_vertex_llm(temperature: float, max_retries: int):
+    def _get_vertex_llm(temperature: float, max_retries: int, timeout: float | None = None, credentials=None):
         """Create a Gemini chat model through Vertex AI and ADC."""
         project = Config.get_google_cloud_project()
         if not project:
@@ -183,8 +199,12 @@ class Config:
             "temperature": temperature,
             "max_retries": max_retries,
             "api_transport": Config.get_vertex_api_transport(),
+            "request_timeout": Config.get_llm_timeout() if timeout is None else timeout,
+            "cache": False,
         }
         model = Config.get_gemini_model()
+        if credentials is not None:
+            kwargs['credentials'] = credentials
         for model_key in ("model", "model_name"):
             try:
                 return ChatVertexAI(**{model_key: model}, **kwargs)
@@ -197,7 +217,7 @@ class Config:
         raise RuntimeError("Unable to initialize ChatVertexAI.")
 
     @staticmethod
-    def _get_api_key_llm(temperature: float, max_retries: int):
+    def _get_api_key_llm(temperature: float, max_retries: int, timeout: float | None = None):
         """Create a Gemini chat model through the Gemini API key path."""
         from langchain_google_genai import ChatGoogleGenerativeAI
 
@@ -213,6 +233,8 @@ class Config:
             "google_api_key": api_key,
             "temperature": temperature,
             "max_retries": max_retries,
+            "timeout": Config.get_llm_timeout() if timeout is None else timeout,
+            "cache": False,
         }
         if Config.GEMINI_BASE_URL:
             from google.api_core.client_options import ClientOptions
@@ -223,10 +245,10 @@ class Config:
         return ChatGoogleGenerativeAI(**kwargs)
 
     @staticmethod
-    def get_llm(temperature: float = 0, max_retries: int = 5):
+    def get_llm(temperature: float = 0, max_retries: int = 5, timeout: float | None = None, credentials=None):
         """Factory method to get a resilient Gemini model instance."""
         provider = Config.get_llm_provider()
         if provider == "vertexai":
-            return Config._get_vertex_llm(temperature, max_retries)
+            return Config._get_vertex_llm(temperature, max_retries, timeout, credentials)
 
-        return Config._get_api_key_llm(temperature, max_retries)
+        return Config._get_api_key_llm(temperature, max_retries, timeout)

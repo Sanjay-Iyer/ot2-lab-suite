@@ -112,6 +112,8 @@ def load_reference(source: Path, experiments: list[str], trials: int, *, base: d
                 require(spec.get('prompt')==(requests[experiment] if part==1 else study.PART2_PROMPT),f'{experiment}: session prompt differs.')
                 for key in ('temperature','max_turns','max_retries','request_interval','llm_timeout'):
                     require(spec.get(key)==settings[key],f'{experiment}: {key} differs; keep settings identical across conditions.')
+                if 'execution_mode' in settings:
+                    require(spec.get('execution_mode','subprocess')==settings['execution_mode'],f'{experiment}: execution mode differs; collect matching controls.')
                 require(not result.get('errors'),f'{experiment}: control has unresolved session errors.')
                 checked=study.scientific_checks(compile_plan(result['configuration']),base,targets[experiment])
                 require(checked['checks']['scientific_correctness'],f'{experiment}: control does not satisfy the current canonical target.')

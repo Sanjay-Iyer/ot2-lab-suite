@@ -38,7 +38,7 @@ def redact(value: Any) -> Any:
     if isinstance(value, (list, tuple)):
         return [redact(v) for v in value]
     if isinstance(value, str):
-        for name in ('GOOGLE_API_KEY','OPENAI_API_KEY','ANTHROPIC_API_KEY','GOOGLE_OAUTH_ACCESS_TOKEN'):
+        for name in ('GOOGLE_API_KEY','OPENAI_API_KEY','ANTHROPIC_API_KEY','GOOGLE_OAUTH_ACCESS_TOKEN','OT2_BATCH_BROKER_AUTH'):
             secret = os.getenv(name, '')
             if len(secret) >= 8: value = value.replace(secret, '[REDACTED]')
         value = re.sub(r'-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----', '[REDACTED PRIVATE KEY]', value)
@@ -54,6 +54,9 @@ def redact(value: Any) -> Any:
 
 def exception_evidence(exc: BaseException) -> dict[str, Any]:
     """Complete cause/context/reason graph without traceback locals or credentials."""
+    remote=getattr(exc,'remote_exception_evidence',None)
+    if isinstance(remote,dict) and isinstance(remote.get('chain'),list):
+        return redact({**remote,'origin':'persistent_parent_model_client'})
     nodes, queue, indexes = [], [(exc, None, 'root')], {}
     edges = []
     while queue:

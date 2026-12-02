@@ -1,5 +1,9 @@
 # Operating commands
 
+For the current automated A-F ablation sweep, use [the persistent WORK runtime guide](ai_dye_demo/PERSISTENT_ABLATION_RUNTIME.md):
+one client/readiness phase, fresh session state, zero default Vertex pacing, and no confirmation prompts.
+See [capacity findings](ai_dye_demo/VERTEX_RATE_LIMIT_FINDINGS.md) for read-only quotas and bounded throughput diagnostics.
+
 HOME examples were checked offline. WORK network/physical commands require the
 WORK laptop and remain unverified here. Start in the repository:
 

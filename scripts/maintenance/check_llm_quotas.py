@@ -36,6 +36,7 @@ if str(PROJECT_ROOT) not in sys.path:
 import requests
 
 from src.core.config import Config
+from scripts.maintenance.vertex_capacity_info import error_evidence, quota_mechanism, fetch_cloud_quotas, fetch_model_metrics, fetch_quota_metrics
 
 SERVICES_TO_CHECK = (
     ("aiplatform.googleapis.com", "Vertex AI API"),
@@ -369,6 +370,7 @@ def check_enabled_services(project: str, token: str, timeout: int = 10) -> list[
                 "state": state or ("ERROR" if err else "UNKNOWN"),
                 "http_status": status,
                 "error": err,
+                "error_evidence": error_evidence(payload, status) if err else None,
             }
         )
     return results
@@ -495,7 +497,7 @@ def fetch_vertex_quotas(
             params["pageToken"] = page_token
         status, payload, err = _gcp_get(url, token, project, params=params, timeout=timeout)
         if err:
-            return {"source": "serviceusage.v1beta1", "http_status": status, "error": err, "quotas": []}
+            return {"source": "serviceusage.v1beta1", "http_status": status, "error": err, "error_evidence": error_evidence(payload,status), "quotas": []}
         if isinstance(payload, dict):
             all_metrics.extend(payload.get("metrics", []) or [])
             page_token = payload.get("nextPageToken")
@@ -742,8 +744,8 @@ def build_summary(report: dict[str, Any]) -> list[dict[str, str]]:
     elif vertex and vertex["state"] == "DISABLED":
         add("FAIL", "Vertex AI API is DISABLED on this project. A project Owner must enable aiplatform.googleapis.com.")
     elif vertex:
-        add("WARN", f"Could not read whether Vertex AI API is enabled ({vertex.get('error')}). The console hides "
-                    "APIs and quotas from accounts without Service Usage Viewer.")
+        add("WARN", f"Could not read whether Vertex AI API is enabled ({vertex.get('error')}). "
+                    "Inspect structured error reasons; a generic 403 does not distinguish disabled APIs from permission or policy restrictions.")
 
     perm_info = remote.get("permissions") or {}
     perms = {r["permission"]: r["granted"] for r in perm_info.get("results", [])}
@@ -761,8 +763,8 @@ def build_summary(report: dict[str, Any]) -> list[dict[str, str]]:
 
     model_check = remote.get("model_check") or {}
     if model_check.get("ok"):
-        add("OK", f"Vertex AI answered countTokens for {cfg['gemini_model']} in {cfg['google_cloud_location']}: "
-                  "this laptop can use Vertex AI.")
+        add("OK", f"Vertex AI answered countTokens for {cfg['gemini_model']} in {cfg['google_cloud_location']}. "
+                  "This verifies that operation, not generation throughput or unrestricted permissions.")
     elif model_check:
         add("FAIL", f"Vertex AI model check failed (HTTP {model_check.get('http_status')}): "
                     f"{model_check.get('error')} {model_check.get('hint') or ''}".strip())
@@ -771,13 +773,28 @@ def build_summary(report: dict[str, Any]) -> list[dict[str, str]]:
     if quotas.get("error"):
         add("WARN", f"Could not list Vertex AI quotas ({quotas['error']}).")
     elif not quotas.get("quotas"):
-        add("INFO", "No fixed Gemini quota matched this region/model. Gemini on Vertex AI generally uses Dynamic "
-                    "Shared Quota: there is no per-project RPM number, and HTTP 429 means shared capacity is busy "
-                    "(retry with backoff).")
+        add("INFO", "No fixed quota row matched; this does not establish unlimited capacity or the project's consumption option.")
+    mechanism=report.get('quota_mechanism')
+    if mechanism:
+        add('INFO', f"Documented model eligibility: {mechanism['documented_model_eligibility']}. Project tier/PT purchase remains unverified.")
+    for label,entry in (('Service Usage quotas',quotas),('Cloud Quotas',remote.get('cloud_quotas') or {})):
+        detail=entry.get('error_evidence') or entry.get('evidence')
+        if detail:
+            add('WARN',f"{label}: {detail['classification']}; structured reasons={detail['reasons'] or 'not supplied'}. Original error retained.")
+        elif entry.get('error'):
+            add('WARN',f"{label}: unavailable ({entry['error']}). No quota conclusion inferred.")
+    for label,window in (remote.get('recent_usage') or {}).items():
+        if window.get('error'):continue
+        codes=window.get('by_status') or {}
+        add('INFO', f"{label}: {window.get('total_requests')} service-wide requests; HTTP codes {codes}. Includes non-generation methods; not a model-specific quota.")
+    for window in remote.get('model_metrics') or []:
+        for name,metric in window['metrics'].items():
+            add('WARN' if metric.get('error') else 'INFO',f"{window['window_minutes']}m {name}: " + (f"unavailable ({metric['error']})" if metric.get('error') else f"observed total={metric['total']}; groups={metric['groups']}"))
+    add('INFO','Access to metadata can be restricted independently of generation. A generic 403 does not establish disabled APIs or administrator intent.')
     return items
 
 
-def collect_report(*, offline: bool = False, all_quotas: bool = False, timeout: int = 10) -> dict[str, Any]:
+def collect_report(*, offline: bool = False, all_quotas: bool = False, timeout: int = 10, extended: bool = False) -> dict[str, Any]:
     provider = Config.get_llm_provider()
     project = Config.get_google_cloud_project()
     location = Config.get_google_cloud_location()
@@ -819,6 +836,7 @@ def collect_report(*, offline: bool = False, all_quotas: bool = False, timeout: 
         "api_key_check": None,
         "remote_checks": {"skipped": offline, "reason": "Requested --offline" if offline else None},
         "console_urls": console_urls(provider, project),
+        "quota_mechanism": quota_mechanism(model) if provider == 'vertexai' else None,
     }
 
     if offline:
@@ -860,6 +878,11 @@ def collect_report(*, offline: bool = False, all_quotas: bool = False, timeout: 
                                                      all_quotas=all_quotas, timeout=timeout),
                 "recent_usage": fetch_recent_usage(project, token, "aiplatform.googleapis.com", timeout=timeout),
             }
+            if extended:
+                remote=report['remote_checks']
+                remote['cloud_quotas']=fetch_cloud_quotas(project,(remote['project_info'] or {}).get('project_number'),token,_gcp_get,location=location,model=model,timeout=timeout)
+                remote['model_metrics']=[fetch_model_metrics(project,token,_gcp_get,location=location,model=model,minutes=m,timeout=timeout) for m in (60,1440)]
+                remote['quota_metrics']=fetch_quota_metrics(project,token,_gcp_get,timeout=timeout)
 
     report["summary"] = build_summary(report)
     return report
@@ -1026,6 +1049,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--all-quotas", action="store_true",
                         help="List every Vertex AI quota, not just the configured region/model.")
     parser.add_argument("--json", action="store_true", help="Print the full report as JSON.")
+    parser.add_argument("--summary", action="store_true", help="Print only the concise interpreted summary and dashboard links.")
+    parser.add_argument("--extended", action="store_true", help="Also query Cloud Quotas and model/region-specific request, token and quota-exceeded metrics (read-only).")
+    parser.add_argument("--output", type=Path, help="Save the complete redacted JSON report to this file.")
     parser.add_argument("--timeout", type=int, default=10, help="Per-request HTTP timeout in seconds (default 10).")
     args = parser.parse_args(argv)
 
@@ -1034,9 +1060,17 @@ def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")
 
-    report = collect_report(offline=args.offline, all_quotas=args.all_quotas, timeout=args.timeout)
+    report = collect_report(offline=args.offline, all_quotas=args.all_quotas, timeout=args.timeout, extended=args.extended)
+    from src.agents.dye_demo.component_ablation.network_diagnostics import redact
+    report=redact(report)
+    if args.output:
+        args.output.parent.mkdir(parents=True,exist_ok=True)
+        args.output.write_text(json.dumps(report,indent=2),encoding='utf-8')
     if args.json:
         print(json.dumps(report, indent=2))
+    elif args.summary:
+        for item in report.get('summary') or []:print(f"[{item['level']}] {item['message']}")
+        for name,url in report['console_urls'].items():print(f'{name}: {url}')
     else:
         print_report(report)
     return 1 if any(item["level"] == "FAIL" for item in report.get("summary") or []) else 0

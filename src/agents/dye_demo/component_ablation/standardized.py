@@ -34,6 +34,7 @@ from src.agents.dye_demo.component_ablation.standardized_support import (
     scientific_checks, scrub, sha_file, write_json,
 )
 from src.agents.dye_demo.model import REPO, load_config
+from src.agents.dye_demo.component_ablation.batch_runtime import prepare_batch, ReadinessError
 
 
 def git(*arguments: str) -> str | None:
@@ -389,16 +390,26 @@ def compare_parts(part1: dict[str, Any], part2: dict[str, Any], trial: Path, bas
     return result
 
 
-def worker(spec_path: Path) -> int:
+def worker(spec_path: Path, *, bootstrap_import_seconds=None) -> int:
     from src.agents.dye_demo.component_ablation.standardized_agent import run_session
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
     result = run_session(spec)
+    result['metrics']['bootstrap_import_seconds']=bootstrap_import_seconds
+    write_json(Path(spec['folder'])/'results.json',result)
     return 1 if result["errors"] else 0
 
 
-def launch_part(spec: dict[str, Any]) -> dict[str, Any]:
+def launch_part(spec: dict[str, Any], *, shared_client=None) -> dict[str, Any]:
     folder = Path(spec["folder"])
     folder.mkdir(parents=True, exist_ok=False)
+    worker_env=None
+    if spec.get('execution_mode')=='persistent':
+        if shared_client is None:raise RuntimeError('Persistent sessions require completed batch readiness.')
+        from .batch_transport import ModelBroker,AUTH_ENV
+        if not getattr(shared_client,'broker',None):
+            shared_client.broker=ModelBroker(shared_client,(folder.parents[3] if spec.get('study')=='modular' else folder.parents[2])/'startup/broker')
+        spec={**spec,'broker_address':shared_client.broker.address}
+        worker_env=os.environ.copy();worker_env[AUTH_ENV]=shared_client.broker.authkey.hex()
     write_json(folder / "session_spec.json", spec)
     command = [sys.executable, str(REPO / "scripts/experiments/run_standardized_ablation.py"),
                "--worker", str(folder / "session_spec.json")]
@@ -412,9 +423,10 @@ def launch_part(spec: dict[str, Any]) -> dict[str, Any]:
                 safe = '[REDACTED PRIVATE KEY]\n' if private_key else scrub(line)
                 if re.search(r'-----END .*PRIVATE KEY-----',line): private_key = False
                 destination.write(safe);destination.flush()
-                if terminal and safe.startswith('[network]'): print(safe.rstrip(),flush=True)
+                if terminal and safe.startswith(('[network]','[llm]')): print(safe.rstrip(),flush=True)
         with subprocess.Popen(command,cwd=REPO,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
                 text=True,encoding='utf-8',errors='replace',bufsize=1,
+                env=worker_env,
                 creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)) as process:
             stderr_reader = threading.Thread(target=relay,args=(process.stderr,stderr),daemon=True)
             stderr_reader.start()
@@ -462,7 +474,8 @@ def reports(root: Path, rows: list[dict[str, Any]]) -> None:
     (root / "ablation_summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, *, bootstrap_import_seconds: float | None = None) -> int:
+    from src.core.config import Config
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--worker", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--study", choices=["legacy", "modular"], default="legacy",
@@ -485,12 +498,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-turns", type=int, default=18)
     parser.add_argument("--max-retries", type=int, default=3,
                         help="Additional infrastructure attempts per stage, from 0 to 3 (default 3).")
-    parser.add_argument("--request-interval", type=float, default=8.0,
+    parser.add_argument("--execution-mode", choices=['persistent','subprocess'],default='persistent',
+                        help='Default: one warm parent client with fresh isolated agent workers over local IPC. subprocess reconstructs a client in each historical worker.')
+    parser.add_argument("--initialization-timeout",type=float,default=300.0,help='Slow-initialization warning threshold; slow imports continue. Individual requests use --llm-timeout.')
+    parser.add_argument("--request-interval", type=float, default=None,
                         help="Minimum seconds between model request starts across this collection's sequential sessions, including retries.")
-    parser.add_argument("--llm-timeout", type=float, default=60.0)
+    parser.add_argument("--llm-timeout", type=float, default=None)
     args = parser.parse_args(argv)
     if args.worker:
-        return worker(args.worker)
+        return worker(args.worker,bootstrap_import_seconds=bootstrap_import_seconds)
+    try:
+        args.request_interval=Config.get_llm_request_interval() if args.request_interval is None else args.request_interval
+        args.llm_timeout=Config.get_llm_timeout() if args.llm_timeout is None else args.llm_timeout
+    except ValueError as exc:
+        parser.error(str(exc))
     modular = args.study == "modular"
     if args.figures and not modular:
         parser.error("--figures applies to --study modular.")
@@ -520,7 +541,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("Non-control conditions require --allow-ablations. The default runs one full-component control only.")
     if modular and "01_control" not in selected and not args.control_reference:
         parser.error("The modular benchmark requires corresponding controls; include 01_control or supply a passing --control-reference collection.")
-    if args.trials < 1 or args.max_turns < 1 or not 0 <= args.max_retries <= 3 or args.request_interval < 0 or args.llm_timeout <= 0:
+    if args.trials < 1 or args.max_turns < 1 or not 0 <= args.max_retries <= 3 or any(not math.isfinite(v) for v in (args.request_interval,args.llm_timeout,args.initialization_timeout)) or args.request_interval < 0 or args.llm_timeout <= 0 or args.initialization_timeout<=0:
         parser.error("Invalid trial/turn/retry/pacing bound.")
     from src.core.config import Config
     profile_path = args.profile if args.profile.is_absolute() else REPO / args.profile
@@ -561,7 +582,7 @@ def main(argv: list[str] | None = None) -> int:
             control_parts,reference_capsule=load_reference(source,experiments,args.trials,base=base,requests=requests,targets=targets,
                 hashes=common_hashes,settings=dict(provider=Config.get_llm_provider(),model=Config.get_gemini_model(),temperature=temperature,
                 max_turns=args.max_turns,max_retries=args.max_retries,request_interval=args.request_interval,llm_timeout=args.llm_timeout,
-                simulator_version=actual_simulator_version,dependencies=environment_dependencies))
+                simulator_version=actual_simulator_version,dependencies=environment_dependencies,execution_mode=args.execution_mode))
         except (OSError,ValueError,KeyError,TypeError,yaml.YAMLError) as exc:
             parser.error(str(exc))
     root = collection_output_root(args.output, profile, modular=modular)
@@ -586,7 +607,7 @@ def main(argv: list[str] | None = None) -> int:
                 "network_diagnostics": {"enabled": True, "deadline_seconds": 20,
                     "separate_process": True, "active_probes_only_on_relevant_failure": True,
                     "secrets_redacted": True, "network_or_auth_configuration_modified": False},
-                "request_pacing": {"scope": "collection_sequential_workers", "state_file": pacing_state.name,
+                "request_pacing": {"scope": "collection_sequential_sessions", "state_file": pacing_state.name,
                     "minimum_interval_seconds": args.request_interval, "applies_to_retries": True,
                     "shared_scientific_state": False, "cross_collection_coordination": False},
                 "conditions": {name: CONDITIONS[name] for name in selected}, "all_available_conditions": CONDITIONS,
@@ -614,13 +635,41 @@ def main(argv: list[str] | None = None) -> int:
         write_json(root/'control_reference.json',reference_capsule)
         manifest['control_reference']={key:reference_capsule[key] for key in ('source_collection','source_manifest_sha256','source_run_id','validated','parent_reporting_hash_differences')}
     manifest["runtime"] = dict(agent_python=str(Path(sys.executable).resolve()), simulator_python=simulator,
-                               single_environment=True, environment_name=os.environ.get("CONDA_DEFAULT_ENV"))
+                               single_environment=True, environment_name=os.environ.get("CONDA_DEFAULT_ENV"),
+                               execution_mode=args.execution_mode,bootstrap_import_seconds=bootstrap_import_seconds,
+                               initialization_timeout_seconds=args.initialization_timeout,
+                               fresh_agent_per_session=True,transport_client_shared=args.execution_mode=='persistent')
     if modular:
         from src.agents.dye_demo.component_ablation.virtual_resources import VERSION as resource_version
         manifest["resource_memory"] = dict(version=resource_version, scope="trial-local virtual consumables", physical_status="NOT RUN",
             configuration_restore_clears_consumption=False, explicit_replacement_required=True)
     write_json(root / "experiment_manifest.json", manifest)
     print(f"SIMULATION ONLY. Run: {root}", flush=True)
+    try:
+        shared_client=prepare_batch(root/'startup',temperature=temperature,max_retries=args.max_retries,
+            llm_timeout=args.llm_timeout,initialization_timeout=args.initialization_timeout,
+            base=base,expected=expected,modular=modular,figures=args.figures,execution_mode=args.execution_mode)
+    except (ReadinessError,OSError) as exc:
+        manifest.update(finished_at=now(),complete_success=False,total_runtime_seconds=time.perf_counter()-start,
+                        initialization_passed=False,first_failure_stage='batch_initialization',error_origin='infrastructure_or_environment',
+                        initialization_error=scrub(str(exc)))
+        manifest['artifact_hashes']={str(path.relative_to(root)).replace('\\','/'):sha_file(path) for path in root.rglob('*') if path.is_file() and path.name!='experiment_manifest.json'}
+        try:write_json(root/'experiment_manifest.json',manifest)
+        except OSError:print('Critical output failure: initialization evidence could not be fully saved.',flush=True)
+        return 2
+    manifest.update(initialization_passed=True,initialization=shared_client.metadata)
+    effective_mode=shared_client.metadata.get('effective_execution_mode',args.execution_mode)
+    if effective_mode!=args.execution_mode:
+        if reference_capsule:
+            manifest.update(complete_success=False,finished_at=now(),initialization_error='Local optimization unavailable and supplied control reference requires the requested execution mode.')
+            write_json(root/'experiment_manifest.json',manifest)
+            print('Reference/runtime mismatch prevents a valid comparison; no experimental sessions started.',flush=True)
+            return 2
+        args.execution_mode=effective_mode
+        manifest['runtime'].update(execution_mode=effective_mode,transport_client_shared=False,optimization_fallback=True)
+    if shared_client.metadata.get('last_probe_request_epoch'):
+        write_json(pacing_state,dict(last_request_epoch=shared_client.metadata['last_probe_request_epoch'],last_request_at=now(),session_id='batch-startup'))
+    write_json(root/'experiment_manifest.json',manifest)
     rows = []
     success = True
     halted = False
@@ -664,19 +713,20 @@ def main(argv: list[str] | None = None) -> int:
                                       (2, "part2_recalled_experiment", study.PART2_PROMPT if modular else PART2_PROMPT)):
                 spec = {"folder": str(trial / name), "part": part, "session_id": uuid.uuid4().hex,
                         "experiment_id": f"{trial_id}/part{part}",
-                        "condition": condition, "trial": trial_number, "components": CONDITIONS[condition],
+                        "condition": condition, "trial": trial_number, "components": copy.deepcopy(CONDITIONS[condition]),
                         "trial_id": trial_id,
                         "operator": profile.get("operator") or "standardized_operator", "prompt": prompt,
                         "starting_config": str(snapshot), "memory_directory": str(memory), "simulator": simulator,
                         "temperature": temperature, "max_turns": args.max_turns, "max_retries": args.max_retries,
                         "request_interval": args.request_interval, "llm_timeout": args.llm_timeout}
+                spec['execution_mode']=args.execution_mode
                 spec["request_pacing_state"] = str(pacing_state)
                 spec["network_diagnostics_enabled"] = True
                 if modular:
                     spec["study"] = "modular"  # no expected target, experiment parameters, index or fixture path in Part 2
                     spec["resource_memory"] = True
-                print(f"{experiment_label+' ' if modular else ''}{condition} trial {trial_number} Part {part}: starting fresh process", flush=True)
-                result = launch_part(spec)
+                print(f"{experiment_label+' ' if modular else ''}{condition} trial {trial_number} Part {part}: starting fresh session ({args.execution_mode})", flush=True)
+                result = launch_part(spec,shared_client=shared_client) if args.execution_mode=='persistent' else launch_part(spec)
                 if modular:
                     result["modularity"] = study.session_metadata(result, trial / name)
                     result["evaluation"] = evaluate_session(result, base, trial / name, targets[experiment_label])
@@ -776,6 +826,7 @@ def main(argv: list[str] | None = None) -> int:
         if halted:
             break
     manifest.update(finished_at=now(), total_runtime_seconds=time.perf_counter() - start, complete_success=bool(success))
+    if getattr(shared_client,'broker',None):shared_client.broker.close()
     if modular:
         manifest.update(completed_sessions=len(manifest["attempts"]),retrospective_analysis_seconds=retrospective_seconds,
                         collection_before_final_reporting_seconds=time.perf_counter()-start)

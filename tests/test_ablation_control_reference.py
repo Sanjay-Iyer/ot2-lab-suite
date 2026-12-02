@@ -3,6 +3,7 @@ import copy
 import json
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 
 import pytest
 import yaml
@@ -102,6 +103,7 @@ def test_invalid_reference_stops_before_new_llm_calls(reference,change):
 @pytest.mark.parametrize('flags',[['--conditions','02_without_schema'],['--conditions','all','--control-reference','missing'],
     ['--study','legacy','--conditions','02_without_schema','--control-reference','missing']])
 def test_invalid_reference_cli_never_starts_worker(monkeypatch,flags):
+    monkeypatch.setattr(standardized, 'prepare_batch', lambda *a, **k: SimpleNamespace(metadata={'client_id':'offline-startup'}))
     monkeypatch.setattr(standardized,'launch_part',lambda *_:pytest.fail('Unexpected worker'))
     with pytest.raises(SystemExit):standardized.main(['--study','modular','--allow-ablations',*flags])
 
@@ -114,18 +116,19 @@ def test_separate_ablation_runs_only_two_fresh_sessions_and_uses_reference_for_r
     from src.core.config import Config
     monkeypatch.setattr(Config,'get_llm_provider',staticmethod(lambda:'OFFLINE'))
     monkeypatch.setattr(Config,'get_gemini_model',staticmethod(lambda:'SCRIPTED'))
-    def launch(spec):
+    def launch(spec, **launch_options):
         seen.append(spec);folder=Path(spec['folder']);folder.mkdir(parents=True);(folder/'events.jsonl').write_text('')
         assert 'control_reference' not in spec and 'reference_sessions' not in spec
         assert not Path(spec['memory_directory']).is_relative_to(root)
         return dict(session_id=spec['session_id'],experiment_id=spec['experiment_id'],trial_id=spec['trial_id'],condition=spec['condition'],
             part=spec['part'],trial=1,components=spec['components'],configuration=kwargs['base'],metrics={},errors=[],final_response='OFFLINE PARTIAL',
             agent_generated_protocol=False,agent_simulation=None,memory_saved=None,tool_calls=[],component_hashes=kwargs['hashes'])
+    monkeypatch.setattr(standardized, 'prepare_batch', lambda *a, **k: SimpleNamespace(metadata={'client_id':'offline-startup'}))
     monkeypatch.setattr(standardized,'launch_part',launch)
     monkeypatch.setattr(standardized,'evaluate_session',lambda *a:dict(checks={'scientific_correctness':None},errors=[],execution_seconds=0))
     original_export=reporting.export_study
     monkeypatch.setattr(reporting,'export_study',lambda *a,**k:original_export(*a,**{**k,'make_figures':False}))
-    code=standardized.main(['--study','modular','--experiments','A','--conditions','02_without_schema','--allow-ablations',
+    code=standardized.main(['--execution-mode','subprocess','--study','modular','--experiments','A','--conditions','02_without_schema','--allow-ablations',
         '--control-reference',str(root),'--output',str(tmp_path/'output'),'--simulator-python',sys.executable,
         '--max-turns','20','--max-retries','3','--request-interval','25','--llm-timeout','60','--temperature','0'])
     assert code==1 and len(seen)==2 and all(s['condition']=='02_without_schema' for s in seen)

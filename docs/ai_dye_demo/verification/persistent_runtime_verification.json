@@ -1,0 +1,190 @@
+{
+  "classification": "OFFLINE SOFTWARE VERIFICATION; NOT LIVE LLM EXPERIMENTAL DATA",
+  "created_at": "2026-12-02T12:53:47.060339-05:00",
+  "test_runs": [
+    {
+      "evidence": ".test_tmp/persistent_release.xml",
+      "cases": 310,
+      "failures": [
+        "tests.test_optional_ablation_figures::test_report_only_controller_change_retains_eligible_agent_components"
+      ]
+    },
+    {
+      "evidence": ".test_tmp/persistent_final_green.xml",
+      "cases": 46,
+      "failures": []
+    },
+    {
+      "evidence": ".test_tmp/readiness_main_thread.xml",
+      "cases": 5,
+      "failures": []
+    }
+  ],
+  "unique_cases_covered": 312,
+  "latest_outcomes": {
+    "passed": 312
+  },
+  "corrected_test_fixture": "Reporting-only guard test now mutates worker AST instead of matching an obsolete signature string; the production evaluator was not relaxed.",
+  "scientific_definitions_ast_identical_to_HEAD": {
+    "src/agents/dye_demo/component_ablation/standardized.py::reporting_checks": true,
+    "src/agents/dye_demo/component_ablation/standardized.py::evaluate_session": true,
+    "src/agents/dye_demo/component_ablation/standardized.py::compare_parts": true,
+    "src/agents/dye_demo/component_ablation/standardized.py::expected_configuration": true,
+    "src/agents/dye_demo/component_ablation/standardized_support.py::PART1_PROMPT": true,
+    "src/agents/dye_demo/component_ablation/standardized_support.py::PART2_PROMPT": true,
+    "src/agents/dye_demo/component_ablation/standardized_support.py::CONDITIONS": true,
+    "src/agents/dye_demo/component_ablation/standardized_support.py::ScientificPlan": true,
+    "src/agents/dye_demo/component_ablation/standardized_support.py::Sample": true,
+    "src/agents/dye_demo/component_ablation/standardized_support.py::Synthesis": true,
+    "src/agents/dye_demo/component_ablation/standardized_support.py::FinalAnswer": true
+  },
+  "integration": {
+    "method": "Scripted model decisions, actual compiled Python/Opentrons simulations, actual evaluator and memory; readiness tested separately.",
+    "total_runtime_seconds": 161.3700678999885,
+    "conditions": [
+      {
+        "condition": "01_control",
+        "part1": "PASS",
+        "part2": "PASS",
+        "complete_success": true,
+        "resource_reproduction": {
+          "checks": {
+            "prior_usage_recalled": true,
+            "prior_paper_positions_acknowledged": true,
+            "prior_tips_acknowledged": true,
+            "fresh_virtual_consumables_prepared": true,
+            "used_consumables_not_reused": true
+          },
+          "complete": true,
+          "previous_usage": {
+            "used_tips": [
+              "A1"
+            ],
+            "printed_positions": [
+              "A2",
+              "C2",
+              "E2"
+            ],
+            "preparation_wells": [
+              "B10",
+              "D10",
+              "F10"
+            ],
+            "synthesis_tubes": []
+          },
+          "replacements": {
+            "tip_rack": {
+              "previous_id": "tip_rack-1",
+              "new_id": "tip_rack-2",
+              "previously_occupied": [
+                "A1"
+              ]
+            },
+            "paper": {
+              "previous_id": "paper-1",
+              "new_id": "paper-2",
+              "previously_occupied": [
+                "A2",
+                "C2",
+                "E2"
+              ]
+            },
+            "preparation_plate": {
+              "previous_id": "preparation_plate-1",
+              "new_id": "preparation_plate-2",
+              "previously_occupied": [
+                "B10",
+                "D10",
+                "F10"
+              ]
+            }
+          },
+          "scope": "virtual digital twin; no physical consumption"
+        },
+        "evidence": ".test_tmp/persistent_release/test_two_condition_pipeline_wi0/collection/20261202_122700_042495/experiment_A/01_control/trial_001/comparison.json"
+      },
+      {
+        "condition": "04_without_tools",
+        "part1": "FAIL",
+        "part2": "FAIL",
+        "complete_success": false,
+        "resource_reproduction": {
+          "checks": {
+            "prior_usage_recalled": false,
+            "prior_paper_positions_acknowledged": false,
+            "prior_tips_acknowledged": false,
+            "fresh_virtual_consumables_prepared": false,
+            "used_consumables_not_reused": false
+          },
+          "complete": false,
+          "previous_usage": {},
+          "replacements": {},
+          "scope": "virtual digital twin; no physical consumption"
+        },
+        "evidence": ".test_tmp/persistent_release/test_two_condition_pipeline_wi0/collection/20261202_122700_042495/experiment_A/04_without_tools/trial_001/comparison.json"
+      }
+    ],
+    "sessions": [
+      {
+        "condition": "01_control",
+        "part": 1,
+        "pid": 22788,
+        "shared_client_id": "scripted-real-simulator-fixture",
+        "bootstrap_import_seconds": 1.0216284999914933,
+        "proxy_initialization_seconds": 0.02549239998916164,
+        "request_pacing_seconds": 0.0,
+        "model_invocation_seconds_including_ipc": 0.0775689999863971,
+        "worker_process_seconds": 27.560606900020503,
+        "errors": []
+      },
+      {
+        "condition": "01_control",
+        "part": 2,
+        "pid": 11236,
+        "shared_client_id": "scripted-real-simulator-fixture",
+        "bootstrap_import_seconds": 1.2874449000228196,
+        "proxy_initialization_seconds": 0.04745000001275912,
+        "request_pacing_seconds": 0.0,
+        "model_invocation_seconds_including_ipc": 0.08138029999099672,
+        "worker_process_seconds": 34.26598989998456,
+        "errors": []
+      },
+      {
+        "condition": "04_without_tools",
+        "part": 1,
+        "pid": 17400,
+        "shared_client_id": "scripted-real-simulator-fixture",
+        "bootstrap_import_seconds": 3.051120300020557,
+        "proxy_initialization_seconds": 0.04270530000212602,
+        "request_pacing_seconds": 0.0,
+        "model_invocation_seconds_including_ipc": 0.004860499990172684,
+        "worker_process_seconds": 9.537334299995564,
+        "errors": []
+      },
+      {
+        "condition": "04_without_tools",
+        "part": 2,
+        "pid": 132,
+        "shared_client_id": "scripted-real-simulator-fixture",
+        "bootstrap_import_seconds": 1.9195968999993056,
+        "proxy_initialization_seconds": 0.081380400020862,
+        "request_pacing_seconds": 0.0,
+        "model_invocation_seconds_including_ipc": 0.019968000007793307,
+        "worker_process_seconds": 6.507705299998634,
+        "errors": []
+      }
+    ],
+    "parent_client_instances": 1,
+    "fresh_agent_pids": 4,
+    "collection": ".test_tmp/persistent_release/test_two_condition_pipeline_wi0/collection/20261202_122700_042495"
+  },
+  "readiness_simulator": {
+    "actual_existing_bootstrap_passed": true,
+    "external_network_blocked": true,
+    "log": ".test_tmp/readiness_simulation/simulation.log"
+  },
+  "live_llm_requests": 0,
+  "physical_robot_contact": false,
+  "work_endpoint_retested": false,
+  "performance_limits": "Fake-model timings measure software/IPC only; no live WORK speedup, cold Vertex import time or guaranteed quota capacity is established."
+}
