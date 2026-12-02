@@ -1,6 +1,0 @@
-```json
-{
-  "status": "completed",
-  "summary": "Successfully prepared three independent dilutions of gold nanoparticles (2x, 4x, and 8x) with a total volume of 150 µL each in wells C3, D3, and E3, respectively. One 5 µL droplet from each well was printed onto paper positions B5, C5, and D5. The OT-2 protocol was generated and a local simulation was performed successfully. The virtual consumables were used as expected during the simulation."
-}
-```

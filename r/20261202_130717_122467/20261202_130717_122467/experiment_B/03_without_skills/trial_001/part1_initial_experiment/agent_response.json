@@ -1,9 +1,0 @@
-{
-  "status": "completed",
-  "summary": "Successfully prepared two independent dye dilutions (4x and 8x) with a total volume of 120 µL each in wells B6 and H6, respectively. Printed one 8 µL droplet from B6 onto paper position D2 and from H6 onto F2. The experiment was simulated and saved as run 1.",
-  "source_memory_run": null,
-  "generated_protocol_sha256": null,
-  "simulation_completed": null,
-  "saved_memory_run": null,
-  "proposed_plan": null
-}

@@ -1,9 +1,0 @@
-{
-  "status": "failed",
-  "summary": "I was unable to recall your most recently completed experiment because no successfully simulated experiment exists in this trial's memory. Therefore, I cannot identify previously printed paper positions or used tips, nor can I restore or reproduce any experiment.",
-  "source_memory_run": null,
-  "generated_protocol_sha256": null,
-  "simulation_completed": null,
-  "saved_memory_run": null,
-  "proposed_plan": null
-}

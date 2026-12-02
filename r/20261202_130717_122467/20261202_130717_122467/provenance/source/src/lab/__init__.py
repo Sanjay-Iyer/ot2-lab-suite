@@ -1,1 +1,0 @@
-"""Shared laboratory hardware helpers."""

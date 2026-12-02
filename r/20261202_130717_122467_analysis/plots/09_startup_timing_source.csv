@@ -1,9 +1,0 @@
-﻿component,seconds
-Import langchain_core.messages,6.6689619999961
-Import langchain_google_vertexai,124.91122710000491
-Import openpyxl,7.000378600001568
-adc_authentication,29.917133100010687
-gemini_test_request,1.2943637999997009
-opentrons_simulation,31.840000299998792
-Other measured checks,0.5050456000026315
-Readiness bookkeeping residual,0.17612339998595417

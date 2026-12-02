@@ -1,9 +1,0 @@
-{
-  "status": "completed",
-  "summary": "The most recently completed experiment (run 1) was recalled. It had previously printed on paper positions D2 and F2, and used tip A1. Fresh virtual paper, tips, and preparation/reaction vessels were prepared, acknowledging this prior usage. The exact experimental configuration of run 1 was then restored, its protocol generated, and successfully simulated. The reproduced experiment has been saved as run 2.",
-  "source_memory_run": null,
-  "generated_protocol_sha256": null,
-  "simulation_completed": null,
-  "saved_memory_run": null,
-  "proposed_plan": null
-}

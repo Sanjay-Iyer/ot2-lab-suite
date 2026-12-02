@@ -1,6 +1,0 @@
-```json
-{
-  "status": "failed",
-  "summary": "The `set_experiment_plan` tool is unavailable, preventing protocol generation, simulation, and saving of the experiment. Therefore, the request could not be completed."
-}
-```

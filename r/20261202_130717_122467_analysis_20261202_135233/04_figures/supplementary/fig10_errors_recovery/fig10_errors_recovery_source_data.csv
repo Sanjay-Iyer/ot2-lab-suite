@@ -1,9 +1,0 @@
-condition,group,status,errors,experiments
-02_without_schema,Plan refused by text reader,corrected,9,E;F
-02_without_schema,Simulate before generate,corrected,6,A;B;C;D;E;F
-03_without_skills,Final-answer format recovery,corrected,1,E
-04_without_tools,Final-answer format recovery,corrected,5,A;B;C;D;F
-04_without_tools,Recall found no record,unresolved,6,A;B;C;D;E;F
-04_without_tools,Unavailable tool requested,unresolved,6,A;B;C;D;E;F
-05_without_memory,Final-answer format recovery,corrected,7,A;B;C;D;E;F
-05_without_memory,Validation after resource use,unresolved,1,E

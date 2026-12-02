@@ -1,9 +1,0 @@
-component,seconds
-Unattributed readiness time,0.17612339998595417
-10 other checks (<1 s each),0.5050456000026315
-gemini_test_request,1.2943637999997009
-import langchain_core.messages,6.6689619999961
-import openpyxl,7.000378600001568
-adc_authentication,29.917133100010687
-opentrons_simulation,31.840000299998792
-import langchain_google_vertexai,124.91122710000491

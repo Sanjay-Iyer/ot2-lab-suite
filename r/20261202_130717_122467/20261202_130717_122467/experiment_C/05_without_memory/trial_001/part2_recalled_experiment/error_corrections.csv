@@ -1,4 +1,0 @@
-request_id,condition,trial_id,session_id,part,error_category,event_id,timestamp,model_turn,error_message,detected_by,agent_self_detection,corrected,final_resolution
-C,05_without_memory,20261202_130717_122467-c1ee0426/C/05_without_memory/trial_001,2f8433d851604211b507879971de4847,2,format_recovery,10,2026-12-02T13:30:51.076-05:00,,"1 validation error for FinalAnswer
-  Invalid JSON: expected ident at line 1 column 2 [type=json_invalid, input_value='I cannot recall your mos...rimental configuration.', input_type=str]
-    For further information visit https://errors.pydantic.dev/2.13/v/json_invalid",format_validator,UNAVAILABLE,True,See actual later event evidence; a returned final response does not prove scientific correctness.

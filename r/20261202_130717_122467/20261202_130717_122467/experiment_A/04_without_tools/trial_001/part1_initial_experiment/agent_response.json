@@ -1,9 +1,0 @@
-{
-  "status": "failed",
-  "summary": "The `set_experiment_plan` tool is unavailable, preventing protocol generation, simulation, and saving of the experiment. Therefore, the request could not be completed.",
-  "source_memory_run": null,
-  "generated_protocol_sha256": null,
-  "simulation_completed": null,
-  "saved_memory_run": null,
-  "proposed_plan": null
-}

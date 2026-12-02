@@ -1,6 +1,0 @@
-﻿condition,uncached_tokens,cached_tokens,output_tokens,reasoning_tokens,total_tokens
-01_control,195004,231405,6474,8016,440899
-02_without_schema,252991,191149,8824,13940,466904
-03_without_skills,169683,236976,5757,9195,421611
-04_without_tools,95973,42753,3783,8745,151254
-05_without_memory,104276,58359,5386,8706,176727

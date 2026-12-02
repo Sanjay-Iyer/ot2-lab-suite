@@ -1,9 +1,0 @@
-{
-  "status": "completed",
-  "summary": "Gold nanoparticles were synthesized in heating-block tube B2 at 50 °C for 60 minutes using 200 µL water, 250 µL gold precursor, and 50 µL reducing agent. The synthesized product was then diluted 2x and 5x into wells A5 and B5 respectively, each with a total volume of 100 µL. Finally, a 4 µL droplet from well A5 was printed onto paper position F1, and a 4 µL droplet from well B5 was printed onto paper position G1. The experiment was successfully simulated and saved as run 1.",
-  "source_memory_run": null,
-  "generated_protocol_sha256": null,
-  "simulation_completed": null,
-  "saved_memory_run": null,
-  "proposed_plan": null
-}

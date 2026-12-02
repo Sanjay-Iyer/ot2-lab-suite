@@ -1,8 +1,0 @@
-user: standardized_operator
-runs:
-- run: 1
-  saved_at: '2026-12-02T13:18:12-05:00'
-  mode: SIMULATION
-  summary: 'synthesis protocol in heater tube A1: 50 C for 60 min; 3 tips used (A1-C1);
-    dilution tip policy: single_tip'
-  file: run_0001.yaml

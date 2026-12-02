@@ -1,6 +1,0 @@
-```json
-{
-  "status": "completed",
-  "summary": "The most recently completed experiment (run 1) was recalled. It had previously printed on paper positions B5, C5, and D5, and used tip A1. These prior usages were acknowledged, and fresh virtual paper and tips were prepared. The exact experimental configuration of run 1 was restored, its protocol generated, and then successfully simulated with the fresh virtual consumables. The reproduced experiment has been saved as run 2."
-}
-```

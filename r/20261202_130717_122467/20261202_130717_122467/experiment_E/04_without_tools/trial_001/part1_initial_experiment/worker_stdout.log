@@ -1,8 +1,0 @@
-[startup] Importing ablation orchestration packages...
-[llm] Turn 1, attempt 1: requesting model response.
-[llm] Waiting for warm client: invoke, 5.0s; SDK request timeout remains active.
-[llm] Turn 1: response in 4.999s; tool calls=1; total tokens=3735.
-[llm] Turn 2, attempt 1: requesting model response.
-[llm] Turn 2: response in 3.328s; tool calls=1; total tokens=7702.
-[llm] Turn 3, attempt 1: requesting model response.
-[llm] Turn 3: response in 0.908s; tool calls=0; total tokens=7805.
