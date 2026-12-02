@@ -14,7 +14,7 @@ Design multi-sample, multi-layer liquid deposition workflows onto flat paper sub
    - When $L = 1$, no inter-layer drying pause is needed.
 3. **Overprinting sequence:**
    - Order print jobs explicitly from stage 1 (base layers and controls) to stage 2 (overprints and reference spots).
-   - If an inter-stage drying wait is requested before overprinting begins, schedule it between the base-layer jobs and the overprint jobs.
+   - If an inter-stage drying wait is requested before overprinting begins, place that wait (`pre_stage_delay_s`) **once on the first job of the overprint stage** (leaving `0` on subsequent jobs in that same stage so the wait is not repeated).
 4. **Replicates and controls:**
    - List every replicate destination position explicitly in each print job's `positions` list so spatial placement is unambiguous.
    - Keep negative controls (solvent blanks) and single-component reference spots on dedicated positions separate from overprinted test spots.

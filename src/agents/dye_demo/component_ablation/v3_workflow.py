@@ -80,8 +80,12 @@ class V3PrintJob(BaseModel):
     positions: list[str] = Field(min_length=1)
     droplet_volume_ul: float = Field(gt=0)
     layers: int = Field(default=1, ge=1, le=20)
-    drying_interval_s: float = Field(default=0.0, ge=0)
-    pre_stage_delay_s: float = Field(default=0.0, ge=0)
+    drying_interval_s: float = Field(default=0.0, ge=0, description="Drying pause in seconds between consecutive layers of this job.")
+    pre_stage_delay_s: float = Field(
+        default=0.0,
+        ge=0,
+        description="Wait in seconds executed immediately before this print job starts; set only on the first job of a new stage (0 on subsequent jobs in the same stage).",
+    )
 
     @model_validator(mode="after")
     def _valid_positions(self) -> "V3PrintJob":
