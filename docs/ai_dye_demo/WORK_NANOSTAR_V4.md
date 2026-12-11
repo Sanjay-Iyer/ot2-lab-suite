@@ -136,14 +136,73 @@ prompt specifies objectives and layouts; it does not embed the synthesis SOP. Fi
 conditions are unchanged: control, without schema, without skills, without tools,
 without memory. One trial requests **10 agent sessions**, subject to the control gate.
 
-## Run on WORK with Carbon
+## Run on WORK: six-model comparison
+
+After committing/pushing these changes and pulling them on WORK, run from the
+repository root in the existing `llm` environment. Keep the existing Vertex/ADC
+configuration; no installation or package upgrade is required.
+
+```powershell
+git pull
+conda activate llm
+python scripts/experiments/run_synthesis_ablation_v4_models.py
+```
+
+The launcher runs these six independent collections sequentially, using the active
+Python interpreter for every model and simulator:
+
+| Model | Vertex location | Results under `C:\01_agents` |
+|---|---|---|
+| `gemini-4-carbon` | `us` | `synthesis_v4_carbon` |
+| `gemini-4-neon` | `us` | `synthesis_v4_neon` |
+| `gemini-4-hydrogen` | `us` | `synthesis_v4_hydrogen` |
+| `gemini-3.8-flash` | `us` | `synthesis_v4_38_flash` |
+| `gemini-2.5-pro` | `us-central1` | `synthesis_v4_25_pro` |
+| `gemini-2.5-flash` | `us-central1` | `synthesis_v4_25_flash` |
+
+The intermediate baseline is `gemini-3.8-flash`, which returned `[OK]` on `us` in
+the user's WORK access check. The 2.5 models retain the route used by the earlier
+collections. Model access is not rechecked by this launcher. Locations are explicit,
+so the WORK profile's `us` default does not reroute the 2.5 baselines. Endpoint
+differences must be recorded when interpreting latency comparisons.
+
+All models receive D only, both parts, all five conditions, temperature 0, one trial,
+48 turns, three additional infrastructure retries, zero request interval, a 180-second
+request timeout and a 300-second initialization warning threshold. Every model collects
+fresh V4 controls; no controls, memory stores or consumable state are reused across
+model collections. The control gate remains enabled. With one trial, this requests
+**10 agent sessions per model / 60 across all six**, subject to each model's control gate.
+Reports are saved in timestamped folders below the separate model folders.
+
+Preview the commands without any cloud calls or simulations:
+
+```powershell
+python scripts/experiments/run_synthesis_ablation_v4_models.py --dry-run
+```
+
+Run only the newly added baselines, or request repeated trials:
+
+```powershell
+python scripts/experiments/run_synthesis_ablation_v4_models.py --models gemini-3.8-flash gemini-2.5-pro gemini-2.5-flash
+# For a new six-model collection with three independent trials per condition:
+python scripts/experiments/run_synthesis_ablation_v4_models.py --trials 3
+```
+
+`--output-root` changes the parent results directory. `--gemini25-location` can
+override the 2.5 route if WORK access changes. A nonzero collection exit status is
+recorded and the next model still starts; benchmark failures and missing-component
+ablations can produce nonzero statuses. Inspect the preserved control gate and
+primary results for each model. The launcher returns nonzero if any collection did.
+Ctrl+C stops the sweep before any further model starts.
+
+## Run only Carbon
 
 After committing/pushing these changes and pulling them on WORK, use the existing
 `LLM` environment and Vertex/ADC configuration. Run from the repository root:
 
 ```powershell
 conda activate LLM
-python scripts/experiments/run_synthesis_ablation_v4.py --experiments D --profile configs/work/agent.yaml --model carbon --location us --output 'C:\01_agents\synthesis_v4' --execution-mode persistent --allow-ablations --conditions all --trials 1 --temperature 0 --max-turns 48 --max-retries 3 --request-interval 0 --llm-timeout 180 --initialization-timeout 300
+python scripts/experiments/run_synthesis_ablation_v4.py --experiments D --profile configs/work/agent.yaml --model carbon --location us --output 'C:\01_agents\synthesis_v4_carbon' --execution-mode persistent --allow-ablations --conditions all --trials 1 --temperature 0 --max-turns 48 --max-retries 3 --request-interval 0 --llm-timeout 180 --initialization-timeout 300
 ```
 
 Both parts start automatically. V4 has a 48-turn default for the larger workflow;
