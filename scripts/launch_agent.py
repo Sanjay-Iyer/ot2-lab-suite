@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import math
-import os
 from pathlib import Path
 import sys
 
@@ -12,6 +11,7 @@ import yaml
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
+from src.core.llm_options import add_llm_arguments, model_name
 
 
 def launch_arguments(profile: dict, *, terminal: bool = False) -> tuple[str, list[str]]:
@@ -29,6 +29,16 @@ def launch_arguments(profile: dict, *, terminal: bool = False) -> tuple[str, lis
     if isinstance(temperature, bool) or not isinstance(temperature, (int, float)) or not math.isfinite(temperature):
         raise ValueError("temperature must be a finite number")
     args = ["--config", workflow, "--temperature", str(temperature)]
+    model = profile.get("model")
+    if model is not None:
+        if not isinstance(model, str) or not model.strip():
+            raise ValueError("model must be null (existing .env) or a model name")
+        args += ["--model", model_name(model)]
+    location = profile.get("location")
+    if location is not None:
+        if not isinstance(location, str) or not location.strip():
+            raise ValueError("location must be null (existing .env) or a location name")
+        args += ["--location", location.strip()]
     for key in ("simulate", "offline"):
         if profile[key]:
             args.append("--" + key)
@@ -47,6 +57,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--config", default="configs/home/agent.yaml", help="Launcher YAML, not experiment YAML")
     parser.add_argument("--terminal", action="store_true", help="Use the terminal interface")
     parser.add_argument("--preview", action="store_true", help="Show launch arguments without starting a session")
+    add_llm_arguments(parser)
     args = parser.parse_args(argv)
     try:
         path = Path(args.config)
@@ -54,16 +65,14 @@ def main(argv: list[str] | None = None) -> int:
         profile = yaml.safe_load(path.read_text(encoding="utf-8"))
         if not isinstance(profile, dict):
             raise ValueError("launcher YAML must be a mapping")
+        if args.model is not None:
+            profile["model"] = args.model
+        if args.location is not None:
+            profile["location"] = args.location
         interface, forwarded = launch_arguments(profile, terminal=args.terminal)
         if args.preview:
             print(f"{interface}: {forwarded}")
             return 0
-        # Model override is process-local. Credentials/provider remain in .env/ADC.
-        model = profile.get("model")
-        if model is not None:
-            if not isinstance(model, str) or not model.strip():
-                raise ValueError("model must be null (existing .env) or a model name")
-            os.environ["GEMINI_MODEL"] = model.strip()
         if interface == "gui":
             from scripts.ai_dye_demo_gui import main as launch
         else:

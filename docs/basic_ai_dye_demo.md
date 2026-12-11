@@ -387,9 +387,52 @@ python -m src.agents.optional.check_llm_auth
 ```text
 LLM_PROVIDER=vertexai
 GOOGLE_CLOUD_PROJECT=YOUR_GCP_PROJECT_ID
-GOOGLE_CLOUD_LOCATION=us-central1
-GEMINI_MODEL=gemini-2.5-flash
+GOOGLE_CLOUD_LOCATION=us
+GEMINI_MODEL=gemini-4-neon
 ```
+
+The three Gemini 4 choices verified by the project's access probes are:
+
+| Preset | Model | Use |
+|---|---|---|
+| `neon` | `gemini-4-neon` | Default balance of reasoning and interactive speed |
+| `carbon` | `gemini-4-carbon` | Complex reasoning and deeper analysis |
+| `hydrogen` | `gemini-4-hydrogen` | Fast everyday interactions |
+
+Google documents these roles in its [model catalog](https://docs.cloud.google.com/gemini/platform/models/google-models).
+This is a selection from the models that returned successful requests in this project,
+not an OT-2 task benchmark ranking.
+
+Choose a model for either interface without editing `.env`:
+
+```powershell
+# Simulation laptop: conda activate ai. Work/robot laptop: conda activate llm.
+python scripts\ai_dye_demo.py --simulate --model carbon
+python scripts\ai_dye_demo_gui.py --simulate --model neon
+python scripts\ai_dye_demo_gui.py --simulate --model hydrogen
+```
+
+Both the preset names and full model IDs work. Selecting any of these three models
+also selects Vertex location `us`, overriding an old `us-central1` in `.env` for this
+process. `--location` overrides that choice explicitly. Other full model names retain
+the configured location. Omitting `--model` retains the `.env` model.
+The YAML launcher accepts the same flags; `configs/work/agent.yaml` defaults to Neon
+and `location: us`. The home profile remains an offline simulation by default.
+
+For Vertex, `us` uses `https://aiplatform.us.rep.googleapis.com`, documented in
+[Google's endpoint guide](https://docs.cloud.google.com/gemini/platform/resources/locations).
+The demos retain the existing `ChatVertexAI` client and gcloud ADC authentication.
+Only the model, location and matching endpoint hostname change; no package upgrade
+is required by this update. There is no automatic fallback to `global` or another model.
+Existing Gemini 2.5 regional configurations remain supported with `--location us-central1`.
+
+Recheck model access on the work laptop (LLM requests only; no robot contact):
+
+```powershell
+python scripts\maintenance\check_vertex_models.py --locations us --models neon carbon hydrogen
+```
+
+The checker includes `us` by default and probes `global` only when explicitly requested.
 
 ## Files
 

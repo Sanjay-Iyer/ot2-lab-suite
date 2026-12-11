@@ -20,6 +20,11 @@ from datetime import datetime
 from typing import Any
 from urllib.parse import urlsplit
 
+# This module also runs as an isolated script, outside package import resolution.
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
+from src.core.llm_options import DEFAULT_LOCATION, vertex_host
+
 DIAGNOSTIC_TIMEOUT = 20.0
 PROBE_TIMEOUT = 3.0
 IN_PROCESS_TIMEOUT = 5.0
@@ -147,13 +152,13 @@ def classify_failure(evidence: dict, checks: list[dict]) -> dict:
 def _google_host(value: str) -> str | None:
     try: host = urlsplit(value if '://' in value else '//'+value).hostname or ''
     except ValueError: return None
-    return host if re.fullmatch(r'(?:oauth2|generativelanguage|(?:[a-z0-9-]+-)?aiplatform)\.googleapis\.com', host) else None
+    return host if re.fullmatch(r'(?:oauth2|generativelanguage|(?:[a-z0-9-]+-)?aiplatform|aiplatform\.(?:us|eu)\.rep)\.googleapis\.com', host) else None
 
 
 def diagnostic_targets(context: dict) -> list[str]:
     if context.get('provider') != 'vertexai': return ['generativelanguage.googleapis.com']
-    location = context.get('location') or 'us-central1'
-    derived = 'aiplatform.googleapis.com' if location=='global' else location+'-aiplatform.googleapis.com'
+    location = context.get('location') or DEFAULT_LOCATION
+    derived = vertex_host(location)
     selected = _google_host(context.get('vertex_endpoint') or derived)
     return list(dict.fromkeys(['oauth2.googleapis.com'] + ([selected] if selected else [])))
 

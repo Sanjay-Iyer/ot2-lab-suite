@@ -1,12 +1,13 @@
 """Fast, parallel Vertex AI model-access checker using your existing gcloud ADC token.
 
-Avoids importing langchain_google_vertexai so it runs in ~5-10 seconds total.
+Avoids importing either LangChain client; probes have bounded per-request timeouts.
 Probes Google Gemini models (and optionally Vertex Model Garden partner models like Claude)
-with a tiny 4-token REST request and prints a clean copy-pasteable summary table.
+with a short REST request and prints a clean copy-pasteable summary table.
 
 Run on WORK (`conda activate llm`):
     python scripts/maintenance/check_vertex_models.py
-    python scripts/maintenance/check_vertex_models.py --locations us-central1 global
+    python scripts/maintenance/check_vertex_models.py --locations us us-central1
+    python scripts/maintenance/check_vertex_models.py --locations us --models gemini-4-carbon gemini-4-neon gemini-4-hydrogen
     python scripts/maintenance/check_vertex_models.py --include-partners
 
 Never touches the OT-2 robot and never prints secrets or OAuth tokens.
@@ -28,27 +29,17 @@ if str(PROJECT_ROOT) not in sys.path:
 import requests
 
 from src.core.config import Config
+from src.core.llm_options import DEMO_MODELS, model_name, vertex_host
 
 GOOGLE_CANDIDATES = (
-    # Gemini 3 previews (if available in project/global)
-    "gemini-3.1-pro-preview",
-    "gemini-3-pro-preview",
-    "gemini-3-flash-preview",
+    *DEMO_MODELS.values(),
+    "gemini-3.8-flash",
+    "gemini-3.5-flash",
+    "gemini-3.5-flash-lite",
     # Gemini 2.5 family
     "gemini-2.5-pro",
     "gemini-2.5-flash",
     "gemini-2.5-flash-lite",
-    "gemini-2.5-flash-lite-preview-06-17",
-    # Gemini 2.0 family
-    "gemini-2.0-flash",
-    "gemini-2.0-flash-001",
-    "gemini-2.0-flash-lite",
-    "gemini-2.0-flash-lite-001",
-    # Gemini 1.5 legacy
-    "gemini-1.5-pro",
-    "gemini-1.5-pro-002",
-    "gemini-1.5-flash",
-    "gemini-1.5-flash-002",
 )
 
 ANTHROPIC_CANDIDATES = (
@@ -61,7 +52,7 @@ ANTHROPIC_CANDIDATES = (
 
 
 def _endpoint_host(location: str) -> str:
-    return "aiplatform.googleapis.com" if location.lower() == "global" else f"{location}-aiplatform.googleapis.com"
+    return vertex_host(location)
 
 
 def _get_adc_token() -> tuple[str | None, str | None]:
@@ -96,6 +87,9 @@ def _probe_google_model(
         "contents": [{"role": "user", "parts": [{"text": "Reply OK"}]}],
         "generationConfig": {"maxOutputTokens": 8, "temperature": 0},
     }
+    if model.startswith("gemini-4-"):
+        # Thinking consumes output tokens too; an 8-token cap can hide a valid reply.
+        body["generationConfig"].update(maxOutputTokens=32768, thinkingConfig={"thinkingLevel": "LOW"})
     t0 = time.perf_counter()
     try:
         resp = requests.post(url, headers=headers, json=body, timeout=timeout)
@@ -131,6 +125,7 @@ def _probe_google_model(
             "http_status": 200,
             "ms": ms,
             "detail": text or "OK",
+            "served_model": data.get("modelVersion", ""),
         }
 
     err = (data.get("error") or {}) if isinstance(data, dict) else {}
@@ -212,20 +207,22 @@ def main(argv: list[str] | None = None) -> int:
         "--locations",
         nargs="+",
         default=None,
-        help="Regions to probe (default: configured GOOGLE_CLOUD_LOCATION + global).",
+        help="Locations to probe (default: us + configured location + us-central1). Global is opt-in.",
     )
     parser.add_argument(
         "--include-partners",
         action="store_true",
         help="Also probe Anthropic Claude models on Vertex Model Garden (us-east5 + configured locations).",
     )
-    parser.add_argument("--timeout", type=float, default=15.0, help="Per-model HTTP timeout in seconds (default: 15).")
+    parser.add_argument("--models", nargs="+", type=model_name, default=None,
+                        help="Probe only these Google model names or presets (neon, carbon, hydrogen).")
+    parser.add_argument("--timeout", type=float, default=60.0, help="Per-model HTTP timeout in seconds (default: 60).")
     parser.add_argument("--workers", type=int, default=6, help="Parallel probe workers (default: 6).")
     args = parser.parse_args(argv)
 
     project = Config.get_google_cloud_project()
     default_loc = Config.get_google_cloud_location()
-    locations = list(dict.fromkeys(args.locations or [default_loc, "global"]))
+    locations = list(dict.fromkeys(args.locations or ["us", default_loc, "us-central1"]))
 
     print("=" * 78)
     print("Vertex AI Model Access Checker (ADC REST Probes)")
@@ -247,7 +244,7 @@ def main(argv: list[str] | None = None) -> int:
 
     jobs: list[tuple[str, str, str]] = []
     for loc in locations:
-        for m in GOOGLE_CANDIDATES:
+        for m in args.models or GOOGLE_CANDIDATES:
             jobs.append(("google", loc, m))
     if args.include_partners:
         partner_locs = list(dict.fromkeys([*locations, "us-east5"]))
@@ -279,6 +276,8 @@ def main(argv: list[str] | None = None) -> int:
         print("  (none)")
     for r in allowed:
         print(f"  {r['publisher']:<10} {r['location']:<14} {r['model']:<38} {r['ms']:6.0f}ms  {r['detail']}")
+        if r.get("served_model"):
+            print(f"    Served model: {r['served_model']}")
 
     print(f"\nUNAVAILABLE / DENIED ({len(denied)}):")
     print(f"  {'Location':<14} {'Model':<38} {'HTTP':>4}  Reason")

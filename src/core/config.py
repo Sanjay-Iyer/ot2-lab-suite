@@ -5,6 +5,7 @@ from urllib.parse import urlparse
 from dotenv import load_dotenv
 from src.utils.paths import PROJECT_ROOT, ROBOT_DATA_MIRROR, LOG_DIR, ROBOT_DATA_DIR, DEPLOY_BASE_DIR
 from src.utils.ot2_ssh import parse_bool
+from src.core.llm_options import DEFAULT_LOCATION, DEFAULT_MODEL, vertex_host
 
 # Load .env from root
 load_dotenv(PROJECT_ROOT / ".env")
@@ -44,13 +45,13 @@ class Config:
     )
     
     # ─── AI Models ────────────────────
-    GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-1.5-flash")
+    GEMINI_MODEL = os.getenv("GEMINI_MODEL", DEFAULT_MODEL)
     GEMINI_BASE_URL = os.getenv("GEMINI_BASE_URL", "").strip()
     LLM_PROVIDER = os.getenv("LLM_PROVIDER", "").strip().lower()
     GOOGLE_CLOUD_LOCATION = os.getenv(
         "GOOGLE_CLOUD_LOCATION",
-        os.getenv("GOOGLE_CLOUD_REGION", "us-central1"),
-    ).strip()
+        os.getenv("GOOGLE_CLOUD_REGION", DEFAULT_LOCATION),
+    ).strip().lower()
 
     if GEMINI_BASE_URL:
         _parsed = urlparse(GEMINI_BASE_URL)
@@ -92,14 +93,14 @@ class Config:
             os.getenv(
                 "GOOGLE_CLOUD_LOCATION",
                 os.getenv("GOOGLE_CLOUD_REGION", Config.GOOGLE_CLOUD_LOCATION),
-            ).strip()
-            or "us-central1"
+            ).strip().lower()
+            or DEFAULT_LOCATION
         )
 
     @staticmethod
     def get_gemini_model() -> str:
         """Gemini model name from the current environment."""
-        return os.getenv("GEMINI_MODEL", Config.GEMINI_MODEL).strip() or "gemini-1.5-flash"
+        return os.getenv("GEMINI_MODEL", Config.GEMINI_MODEL).strip() or DEFAULT_MODEL
 
     @staticmethod
     def get_vertex_api_transport() -> str:
@@ -153,6 +154,7 @@ class Config:
             lines.extend([
                 f"Google Cloud project: {project}",
                 f"Google Cloud location: {Config.get_google_cloud_location()}",
+                f"Vertex endpoint: https://{vertex_host(Config.get_google_cloud_location())}",
                 f"Vertex API transport: {Config.get_vertex_api_transport()}",
                 "Auth method: gcloud ADC / Vertex AI",
             ])
@@ -203,6 +205,9 @@ class Config:
             "cache": False,
         }
         model = Config.get_gemini_model()
+        if Config.get_google_cloud_location() in {"us", "eu"}:
+            # Retain ChatVertexAI/ADC; override only the multi-region hostname.
+            kwargs["api_endpoint"] = vertex_host(Config.get_google_cloud_location())
         if credentials is not None:
             kwargs['credentials'] = credentials
         for model_key in ("model", "model_name"):

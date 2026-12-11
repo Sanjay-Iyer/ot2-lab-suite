@@ -92,9 +92,8 @@ def _redact(text: str, *secrets: str) -> str:
 
 
 def vertex_host(location: str) -> str:
-    if location.lower() == "global":
-        return "aiplatform.googleapis.com"
-    return f"{location}-aiplatform.googleapis.com"
+    from src.core.llm_options import vertex_host as endpoint_host
+    return endpoint_host(location)
 
 
 def expected_service_info(provider: str, location: str, base_url: str) -> dict[str, str]:

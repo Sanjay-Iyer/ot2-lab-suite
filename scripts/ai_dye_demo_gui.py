@@ -29,6 +29,7 @@ from src.agents.dye_demo.llm import LLMClient  # noqa: E402
 from src.agents.dye_demo.model import DEFAULT_CONFIG, load_config  # noqa: E402
 from src.agents.dye_demo.session import DemoSession, SessionSettings, SubprocessExecutor  # noqa: E402
 from src.core.config import Config  # noqa: E402
+from src.core.llm_options import add_llm_arguments, apply_llm_overrides  # noqa: E402
 
 RUN_ON_OT2 = "Run on OT-2"
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
@@ -52,7 +53,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--host", default="127.0.0.1", help="Address the page is served on.")
     parser.add_argument("--port", type=int, default=8080)
     parser.add_argument("--no-browser", action="store_true")
+    add_llm_arguments(parser)
     args = parser.parse_args(argv)
+    try:
+        apply_llm_overrides(args.model, args.location)
+    except ValueError as exc:
+        parser.error(str(exc))
     try:
         sys.stdout.reconfigure(errors="replace")
     except AttributeError:

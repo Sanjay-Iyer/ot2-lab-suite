@@ -32,6 +32,7 @@ from src.agents.dye_demo.llm import LLMClient  # noqa: E402
 from src.agents.dye_demo.model import DEFAULT_CONFIG, load_config  # noqa: E402
 from src.agents.dye_demo.session import DemoSession, SessionSettings, SubprocessExecutor  # noqa: E402
 from src.core.config import Config  # noqa: E402
+from src.core.llm_options import add_llm_arguments, apply_llm_overrides  # noqa: E402
 
 USER_CONFIG_DIR = REPO / "configs" / "workflows" / "user"
 RUN_ROOT = REPO / "runs" / "ai_dye_demo"
@@ -65,7 +66,12 @@ def main(argv: list[str] | None = None) -> int:
                         help="Override the OT-2 host resolved from configs/robot.yaml.")
     parser.add_argument("--offline", action="store_true",
                         help="Simulation rehearsal without an LLM: commands work, changes and /ask do not.")
+    add_llm_arguments(parser)
     args = parser.parse_args(argv)
+    try:
+        apply_llm_overrides(args.model, args.location)
+    except ValueError as exc:
+        parser.error(str(exc))
     try:
         sys.stdout.reconfigure(errors="replace")
     except AttributeError:

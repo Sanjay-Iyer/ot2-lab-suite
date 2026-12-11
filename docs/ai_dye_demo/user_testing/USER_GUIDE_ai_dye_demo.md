@@ -11,6 +11,12 @@ python scripts\ai_dye_demo.py --simulate
 
 `--simulate` builds and simulates the protocol on this computer. Nothing contacts the robot.
 
+Choose a Gemini 4 model by adding `--model neon` (balanced), `--model carbon`
+(deep reasoning), or `--model hydrogen` (fast). The GUI script accepts the same flag.
+For Vertex AI these choices also select the `us` multi-region endpoint; provider and
+credentials stay in your existing `.env`/ADC setup. See
+[model setup and access checks](../../basic_ai_dye_demo.md#work-laptop-setup-after-a-pull).
+
 **What the demo does.** A P20 pipette makes a series of dye dilutions in water, each in its own well down one column
 of a 96-well dilution plate, then prints every dilution as drops onto a paper print plate. You change the plan by
 talking; the agent shows every change and applies it only when you type `yes`.

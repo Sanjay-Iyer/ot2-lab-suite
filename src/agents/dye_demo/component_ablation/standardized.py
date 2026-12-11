@@ -516,7 +516,8 @@ def main(argv: list[str] | None = None, *, bootstrap_import_seconds: float | Non
                         help="Run the ablations even when a control did not pass (exploratory data). Every trial records "
                              "paired_control_passed; trials paired with a failed control are labelled in the reports.")
     parser.add_argument("--trials", type=int, default=1)
-    parser.add_argument("--model", default=None, help="Process-local GEMINI_MODEL override; provider/auth remain in existing .env/ADC.")
+    from src.core.llm_options import add_llm_arguments, apply_llm_overrides
+    add_llm_arguments(parser)
     parser.add_argument("--temperature", type=float, default=None)
     parser.add_argument("--simulator-python", default=None)
     parser.add_argument("--max-turns", type=int, default=18)
@@ -571,8 +572,10 @@ def main(argv: list[str] | None = None, *, bootstrap_import_seconds: float | Non
     profile_path = args.profile if args.profile.is_absolute() else REPO / args.profile
     profile = yaml.safe_load(profile_path.read_text(encoding="utf-8"))
     model = args.model or profile.get("model")
-    if model:
-        os.environ["GEMINI_MODEL"] = model
+    try:
+        apply_llm_overrides(model, args.location if args.location is not None else profile.get("location"))
+    except ValueError as exc:
+        parser.error(str(exc))
     temperature = args.temperature if args.temperature is not None else profile.get("temperature", 0)
     if not math.isfinite(temperature):
         parser.error("Temperature must be finite.")

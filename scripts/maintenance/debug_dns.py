@@ -832,7 +832,8 @@ def collect_config(args) -> dict:
         info["config_source"] = "environment fallback"
     if args.location:
         location = args.location
-    vertex_host = GLOBAL_VERTEX_HOST if location == "global" else f"{location}-aiplatform.googleapis.com"
+    from src.core.llm_options import vertex_host as endpoint_host
+    vertex_host = endpoint_host(location)
     base_host = None
     if base_url:
         from urllib.parse import urlsplit
