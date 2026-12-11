@@ -32,6 +32,10 @@ from src.agents.dye_demo.model import REPO, load_config
 from src.agents.dye_demo.component_ablation.virtual_resources import VirtualResources, active as resources_active
 
 
+class EmptyModelResponseError(RuntimeError):
+    """No usable provider text/tool call; never add an empty assistant turn."""
+
+
 class StandardTools:
     def __init__(self, spec: dict[str, Any], folder: Path, events: Events):
         self.spec, self.folder, self.events = spec, folder, events
@@ -508,6 +512,7 @@ def run_session(spec: dict[str, Any], *, shared_client=None) -> dict[str, Any]:
     started = now()
     timer = time.perf_counter()
     metrics: dict[str, Any] = {"returned_model_turns": 0, "provider_api_requests": 0, "api_retries": 0,
+                               "empty_model_responses": 0, "empty_response_retries": 0, "empty_response_seconds": 0.0,
                                "initialization_retries": 0, "retry_wait_seconds": 0.0, "request_pacing_seconds": 0.0,
                                "network_diagnostics_seconds": 0.0, "infrastructure_failed_invocation_seconds": 0.0,
                                "infrastructure_failed_initialization_seconds": 0.0, "infrastructure_retry_pacing_seconds": 0.0,
@@ -615,9 +620,6 @@ def run_session(spec: dict[str, Any], *, shared_client=None) -> dict[str, Any]:
                                 response_metadata={k: v for k, v in (getattr(reply, "response_metadata", None) or {}).items()
                                                    if k in {"finish_reason", "model_name", "model_version", "usage_metadata", "token_usage"}})
                     print(f'[llm] Turn {turn}: response in {elapsed:.3f}s; tool calls={len(calls)}; total tokens={measured.get("total_tokens")}.',flush=True)
-                    if attempt > 1: diagnostics.recovered(stage='model_invocation',attempt=attempt,turn=turn)
-                    active_failure = None
-                    break
                 except Exception as exc:
                     failure_at = time.perf_counter()
                     elapsed = time.perf_counter() - invocation
@@ -645,6 +647,36 @@ def run_session(spec: dict[str, Any], *, shared_client=None) -> dict[str, Any]:
                         turn=turn, failed_attempt=attempt, next_attempt=attempt + 1,
                         backoff_seconds=retry_delay,
                         error=error, error_origin=provider_error_origin(error))
+                else:
+                    active_failure = None
+                    if not content.strip() and not calls:
+                        # Preserve the response/usage event, but not an assistant
+                        # message with no provider parts. Retry the same history
+                        # within this invocation's existing bounded attempt budget.
+                        metrics['empty_model_responses'] += 1
+                        metrics['empty_response_seconds'] += elapsed
+                        metadata = getattr(reply, 'response_metadata', None) or {}
+                        finish = str(metadata.get('finish_reason') or '').upper().split('.')[-1]
+                        finish = finish.removeprefix('FINISH_REASON_')
+                        blocked = finish in {'SAFETY', 'RECITATION', 'BLOCKLIST', 'PROHIBITED_CONTENT',
+                                             'SPII', 'MODEL_ARMOR', 'IMAGE_SAFETY'}
+                        retry = attempt <= retry_limit and not blocked
+                        events.emit('empty_model_response', turn=turn, attempt=attempt, finish_reason=finish or None,
+                                    seconds=elapsed, history_unchanged=True, will_retry=retry,
+                                    invalid_tool_calls=scrub(getattr(reply, 'invalid_tool_calls', None) or []))
+                        reply = None
+                        if not retry:
+                            reason = f'provider finish reason {finish}' if blocked else 'empty-response retry budget exhausted'
+                            events.emit('empty_response_retry_stopped', turn=turn, attempts=attempt, reason=reason)
+                            raise EmptyModelResponseError('Provider returned no usable text or tool calls: ' + reason)
+                        metrics['api_retries'] += 1
+                        metrics['empty_response_retries'] += 1
+                        events.emit('empty_response_retry', turn=turn, failed_attempt=attempt, next_attempt=attempt+1,
+                                    message_count=len(messages), history_unchanged=True)
+                        print(f'[llm] Empty response; retrying unchanged history ({attempt}/{retry_limit}).', flush=True)
+                        continue
+                    if attempt > 1: diagnostics.recovered(stage='model_invocation',attempt=attempt,turn=turn)
+                    break
             if reply is None:
                 raise RuntimeError("No model response returned.")
             messages.append(reply)
@@ -681,14 +713,16 @@ def run_session(spec: dict[str, Any], *, shared_client=None) -> dict[str, Any]:
             "agent_turn_budget_or_output_contract" if "No valid final answer within" in errors[-1] else "implementation_or_unclassified")
         if active_failure and active_failure[0]==id(exc):
             error_origin = 'implementation_or_unclassified' if active_failure[1]['category']=='software_implementation_failure' else 'infrastructure'
+        if isinstance(exc, EmptyModelResponseError):
+            error_origin = 'provider'
         events.emit("session_exception", error=errors[-1], error_origin=error_origin,
                     failure_classification=active_failure[1] if active_failure and active_failure[0]==id(exc) else None)
     metrics.update(tool_calls=len(tools.calls), individual_tool_seconds=[{"name": c["name"], "seconds": c["seconds"]} for c in tools.calls],
                    total_agent_loop_seconds=time.perf_counter() - timer)
     failed_seconds = metrics['infrastructure_failed_invocation_seconds']+metrics['infrastructure_failed_initialization_seconds']
-    metrics['infrastructure_recovery_seconds'] = failed_seconds+metrics['network_diagnostics_seconds']+metrics['retry_wait_seconds']+metrics['infrastructure_retry_pacing_seconds']
+    metrics['infrastructure_recovery_seconds'] = failed_seconds+metrics['empty_response_seconds']+metrics['network_diagnostics_seconds']+metrics['retry_wait_seconds']+metrics['infrastructure_retry_pacing_seconds']
     metrics['agent_loop_excluding_infrastructure_and_pacing_seconds'] = max(0.0,
-        metrics['total_agent_loop_seconds']-failed_seconds-metrics['network_diagnostics_seconds']-metrics['retry_wait_seconds']-metrics['request_pacing_seconds'])
+        metrics['total_agent_loop_seconds']-failed_seconds-metrics['empty_response_seconds']-metrics['network_diagnostics_seconds']-metrics['retry_wait_seconds']-metrics['request_pacing_seconds'])
     for key in ("input_tokens", "output_tokens", "total_tokens", "cached_tokens"):
         values = [entry[key] for entry in tokens]
         metrics[key] = sum(values) if values and all(v is not None for v in values) else None

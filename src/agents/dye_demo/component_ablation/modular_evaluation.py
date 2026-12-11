@@ -32,7 +32,7 @@ REQUEST_SETS = {
 }
 REQUEST_SET = os.environ.get(REQUEST_SET_ENV, "").strip() or "modular"
 if REQUEST_SET == "synthesis_v4":
-    EVALUATOR_VERSION = "nanodrop-nanostar-v4-evaluator-1.0.0"
+    EVALUATOR_VERSION = "nanodrop-nanostar-v4-evaluator-1.1.0"
 if REQUEST_SET not in REQUEST_SETS:
     raise ValueError(f"{REQUEST_SET_ENV}={REQUEST_SET!r}; expected one of {sorted(REQUEST_SETS)}.")
 REQUESTS = f"{REQUEST_SETS[REQUEST_SET]}/requests.yaml"
@@ -251,12 +251,21 @@ def write_reports(root: Path, rows: list[dict], experiments: list[str], conditio
              "PASS/FAIL measure scientific equivalence to a successful canonical control, executable generation and agent simulation; Part 2 additionally requires legitimate restoration and a fresh simulation.",
              "Study 4.0 Part 2 also checks recalled tip/paper usage, explicit fresh virtual consumables and prevention of reuse on the same assets. Restoring the recipe never clears consumption.",
              "Part 1 persistence is separate. INCONCLUSIVE is infrastructure/evaluator/missing-reference, NOT RUN means no session was collected.", ""]
-    unvalidated = sorted({f"{r['experiment']}/trial_{int(r['trial']):03d}" for r in rows if r.get("paired_control_passed") is False})
+    # A failed control row is not evidence that the gate was bypassed. Only
+    # collected ablations paired with a failed control establish that outcome.
+    unvalidated = sorted({f"{r['experiment']}/trial_{int(r['trial']):03d}" for r in rows
+                          if r["condition"] != "01_control" and r.get("paired_control_passed") is False})
     if unvalidated:
         lines += [f"**Control gate bypassed (--continue-after-failed-control).** The control did not pass for "
                   f"{', '.join(unvalidated)}; every condition of those experiment/trial pairs is compared with a control "
                   "that failed the gate and is exploratory, not a control-validated result (column paired_control_passed "
                   "in ablation_results.csv).", ""]
+    failed_controls_only = sorted({f"{r['experiment']}/trial_{int(r['trial']):03d}" for r in rows
+                                   if r["condition"] == "01_control" and r.get("paired_control_passed") is False}
+                                  - set(unvalidated))
+    if failed_controls_only:
+        lines += [f"**Control gate failed.** Controls did not pass for {', '.join(failed_controls_only)}. "
+                  "No ablation sessions were collected for those experiment/trial pairs; their cells remain NOT RUN.", ""]
     revalidated = sorted({f"{r['experiment']}/trial_{int(r['trial']):03d}" for r in rows if r.get("paired_control_corrected")})
     if revalidated:
         lines += [f"**Controls passed only after an evaluator correction.** The ablations of {', '.join(revalidated)} were "
@@ -281,7 +290,9 @@ def write_reports(root: Path, rows: list[dict], experiments: list[str], conditio
         lines.append(f"- {row['experiment']} / {row['condition']} / trial {row['trial']}: "
                      f"P1={row['part1_primary']}, P2={row['part2_primary']}; P1 persisted={row['part1_persisted']}; "
                      f"P1 reasons={row['part1_primary_reasons']}; P2 reasons={row['part2_primary_reasons']}. Evidence: `{row['comparison']}`."
-                     + (" Paired control did NOT pass the gate (exploratory)." if row.get("paired_control_passed") is False else ""))
+                     + ((" Control did NOT pass the gate." if row["condition"] == "01_control" else
+                         " Paired control did NOT pass the gate (exploratory).")
+                        if row.get("paired_control_passed") is False else ""))
     lines += ["", "Scientific scoring, literal source fidelity, primary control-equivalent execution, persistence and reporting are distinct endpoints. No positive component effect is assumed."]
     (root/"ablation_summary.md").write_text('\n'.join(lines)+'\n',encoding="utf-8")
     observations=[]

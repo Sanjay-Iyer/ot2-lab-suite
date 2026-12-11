@@ -90,6 +90,46 @@ def test_independent_evaluator_detects_scientific_changes(design, defect):
     assert not v4.v4_scientific_checks(compiled, base, target)['checks']['scientific_correctness']
 
 
+def test_derived_display_labels_do_not_fail_a_correct_experiment(design):
+    base, target = design
+    renamed = copy.deepcopy(target)
+    for i, dilution in enumerate(renamed['dilutions']):
+        dilution['sample_id'] = f'preparation_{i+1}'
+    for i, job in enumerate(renamed['print_jobs']):
+        job['sample_id'] = f'deposition_{i+1}'
+    compiled = v4.compile_v4_plan(v4.apply_v4_plan_dict(renamed, base))
+    assert compiled.ok, compiled.errors
+    original = copy.deepcopy(compiled.config)
+    assert v4.v4_scientific_checks(compiled, base, target)['checks']['scientific_correctness']
+    assert v4.canonical_v4_science_projection(compiled.config) == v4.canonical_v4_science_projection(
+        v4.v4_expected_configuration(base, target).config)
+    # Scoring does not relabel actual artifacts or relax synthesis IDs. Exact
+    # configuration/protocol reproduction still compares the saved originals.
+    assert compiled.config == original
+    assert compiled.config['v4_workflow']['dilutions'][0]['sample_id'] == 'preparation_1'
+    assert compiled.config != v4.v4_expected_configuration(base, target).config
+
+
+@pytest.mark.parametrize('defect', ['underfilled_reactions', 'double_water_controls'])
+def test_label_fix_still_rejects_the_observed_25_model_errors(design, defect):
+    base, target = design
+    bad = copy.deepcopy(target)
+    for dilution in bad['dilutions']:
+        dilution['sample_id'] += '_other_label'
+    if defect == 'underfilled_reactions':
+        for reaction in bad['synthesis_batch']['reactions']:
+            reaction['steps'][0]['volume_ul'] -= 18
+        expected_failure = 'synthesis_steps_and_sample_ids_exact'
+    else:
+        water = next(job for job in bad['print_jobs'] if job['source_well'] == 'C3')
+        water.update(layers=2, drying_interval_s=30)
+        expected_failure = 'deposition_mapping_layers_and_timing_exact'
+    compiled = v4.compile_v4_plan(v4.apply_v4_plan_dict(bad, base))
+    assert compiled.ok, compiled.errors  # executable does not imply correct goals
+    checks = v4.v4_scientific_checks(compiled, base, target)['checks']
+    assert checks[expected_failure] is False and checks['scientific_correctness'] is False
+
+
 def test_executable_trace_has_single_reduction_immediate_mix_and_no_heat(design, tmp_path, monkeypatch):
     base, target = design
     compiled = v4.v4_expected_configuration(base, target)

@@ -711,3 +711,82 @@ def test_recovered_transport_does_not_mask_later_response_contract_failure(spec,
     result = run_session({**spec,'max_turns':1,'max_retries':3,'request_interval':25,'temperature':0})
     assert result['error_origin'] == 'agent_turn_budget_or_output_contract'
     assert result['metrics']['returned_model_turns'] == 1
+
+
+def test_empty_response_retries_unchanged_history_and_preserves_usage(spec, monkeypatch, fake_clock):
+    from langchain_core.messages import AIMessage
+    from src.core.config import Config
+    from src.agents.dye_demo.component_ablation.standardized_agent import run_session
+    seen = []
+    class Scripted:
+        model_fields = {}
+        def bind_tools(self, tools): return self
+        def invoke(self, messages):
+            seen.append(copy.deepcopy(messages))
+            first = len(seen) == 1
+            fake_clock.value += 2 if first else 3
+            return AIMessage(content='' if first else json.dumps(dict(status='clarification', summary='No experiment performed.')),
+                             response_metadata={'usage_metadata': dict(prompt_token_count=10 if first else 20,
+                                 candidates_token_count=0 if first else 5, thoughts_token_count=2 if first else 3,
+                                 total_token_count=12 if first else 28, cached_content_token_count=0)})
+    monkeypatch.setattr(Config, 'get_llm', staticmethod(lambda **kwargs: Scripted()))
+    result = run_session({**spec, 'study':'modular', 'max_turns':1, 'max_retries':1,
+                          'request_interval':0, 'temperature':0})
+    assert not result['errors'] and len(seen) == 2 and seen[0] == seen[1]
+    assert [m.type for m in seen[1]] == ['system', 'human']  # no empty assistant/format prompt
+    metrics = result['metrics']
+    assert metrics['provider_api_requests'] == metrics['returned_model_turns'] == 2
+    assert metrics['total_tokens'] == 40 and metrics['reasoning_tokens'] == 5
+    assert metrics['api_retries'] == metrics['empty_response_retries'] == 1
+    assert metrics['empty_model_responses'] == 1 and metrics['empty_response_seconds'] == 2
+    assert metrics['model_invocation_seconds'] == 5 and metrics['infrastructure_recovery_seconds'] == 2
+    assert metrics['agent_loop_excluding_infrastructure_and_pacing_seconds'] == 3
+    records = [json.loads(line) for line in (Path(spec['folder'])/'events.jsonl').read_text().splitlines()]
+    assert [e['turn'] for e in records if e['type']=='model_request'] == [1,1]
+    assert not any(e['type'] in ('format_recovery','network_diagnostics_started') for e in records)
+
+
+@pytest.mark.parametrize('retries,finish,expected_requests', [(3,None,4), (0,None,1), (3,'SAFETY',1)])
+def test_empty_response_stops_bounded_and_is_inconclusive(spec, monkeypatch, retries, finish, expected_requests):
+    from langchain_core.messages import AIMessage
+    from src.core.config import Config
+    from src.agents.dye_demo.component_ablation.standardized_agent import run_session
+    from src.agents.dye_demo.component_ablation.modular_evaluation import primary_verdict
+    seen = []
+    class Empty:
+        model_fields = {}
+        def bind_tools(self, tools): return self
+        def invoke(self, messages):
+            seen.append(copy.deepcopy(messages))
+            return AIMessage(content='', response_metadata={'finish_reason':finish})
+    monkeypatch.setattr(Config, 'get_llm', staticmethod(lambda **kwargs: Empty()))
+    result = run_session({**spec, 'max_turns':48, 'max_retries':retries, 'request_interval':0, 'temperature':0})
+    assert len(seen) == result['metrics']['provider_api_requests'] == expected_requests
+    assert all(messages == seen[0] for messages in seen)
+    assert result['error_origin'] == 'provider' and not result['tool_calls']
+    assert primary_verdict(result, None)['status'] == 'INCONCLUSIVE'
+    assert not result['infrastructure_failures']  # no speculative network probes
+
+
+def test_empty_response_recovery_does_not_replay_a_successful_tool(spec, monkeypatch):
+    from langchain_core.messages import AIMessage
+    from src.core.config import Config
+    from src.agents.dye_demo.component_ablation.standardized_agent import run_session
+    generated, seen = [], []
+    monkeypatch.setattr(StandardTools, 'generate_protocol', lambda self: generated.append('generated') or {'generated':True})
+    class Scripted:
+        model_fields = {}
+        def bind_tools(self, tools): return self
+        def invoke(self, messages):
+            seen.append(copy.deepcopy(messages))
+            if len(seen) == 1:
+                return AIMessage(content='', tool_calls=[dict(name='generate_protocol', args={}, id='build')])
+            if len(seen) == 2:
+                return AIMessage(content='')
+            return AIMessage(content=json.dumps(dict(status='partial', summary='Generated only; not simulated.')))
+    monkeypatch.setattr(Config, 'get_llm', staticmethod(lambda **kwargs: Scripted()))
+    result = run_session({**spec, 'max_turns':2, 'max_retries':1, 'request_interval':0, 'temperature':0})
+    assert not result['errors'] and generated == ['generated']
+    assert seen[1] == seen[2] and len(result['tool_calls']) == 1
+    assert result['metrics']['empty_model_responses'] == result['metrics']['empty_response_retries'] == 1
+    assert [m.type for m in seen[1]] == ['system','human','ai','tool']

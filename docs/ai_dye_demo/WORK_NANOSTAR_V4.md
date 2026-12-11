@@ -195,6 +195,48 @@ ablations can produce nonzero statuses. Inspect the preserved control gate and
 primary results for each model. The launcher returns nonzero if any collection did.
 Ctrl+C stops the sweep before any further model starts.
 
+## Control gate: failures and corrections
+
+The control is D with schema, skills, tools and memory all enabled. Both fresh
+agent parts must pass scientific assessment and simulation. Part 1 must save its
+completed record; Part 2 must recall it, acknowledge previous consumable usage,
+prepare fresh virtual consumables and reproduce the exact saved configuration
+and protocol. If a requested control fails, later ablation conditions are NOT RUN.
+This gate protects the comparison with a working full-component baseline.
+
+The first six-model WORK collection on 11 December 2026 stopped at its controls:
+
+| Model | Failure in the recorded collection | Correction / interpretation |
+|---|---|---|
+| Carbon, Neon, Hydrogen, 3.8 Flash (Part 1) | Scientific evaluator compared free-form derived labels such as `water_blank` against `WATER_CTRL` | Evaluator `nanodrop-nanostar-v4-evaluator-1.1.0` ignores only dilution/job display labels. Synthesis IDs, tube/well/source/paper mappings, volumes, concentration provenance, stage order and timing remain significant. |
+| Carbon (Part 2) | Empty response was appended to the conversation; the following Vertex request returned HTTP 400 for missing parts | Harness `standardized-1.7.0` logs/discards unusable empty replies and retries the unchanged conversation within the configured attempt budget. Usage is retained. Exhaustion is a provider interruption; explicit blocked finish reasons stop without retry. |
+| 2.5 Pro | Each reaction totalled 192 uL instead of 210 uL | Genuine task failure: 18 uL too little water per reaction. The corrected evaluator continues to reject it. |
+| 2.5 Flash | Water controls F1/F2 received two 4 uL layers instead of one | Genuine task failure: 8 uL rather than 4 uL at each control. The corrected evaluator continues to reject it. |
+
+The report writer also now distinguishes a failed control with no ablations from
+an actual `--continue-after-failed-control` collection. The old summary's bypass
+claim was incorrect; the original manifests and primary matrices recorded NOT RUN.
+
+The fix does not rewrite previous results, fill missing ablation cells or correct
+model-authored recipes. Exact Part 2 reproduction still compares the full original
+configuration and protocol, including the labels the agent actually saved.
+The scientist prompts, schemas, skills, targets, protocol, model choices and Vertex/ADC
+setup are unchanged. Old control references cannot be reused across the changed
+evaluator/agent implementation hashes; collect fresh controls for each model.
+
+After committing/pushing the fixes and pulling on WORK, run the six-model launcher
+above again in `llm`. A new timestamped collection is created for every model.
+If a 2.5 model repeats its true recipe/control error, its gate will correctly remain
+closed. Changing model output, or a separately versioned prompt/skill improvement
+applied consistently across models, is required to improve that outcome.
+
+Verification of these corrections: 208 targeted V4, shared agent/runtime/transport,
+reporting, V3 and control-reference checks passed in the existing `ai` environment.
+A read-only replay of the saved WORK configurations accepts the seven otherwise
+correct scientific plans, retains the four genuine 2.5 failures, and leaves Carbon
+Part 2 unassessed. Empty-response recovery was exercised with scripted model replies;
+no new cloud-model collection or physical robot run was performed.
+
 ## Run only Carbon
 
 After committing/pushing these changes and pulling them on WORK, use the existing

@@ -243,6 +243,11 @@ def test_matrix_uses_all_controls_before_ablations_and_distinct_memory(tmp_path,
         with (run/'ablation_results.csv').open(encoding='utf-8') as stream:rows=list(csv.DictReader(stream))
         assert len(rows)==5*n and all(r['paired_control_passed']==str(r['experiment']!='A') for r in rows)
         assert 'Control gate bypassed' in (run/'ablation_summary.md').read_text(encoding='utf-8')
+    elif failed_control:
+        summary = (run/'ablation_summary.md').read_text(encoding='utf-8')
+        assert 'Control gate failed' in summary and 'NOT RUN' in summary
+        assert 'Control gate bypassed' not in summary
+        assert 'gate (exploratory)' not in summary
     assert len({s['session_id'] for s in seen})==len(seen)
     assert len({s['request_pacing_state'] for s in seen})==1
     assert [s['prompt'] for s in seen if s['part']==2]==[PART2_PROMPT]*(len(seen)//2)

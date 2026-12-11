@@ -104,10 +104,20 @@ def apply_v4_plan_dict(plan, base):
 
 
 def canonical_v4_science_projection(config):
+    """Compare physical instructions while retaining the requested synthesis IDs.
+
+    Dilution/job sample_id values are free-form display labels; their physical
+    identity is carried by stock, well, source_well and positions. Exact Part 2
+    configuration/protocol reproduction is assessed separately without this
+    normalization.
+    """
     workflow = copy.deepcopy(config.get("v4_workflow") or {})
+    for dilution in workflow.get("dilutions", []):
+        dilution.pop("sample_id", None)
     workflow["dilutions"] = sorted(workflow.get("dilutions", []), key=lambda d: d["well"])
     stages, jobs, pause = [], [], 0
     for job in workflow.pop("print_jobs", []):
+        job.pop("sample_id", None)
         delay = job.pop("pre_stage_delay_s", 0)
         if delay and jobs:
             stages.append(dict(delay=pause, jobs=sorted(jobs, key=lambda j: j["source_well"])))
