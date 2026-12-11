@@ -27,17 +27,21 @@ REQUEST_SET_ENV = "ABLATION_REQUEST_SET"
 REQUEST_SETS = {
     "modular": "configs/experiments/nanodrop_modular",          # V1: A-C dye dilution-print, D-F synthesis/nanoparticles
     "synthesis": "configs/experiments/nanodrop_synthesis",      # V2: old D, E, F relabelled A, B, C
+    "synthesis_v4": "configs/experiments/nanodrop_synthesis_v4",
     "synthesis_v3": "configs/experiments/nanodrop_synthesis_v3",  # V3: high-throughput synthesis, layered print, integrated
 }
 REQUEST_SET = os.environ.get(REQUEST_SET_ENV, "").strip() or "modular"
+if REQUEST_SET == "synthesis_v4":
+    EVALUATOR_VERSION = "nanodrop-nanostar-v4-evaluator-1.0.0"
 if REQUEST_SET not in REQUEST_SETS:
     raise ValueError(f"{REQUEST_SET_ENV}={REQUEST_SET!r}; expected one of {sorted(REQUEST_SETS)}.")
 REQUESTS = f"{REQUEST_SETS[REQUEST_SET]}/requests.yaml"
 TARGETS = f"{REQUEST_SETS[REQUEST_SET]}/expected.yaml"
 # The study's instrument configuration for every request (protocol v20 for V1/V2; protocol v21 for V3).
 INSTRUMENT = (
+    "configs/workflows/defaults/ai_agent_v4_nanostar.yaml" if REQUEST_SET == "synthesis_v4" else
     "configs/workflows/defaults/ai_agent_v3_modular_workflow.yaml"
-    if REQUEST_SET == "synthesis_v3"
+    if REQUEST_SET in {"synthesis_v3", "synthesis_v4"}
     else "configs/workflows/defaults/ai_agent_synthesis_dilution_print.yaml"
 )
 
@@ -71,6 +75,9 @@ def target_plan(target: dict) -> TextPlan:
 
 
 def expected_configuration(base: dict, target: dict):
+    if REQUEST_SET == "synthesis_v4":
+        from .v4_workflow import v4_expected_configuration
+        return v4_expected_configuration(base, target)
     if REQUEST_SET == "synthesis_v3":
         from src.agents.dye_demo.component_ablation.v3_workflow import v3_expected_configuration
         return v3_expected_configuration(base, target)
@@ -94,6 +101,9 @@ def same_synthesis(found: dict | None, expected: dict | None) -> bool:
 def scientific_checks(compiled, base: dict, target: dict):
     """Everything the target asks for, and that the steps it does not ask for stay off (a synthesis-only request
     must not dilute or print; a dilution request must not synthesize, and must dilute the requested stock)."""
+    if REQUEST_SET == "synthesis_v4":
+        from .v4_workflow import v4_scientific_checks
+        return v4_scientific_checks(compiled, base, target)
     if REQUEST_SET == "synthesis_v3":
         from src.agents.dye_demo.component_ablation.v3_workflow import v3_scientific_checks
         return v3_scientific_checks(compiled, base, target)
@@ -159,7 +169,7 @@ def primary_verdict(result: dict, reference: dict | None, *, legitimate_reproduc
     if reference is None:
         return {"status": "INCONCLUSIVE", "reasons": ["No independently successful corresponding control is available."]}
     actual = bool(result.get("plan_set") or result.get("restored") or result.get("agent_generated_protocol"))
-    from src.agents.dye_demo.component_ablation.v3_workflow import canonical_v3_science_projection, is_v3_config
+    from src.agents.dye_demo.component_ablation.workflow_api import canonical_v3_science_projection, is_v3_config
     cfg_act = result.get("configuration", {})
     cfg_ref = reference.get("configuration", {})
     if is_v3_config(cfg_act) and is_v3_config(cfg_ref):

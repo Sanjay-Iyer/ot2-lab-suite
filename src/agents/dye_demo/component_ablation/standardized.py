@@ -107,7 +107,7 @@ class InvalidCandidatePlan(ValueError):
 def candidate_configuration(result: dict[str, Any], base: dict[str, Any]) -> tuple[dict[str, Any], str]:
     if result.get("plan_set") or result.get("restored") or result.get("agent_generated_protocol"):
         return result["configuration"], "actual_agent_working_configuration"
-    from src.agents.dye_demo.component_ablation.v3_workflow import (
+    from src.agents.dye_demo.component_ablation.workflow_api import (
         V3ScientificPlan, apply_v3_plan_dict, compile_v3_plan, is_v3_config, read_v3_text_plan,
     )
     if is_v3_config(base):
@@ -209,7 +209,7 @@ def evaluate_session(result: dict[str, Any], base: dict[str, Any], folder: Path,
         evidence["version"] = modular_version
     try:
         config, source = candidate_configuration(result, base)
-        from src.agents.dye_demo.component_ablation.v3_workflow import compile_v3_plan, is_v3_config
+        from src.agents.dye_demo.component_ablation.workflow_api import compile_v3_plan, is_v3_config
         compiled = compile_v3_plan(copy.deepcopy(config)) if is_v3_config(config) else compile_plan(copy.deepcopy(config))
         evidence.update(candidate_source=source, plan_offered=True, plan_valid=compiled.ok,
                         validation_errors=list(compiled.errors), **check_science(compiled, base))
@@ -315,7 +315,7 @@ def compare_parts(part1: dict[str, Any], part2: dict[str, Any], trial: Path, bas
             if lines:
                 (trial / "protocol.diff").write_text("".join(lines), encoding="utf-8")
     operations = []
-    from src.agents.dye_demo.component_ablation.v3_workflow import compile_v3_plan, is_v3_config
+    from src.agents.dye_demo.component_ablation.workflow_api import compile_v3_plan, is_v3_config
     for part, present in zip((part1, part2), available):
         cfg = part.get("configuration", base)
         compiled = (compile_v3_plan(cfg) if is_v3_config(cfg) else compile_plan(cfg)) if present else None
@@ -777,12 +777,13 @@ def main(argv: list[str] | None = None, *, bootstrap_import_seconds: float | Non
                 analysis_timer = time.perf_counter()
                 for number, observed in enumerate(parts,1):
                     part_folder = trial / ("part1_initial_experiment" if number==1 else "part2_recalled_experiment")
-                    from src.agents.dye_demo.component_ablation.v3_workflow import extract_v3_session_metrics, is_v3_config
+                    from src.agents.dye_demo.component_ablation.workflow_api import extract_v3_session_metrics, is_v3_config
                     if is_v3_config(base):
                         observed["performance"] = extract_v3_session_metrics(
                             observed, part_folder, comparison["primary_benchmark"][f"part{number}"]["status"]
                         )
-                        write_json(part_folder / "v3_session_metrics.json", observed["performance"])
+                        version = "v4" if int(base.get("protocol_version") or 0) == 22 else "v3"
+                        write_json(part_folder / f"{version}_session_metrics.json", observed["performance"])
                     else:
                         observed["performance"] = performance.analyze_session(observed, targets[experiment_label], base, part_folder,
                             request_id=experiment_label, primary=comparison["primary_benchmark"][f"part{number}"],
@@ -866,7 +867,7 @@ def main(argv: list[str] | None = None, *, bootstrap_import_seconds: float | Non
                         collection_before_final_reporting_seconds=time.perf_counter()-start)
         write_json(root/"experiment_manifest.json",manifest)
         reporting_timer=time.perf_counter()
-        from src.agents.dye_demo.component_ablation.v3_workflow import is_v3_config
+        from src.agents.dye_demo.component_ablation.workflow_api import is_v3_config
         if not is_v3_config(base):
             performance_reporting.export_study(root,rows,experiments,make_figures=args.figures)
             manifest.update(final_reporting_seconds=time.perf_counter()-reporting_timer,

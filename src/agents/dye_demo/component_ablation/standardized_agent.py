@@ -79,19 +79,19 @@ class StandardTools:
         return {"found": True, "name": name, "sha256": sha_file(path), "procedure": path.read_text(encoding="utf-8")}
 
     def _compile(self, config: dict[str, Any]):
-        from src.agents.dye_demo.component_ablation.v3_workflow import compile_v3_plan, is_v3_config
+        from src.agents.dye_demo.component_ablation.workflow_api import compile_v3_plan, is_v3_config
         if is_v3_config(config):
             return compile_v3_plan(config)
         return compile_plan(config)
 
     def _evidence(self, compiled):
-        from src.agents.dye_demo.component_ablation.v3_workflow import V3CompiledPlan, v3_plan_evidence
+        from src.agents.dye_demo.component_ablation.workflow_api import V3CompiledPlan, v3_plan_evidence
         if isinstance(compiled, V3CompiledPlan):
             return v3_plan_evidence(compiled)
         return plan_evidence(compiled)
 
     def calculate_dilution_volumes(self, factors: list[float], total_volume_ul: float) -> dict[str, Any]:
-        from src.agents.dye_demo.component_ablation.v3_workflow import calculate_v3_dilution_volumes, is_v3_config
+        from src.agents.dye_demo.component_ablation.workflow_api import calculate_v3_dilution_volumes, is_v3_config
         if is_v3_config(self.current):
             result = calculate_v3_dilution_volumes(factors, total_volume_ul, self.current)
             self.calculations.append(copy.deepcopy(result))
@@ -102,7 +102,7 @@ class StandardTools:
         return result
 
     def set_experiment_plan(self, plan: str) -> dict[str, Any]:
-        from src.agents.dye_demo.component_ablation.v3_workflow import (
+        from src.agents.dye_demo.component_ablation.workflow_api import (
             V3ScientificPlan, apply_v3_plan_dict, compile_v3_plan, is_v3_config, read_v3_text_plan, v3_plan_evidence,
         )
         if is_v3_config(self.initial):
@@ -331,7 +331,7 @@ class StandardTools:
         from langchain_core.tools import StructuredTool
         functions = []
         if self.components["skills"]:
-            from src.agents.dye_demo.component_ablation.v3_workflow import is_v3_config
+            from src.agents.dye_demo.component_ablation.workflow_api import is_v3_config
             if is_v3_config(self.initial):
                 functions.append(("list_skills", self.list_skills, "Inspect the available reusable procedural skill catalog before retrieving relevant skills."))
             functions.append(("read_skill", self.read_skill, "Read a named laboratory procedure. Use the skill index."))
@@ -658,7 +658,7 @@ def run_session(spec: dict[str, Any], *, shared_client=None) -> dict[str, Any]:
             final = content.strip()
             if spec["components"]["schema"]:
                 try:
-                    from src.agents.dye_demo.component_ablation.v3_workflow import is_v3_config, parse_v3_final_answer
+                    from src.agents.dye_demo.component_ablation.workflow_api import is_v3_config, parse_v3_final_answer
                     if is_v3_config(tools.initial):
                         parsed_final, envelope_normalized = parse_v3_final_answer(final)
                     else:

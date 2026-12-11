@@ -1,0 +1,124 @@
+# Simulation-only V4 virtual inventory; source heights are inherited, not wet-lab calibration.
+protocol_version: 22
+run_modes:
+  dry_run: false
+  do_dilution: false
+  do_print: false
+deck:
+  tuberack:
+    slot: 7
+    load_name: tuberack_3dprint_20ml_8vials_v2
+    namespace: custom_beta
+    version: 1
+  plate:
+    slot: 4
+    load_name: corning_96_wellplate_360ul_custom
+    namespace: custom_beta
+    version: 1
+  paper:
+    slot: 5
+    load_name: paper_print_96_flat
+    namespace: custom_beta
+    version: 1
+  tiprack:
+    slot: 9
+    load_name: opentrons_96_tiprack_20ul
+  heater:
+    slot: 3
+    module: temperature module gen2
+    load_name: opentrons_24_aluminumblock_nest_1.5ml_snapcap
+    dispense_height_mm: 35.0
+    aspirate_height_mm: 1.0
+    mix_height_mm: 3.0
+    capacity_ul: 1000.0
+    dead_volume_ul: 100.0
+    min_temperature_c: 4.0
+    max_temperature_c: 95.0
+pipette:
+  name: p20_single_gen2
+  mount: left
+materials:
+  water:
+    role: solvent
+    vial: A1
+    aspirate_height_mm: 4.0
+    label: DI water
+    concentration_mM: null
+    virtual_available_ul: 10000
+    dead_volume_ul: 2600.0
+  gold_precursor:
+    role: reagent
+    vial: A2
+    aspirate_height_mm: 4.0
+    label: HAuCl4
+    concentration_mM: 2.0
+    virtual_available_ul: 4000
+    dead_volume_ul: 2600.0
+  silver_precursor:
+    role: reagent
+    vial: A3
+    aspirate_height_mm: 4.0
+    label: AgNO3
+    concentration_mM: 0.5
+    virtual_available_ul: 3000
+    dead_volume_ul: 2600.0
+  reducing_agent:
+    role: reagent
+    vial: A4
+    aspirate_height_mm: 4.0
+    label: ascorbic acid
+    concentration_mM: 10.0
+    virtual_available_ul: 3000
+    dead_volume_ul: 2600.0
+  reporter:
+    role: sample
+    vial: B1
+    aspirate_height_mm: 4.0
+    label: R6G
+    concentration_mM: 0.1
+    virtual_available_ul: 3000
+    dead_volume_ul: 2600.0
+mixing:
+  enabled: true
+  reps: 3
+  volume_ul: 15.0
+liquid_handling:
+  plate_aspirate_height_mm: 0.3
+  plate_dispense_height_mm: 0.3
+  plate_mix_height_mm: 0.3
+  air_gap_ul: 1.0
+  blow_out: true
+  well_plate_shake:
+    enabled: true
+    radius: 1.0
+    v_offset_mm: -1.0
+    speed_mm_s: 60.0
+    cycles: 1
+  synthesis_air_gap_ul: 0.0
+print:
+  enabled: false
+  droplet_volume_ul: 4.0
+  droplets_per_spot: 1
+  replicates: 1
+  z_mm: 1.1
+  air_gap_ul: 1.5
+  air_gap_height_mm: 5.0
+  push_out_ul: 3.0
+  blow_out: true
+  post_dispense_delay_s: 2.0
+tips:
+  start_tip: A1
+  return_tips: true
+  policy: per_liquid
+flow_rates:
+  aspirate: 3.0
+  dispense: 3.0
+safety:
+  expected_tuberack_load_name: tuberack_3dprint_20ml_8vials_v2
+  expected_well_count: 8
+  p20_max_volume_ul: 20.0
+  p20_min_volume_ul: 4.0
+  max_well_fill_ul: 340.0
+  plate_dead_volume_ul: 20.0
+v4_workflow: {}
+simulation_only: true

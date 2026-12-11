@@ -155,7 +155,7 @@ def prepare_batch(folder, *, temperature, max_retries, llm_timeout, initializati
             readiness.report['checks'][-1]['previously_loaded']=already_loaded
         def validate():
             from src.agents.dye_demo.compiler import compile_plan
-            from src.agents.dye_demo.component_ablation.v3_workflow import is_v3_config
+            from src.agents.dye_demo.component_ablation.workflow_api import is_v3_config
             compiled=list(expected.values()) if isinstance(expected,dict) else [expected]
             base_ok = True if is_v3_config(base) else compile_plan(base).ok
             if not base_ok or not all(p.ok for p in compiled):

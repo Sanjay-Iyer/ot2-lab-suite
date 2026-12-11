@@ -8,7 +8,12 @@ from typing import Any
 from src.agents.dye_demo.model import REPO
 from src.agents.dye_demo.component_ablation.standardized_support import FinalAnswer, ScientificPlan, canonical, sha_file, digest
 
-_IS_V3 = os.environ.get("ABLATION_REQUEST_SET", "").strip() == "synthesis_v3"
+_IS_V4 = os.environ.get("ABLATION_REQUEST_SET", "").strip() == "synthesis_v4"
+_IS_V3 = _IS_V4 or os.environ.get("ABLATION_REQUEST_SET", "").strip() == "synthesis_v3"
+# Opt-in: serve skills/scientific_library instead of the request set's own library.
+# Unset (the default) leaves every existing study's skills unchanged.
+SKILL_LIBRARY_ENV = "ABLATION_SKILL_LIBRARY"
+_IS_SCIENTIFIC = os.environ.get(SKILL_LIBRARY_ENV, "").strip() == "scientific"
 
 V3_STUDY_VERSION = "nanodrop-modular-v3-1.0.0"
 V3_INDEX = "skills/v3/SKILLS_INDEX.md"
@@ -58,9 +63,28 @@ _DILUTION_MODULES = ("independent-dilution", "liquid-transfer", "sample-mapping"
 DEPENDENCIES = {} if _IS_V3 else {"nanodrop": _DILUTION_MODULES,
                 "nanoparticle-workflow": ("nanoparticle-synthesis", "hot-plate-heating", *_DILUTION_MODULES)}
 
+if _IS_V4:
+    STUDY_VERSION = "nanodrop-nanostar-v4-1.0.0"
+    INDEX = "skills/v4/SKILLS_INDEX.md"
+    SKILLS.update({
+        "nanoparticle-synthesis": "skills/v4/nanostar_synthesis.md",
+        "experimental-scheduling": "skills/v4/ambient_scheduling.md",
+        "liquid-handling": "skills/v4/liquid_handling.md",
+        "dilution-planning": "skills/v4/dilution_planning.md",
+    })
+
+if _IS_SCIENTIFIC:
+    from src.agents.dye_demo.component_ablation import scientific_library as _science
+    STUDY_VERSION = _science.LIBRARY_VERSION
+    INDEX = _science.INDEX_RELATIVE
+    SKILLS = _science.skill_paths()
+    DEPENDENCIES = {}
+
 
 def list_catalog() -> dict[str, Any]:
     """Return the discoverable skill catalog for list_skills without loading full skill bodies."""
+    if _IS_SCIENTIFIC:
+        return _science.catalog()
     if _IS_V3:
         return {"library_version": STUDY_VERSION, "count": len(V3_CATALOG), "skills": list(V3_CATALOG)}
     return {"library_version": STUDY_VERSION, "count": len(SKILLS),
@@ -70,17 +94,27 @@ def list_catalog() -> dict[str, Any]:
 def component_hashes() -> dict[str, Any]:
     """Reporting metadata only; no file contents or paths become agent history."""
     if _IS_V3:
-        from src.agents.dye_demo.component_ablation.v3_workflow import V3FinalAnswer, V3ScientificPlan
+        from src.agents.dye_demo.component_ablation.workflow_api import V3FinalAnswer, V3ScientificPlan
         plan_schema_hash = digest(V3ScientificPlan.model_json_schema())
         resp_schema_hash = digest(V3FinalAnswer.model_json_schema())
         extra_impl = (
             "src/agents/dye_demo/component_ablation/v3_workflow.py",
             "src/protocols/printing/15_ai_agent_v3_modular_workflow.py",
         )
+        if _IS_V4:
+            extra_impl += (
+                "src/agents/dye_demo/component_ablation/v4_workflow.py",
+                "src/agents/dye_demo/component_ablation/workflow_api.py",
+                "src/protocols/printing/16_ai_agent_v4_nanostar_workflow.py",
+                "configs/workflows/defaults/ai_agent_v4_nanostar.yaml",
+                "scripts/experiments/run_synthesis_ablation_v4.py",
+            )
     else:
         plan_schema_hash = digest(ScientificPlan.model_json_schema())
         resp_schema_hash = digest(FinalAnswer.model_json_schema())
         extra_impl = ()
+    if _IS_SCIENTIFIC:
+        extra_impl += ("src/agents/dye_demo/component_ablation/scientific_library.py",)
     return {"skills": {path: sha_file(REPO / path) for path in (INDEX, *SKILLS.values())},
             "plan_schema": plan_schema_hash,
             "response_schema": resp_schema_hash,
@@ -143,7 +177,15 @@ def system_prompt(tools) -> str:
             "additional relevant skills as needed. If skill tools are unavailable in this session, skip skill retrieval "
             "and proceed normally using the remaining architectural components and your existing knowledge.\n"
         )
-    prompt += "\nINSTRUMENT CONFIGURATION\n" + setup_lines(tools.initial) + "\n"
+    if _IS_V4:
+        cfg = tools.initial
+        prompt += ("\nINSTRUMENT CONFIGURATION\nSimulation-only protocol v22; P20 Single GEN2, "
+                   "4-20 uL liquid transfers; synthesis air gap 0 uL (20 uL single dispense allowed). "
+                   "Dilution transfers use the configured air gap and split safely. Temperature module remains inactive. "
+                   "No physical execution is authorized. Instrument settings, concentration units and virtual source inventory:\n" +
+                   canonical({k: cfg[k] for k in ("deck", "materials", "safety", "liquid_handling", "mixing", "tips", "print")}))
+    else:
+        prompt += "\nINSTRUMENT CONFIGURATION\n" + setup_lines(tools.initial) + "\n"
     if tools.resources:
         prompt += ("\nDIGITAL TWIN: successful simulations record virtual paper, tip and vessel usage across sessions. "
                    "Reloading a recipe never clears usage. Resource replacement is explicit and virtual only; "
@@ -152,7 +194,7 @@ def system_prompt(tools) -> str:
         prompt += "\nPROCEDURAL SKILL INDEX\n" + (REPO / INDEX).read_text(encoding="utf-8")
     if tools.components["schema"]:
         if _IS_V3:
-            from src.agents.dye_demo.component_ablation.v3_workflow import V3FinalAnswer, V3ScientificPlan
+            from src.agents.dye_demo.component_ablation.workflow_api import V3FinalAnswer, V3ScientificPlan
             schema_json = canonical(V3ScientificPlan.model_json_schema())
             resp_json = canonical(V3FinalAnswer.model_json_schema())
         else:
@@ -162,12 +204,21 @@ def system_prompt(tools) -> str:
                    "It specifies representation, not the scientist's answer:\n" + schema_json +
                    "\nFINAL RESPONSE INTERFACE\nReturn one raw JSON object satisfying:\n" + resp_json)
     else:
-        if _IS_V3:
+        if _IS_V3 and not _IS_V4:
             prompt += ("\nPLAIN PLAN INTERFACE\nThe plan string is ordinary prose or Markdown tables. State each synthesis tube, "
                        "sample ID, ordered reagent additions with units, mixing, heating temperature/duration and cooling; each plate well, "
                        "sample ID, stock source, dilution factor, total/stock/water volumes with units; each print job's source well, "
                        "target paper positions, droplet volume, layer count, drying interval and any pre-stage wait; and tip policy explicitly. "
                        "Give an ordinary-language final response supported by actual tool evidence.\n")
+        elif _IS_V4:
+            prompt += ("\nPLAIN PLAN INTERFACE\nFor ambient protocols state tip_policy and mode on explicit key: value lines, "
+                       "ambient_min_c, ambient_max_c and final_drying_s. Use a reaction-step Markdown table with "
+                       "sample_id, vessel, kind (add/mix/delay) and relevant material, volume_ul, single_dispense, "
+                       "reps, reuse_previous_tip, seconds columns; keep chronological row order. "
+                       "Use separate dilution and print tables with sample_id, stock, well, factor, "
+                       "preparation_volume_ul, stock_ul, water_ul; and sample_id, source_well, positions, "
+                       "droplet_volume_ul, layers, drying_interval_s, pre_stage_delay_s respectively. "
+                       "Do not include a batch heating schedule. All values must be explicitly supplied.\n")
         else:
             prompt += ("\nPLAIN PLAN INTERFACE\nThe plan string is ordinary prose or a scientific table. State each factor-to-plate-well and "
                        "plate-well-to-paper-position association explicitly, preparation and drop volumes with units, drops per position and replicates. "

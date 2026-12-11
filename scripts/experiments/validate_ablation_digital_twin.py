@@ -46,6 +46,11 @@ sys.addaudithook(_deny_network)
 
 
 def fixture_plan(target: dict, schema: bool) -> str:
+    if study.REQUEST_SET == 'synthesis_v4':
+        if schema:
+            return json.dumps(target)
+        from src.agents.dye_demo.component_ablation.v4_workflow import plain_v4_plan
+        return plain_v4_plan(target)
     samples = [dict(factor=f, well=w, preparation_volume_ul=target['preparation_volume_ul'],
                     stock_ul=target['preparation_volume_ul']/f,
                     water_ul=target['preparation_volume_ul']-target['preparation_volume_ul']/f,
@@ -84,7 +89,7 @@ def worker(spec_path: Path) -> int:
     checks={};limit=None
     def call(tool_name,**arguments):return json.loads(instance.dispatch(bound,tool_name,arguments))
     if spec['part']==1:
-        if spec['components']['skills']:checks['skills_available']=call('read_skill',name='nanoparticle-workflow')['found']
+        if spec['components']['skills']:checks['skills_available']=call('read_skill',name='nanoparticle-synthesis' if study.REQUEST_SET=='synthesis_v4' else 'nanoparticle-workflow')['found']
         if not spec['components']['tools']:
             checks['tools_unavailable']='error' in call('generate_protocol')
             limit='execution_tools_removed'
@@ -202,7 +207,10 @@ def main(argv=None) -> int:
             resources=reproduction_checks(p1,p2) if expected else None
             correct=[]
             for p in parts:
-                correct.append(study.scientific_checks(compile_plan(p['configuration']),load_config(base),targets[e])['checks']['scientific_correctness'] if p.get('executed') else None)
+                from src.agents.dye_demo.component_ablation.workflow_api import compile_v3_plan, is_v3_config
+                cfg = p.get('configuration') or {}
+                compiled = compile_v3_plan(cfg) if is_v3_config(cfg) else compile_plan(cfg)
+                correct.append(study.scientific_checks(compiled,load_config(base),targets[e])['checks']['scientific_correctness'] if p.get('executed') else None)
             reproduced=bool(p1.get('protocol_sha256') and p1.get('protocol_sha256')==p2.get('protocol_sha256'))
             one_env=all(p.get('python_executable')==interpreter for p in parts)
             ok=all(p['check_passed'] for p in parts) and one_env and p1.get('pid')!=p2.get('pid')

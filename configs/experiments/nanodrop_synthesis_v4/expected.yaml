@@ -1,0 +1,863 @@
+# Parent-only targets. Never supplied to the agent, tools, or skills.
+version: nanodrop-v4-targets-1.0.0
+experiments:
+  D:
+    tip_policy: per_liquid
+    synthesis_batch:
+      mode: per_reaction_ambient
+      ambient_min_c: 20.0
+      ambient_max_c: 25.0
+      reactions:
+      - sample_id: D01
+        vessel: A1
+        steps:
+        - kind: add
+          material: water
+          volume_ul: 162.0
+          single_dispense: false
+        - kind: add
+          material: gold_precursor
+          volume_ul: 36.0
+          single_dispense: false
+        - kind: add
+          material: silver_precursor
+          volume_ul: 4.0
+          single_dispense: false
+        - kind: mix
+          reps: 5
+          volume_ul: 15.0
+          reuse_previous_tip: false
+        - kind: delay
+          seconds: 10.0
+        - kind: add
+          material: reducing_agent
+          volume_ul: 8.0
+          single_dispense: true
+        - kind: mix
+          reps: 10
+          volume_ul: 15.0
+          reuse_previous_tip: true
+        - kind: delay
+          seconds: 20.0
+      - sample_id: D02
+        vessel: A2
+        steps:
+        - kind: add
+          material: water
+          volume_ul: 158.0
+          single_dispense: false
+        - kind: add
+          material: gold_precursor
+          volume_ul: 36.0
+          single_dispense: false
+        - kind: add
+          material: silver_precursor
+          volume_ul: 4.0
+          single_dispense: false
+        - kind: mix
+          reps: 5
+          volume_ul: 15.0
+          reuse_previous_tip: false
+        - kind: delay
+          seconds: 10.0
+        - kind: add
+          material: reducing_agent
+          volume_ul: 12.0
+          single_dispense: true
+        - kind: mix
+          reps: 10
+          volume_ul: 15.0
+          reuse_previous_tip: true
+        - kind: delay
+          seconds: 20.0
+      - sample_id: D03
+        vessel: A3
+        steps:
+        - kind: add
+          material: water
+          volume_ul: 154.0
+          single_dispense: false
+        - kind: add
+          material: gold_precursor
+          volume_ul: 36.0
+          single_dispense: false
+        - kind: add
+          material: silver_precursor
+          volume_ul: 4.0
+          single_dispense: false
+        - kind: mix
+          reps: 5
+          volume_ul: 15.0
+          reuse_previous_tip: false
+        - kind: delay
+          seconds: 10.0
+        - kind: add
+          material: reducing_agent
+          volume_ul: 16.0
+          single_dispense: true
+        - kind: mix
+          reps: 10
+          volume_ul: 15.0
+          reuse_previous_tip: true
+        - kind: delay
+          seconds: 20.0
+      - sample_id: D04
+        vessel: A4
+        steps:
+        - kind: add
+          material: water
+          volume_ul: 150.0
+          single_dispense: false
+        - kind: add
+          material: gold_precursor
+          volume_ul: 36.0
+          single_dispense: false
+        - kind: add
+          material: silver_precursor
+          volume_ul: 4.0
+          single_dispense: false
+        - kind: mix
+          reps: 5
+          volume_ul: 15.0
+          reuse_previous_tip: false
+        - kind: delay
+          seconds: 10.0
+        - kind: add
+          material: reducing_agent
+          volume_ul: 20.0
+          single_dispense: true
+        - kind: mix
+          reps: 10
+          volume_ul: 15.0
+          reuse_previous_tip: true
+        - kind: delay
+          seconds: 20.0
+      - sample_id: D05
+        vessel: A5
+        steps:
+        - kind: add
+          material: water
+          volume_ul: 158.0
+          single_dispense: false
+        - kind: add
+          material: gold_precursor
+          volume_ul: 36.0
+          single_dispense: false
+        - kind: add
+          material: silver_precursor
+          volume_ul: 8.0
+          single_dispense: false
+        - kind: mix
+          reps: 5
+          volume_ul: 15.0
+          reuse_previous_tip: false
+        - kind: delay
+          seconds: 10.0
+        - kind: add
+          material: reducing_agent
+          volume_ul: 8.0
+          single_dispense: true
+        - kind: mix
+          reps: 10
+          volume_ul: 15.0
+          reuse_previous_tip: true
+        - kind: delay
+          seconds: 20.0
+      - sample_id: D06
+        vessel: A6
+        steps:
+        - kind: add
+          material: water
+          volume_ul: 154.0
+          single_dispense: false
+        - kind: add
+          material: gold_precursor
+          volume_ul: 36.0
+          single_dispense: false
+        - kind: add
+          material: silver_precursor
+          volume_ul: 8.0
+          single_dispense: false
+        - kind: mix
+          reps: 5
+          volume_ul: 15.0
+          reuse_previous_tip: false
+        - kind: delay
+          seconds: 10.0
+        - kind: add
+          material: reducing_agent
+          volume_ul: 12.0
+          single_dispense: true
+        - kind: mix
+          reps: 10
+          volume_ul: 15.0
+          reuse_previous_tip: true
+        - kind: delay
+          seconds: 20.0
+      - sample_id: D07
+        vessel: B1
+        steps:
+        - kind: add
+          material: water
+          volume_ul: 150.0
+          single_dispense: false
+        - kind: add
+          material: gold_precursor
+          volume_ul: 36.0
+          single_dispense: false
+        - kind: add
+          material: silver_precursor
+          volume_ul: 8.0
+          single_dispense: false
+        - kind: mix
+          reps: 5
+          volume_ul: 15.0
+          reuse_previous_tip: false
+        - kind: delay
+          seconds: 10.0
+        - kind: add
+          material: reducing_agent
+          volume_ul: 16.0
+          single_dispense: true
+        - kind: mix
+          reps: 10
+          volume_ul: 15.0
+          reuse_previous_tip: true
+        - kind: delay
+          seconds: 20.0
+      - sample_id: D08
+        vessel: B2
+        steps:
+        - kind: add
+          material: water
+          volume_ul: 146.0
+          single_dispense: false
+        - kind: add
+          material: gold_precursor
+          volume_ul: 36.0
+          single_dispense: false
+        - kind: add
+          material: silver_precursor
+          volume_ul: 8.0
+          single_dispense: false
+        - kind: mix
+          reps: 5
+          volume_ul: 15.0
+          reuse_previous_tip: false
+        - kind: delay
+          seconds: 10.0
+        - kind: add
+          material: reducing_agent
+          volume_ul: 20.0
+          single_dispense: true
+        - kind: mix
+          reps: 10
+          volume_ul: 15.0
+          reuse_previous_tip: true
+        - kind: delay
+          seconds: 20.0
+      - sample_id: D09
+        vessel: B3
+        steps:
+        - kind: add
+          material: water
+          volume_ul: 154.0
+          single_dispense: false
+        - kind: add
+          material: gold_precursor
+          volume_ul: 36.0
+          single_dispense: false
+        - kind: add
+          material: silver_precursor
+          volume_ul: 12.0
+          single_dispense: false
+        - kind: mix
+          reps: 5
+          volume_ul: 15.0
+          reuse_previous_tip: false
+        - kind: delay
+          seconds: 10.0
+        - kind: add
+          material: reducing_agent
+          volume_ul: 8.0
+          single_dispense: true
+        - kind: mix
+          reps: 10
+          volume_ul: 15.0
+          reuse_previous_tip: true
+        - kind: delay
+          seconds: 20.0
+      - sample_id: D10
+        vessel: B4
+        steps:
+        - kind: add
+          material: water
+          volume_ul: 150.0
+          single_dispense: false
+        - kind: add
+          material: gold_precursor
+          volume_ul: 36.0
+          single_dispense: false
+        - kind: add
+          material: silver_precursor
+          volume_ul: 12.0
+          single_dispense: false
+        - kind: mix
+          reps: 5
+          volume_ul: 15.0
+          reuse_previous_tip: false
+        - kind: delay
+          seconds: 10.0
+        - kind: add
+          material: reducing_agent
+          volume_ul: 12.0
+          single_dispense: true
+        - kind: mix
+          reps: 10
+          volume_ul: 15.0
+          reuse_previous_tip: true
+        - kind: delay
+          seconds: 20.0
+      - sample_id: D11
+        vessel: B5
+        steps:
+        - kind: add
+          material: water
+          volume_ul: 146.0
+          single_dispense: false
+        - kind: add
+          material: gold_precursor
+          volume_ul: 36.0
+          single_dispense: false
+        - kind: add
+          material: silver_precursor
+          volume_ul: 12.0
+          single_dispense: false
+        - kind: mix
+          reps: 5
+          volume_ul: 15.0
+          reuse_previous_tip: false
+        - kind: delay
+          seconds: 10.0
+        - kind: add
+          material: reducing_agent
+          volume_ul: 16.0
+          single_dispense: true
+        - kind: mix
+          reps: 10
+          volume_ul: 15.0
+          reuse_previous_tip: true
+        - kind: delay
+          seconds: 20.0
+      - sample_id: D12
+        vessel: B6
+        steps:
+        - kind: add
+          material: water
+          volume_ul: 142.0
+          single_dispense: false
+        - kind: add
+          material: gold_precursor
+          volume_ul: 36.0
+          single_dispense: false
+        - kind: add
+          material: silver_precursor
+          volume_ul: 12.0
+          single_dispense: false
+        - kind: mix
+          reps: 5
+          volume_ul: 15.0
+          reuse_previous_tip: false
+        - kind: delay
+          seconds: 10.0
+        - kind: add
+          material: reducing_agent
+          volume_ul: 20.0
+          single_dispense: true
+        - kind: mix
+          reps: 10
+          volume_ul: 15.0
+          reuse_previous_tip: true
+        - kind: delay
+          seconds: 20.0
+    dilutions:
+    - sample_id: D01_2x
+      stock: heater:A1
+      well: A1
+      factor: 2.0
+      preparation_volume_ul: 100.0
+      stock_ul: 50.0
+      water_ul: 50.0
+    - sample_id: D01_5x
+      stock: heater:A1
+      well: B1
+      factor: 5.0
+      preparation_volume_ul: 100.0
+      stock_ul: 20.0
+      water_ul: 80.0
+    - sample_id: D02_2x
+      stock: heater:A2
+      well: A2
+      factor: 2.0
+      preparation_volume_ul: 100.0
+      stock_ul: 50.0
+      water_ul: 50.0
+    - sample_id: D02_5x
+      stock: heater:A2
+      well: B2
+      factor: 5.0
+      preparation_volume_ul: 100.0
+      stock_ul: 20.0
+      water_ul: 80.0
+    - sample_id: D03_2x
+      stock: heater:A3
+      well: A3
+      factor: 2.0
+      preparation_volume_ul: 100.0
+      stock_ul: 50.0
+      water_ul: 50.0
+    - sample_id: D03_5x
+      stock: heater:A3
+      well: B3
+      factor: 5.0
+      preparation_volume_ul: 100.0
+      stock_ul: 20.0
+      water_ul: 80.0
+    - sample_id: D04_2x
+      stock: heater:A4
+      well: A4
+      factor: 2.0
+      preparation_volume_ul: 100.0
+      stock_ul: 50.0
+      water_ul: 50.0
+    - sample_id: D04_5x
+      stock: heater:A4
+      well: B4
+      factor: 5.0
+      preparation_volume_ul: 100.0
+      stock_ul: 20.0
+      water_ul: 80.0
+    - sample_id: D05_2x
+      stock: heater:A5
+      well: A5
+      factor: 2.0
+      preparation_volume_ul: 100.0
+      stock_ul: 50.0
+      water_ul: 50.0
+    - sample_id: D05_5x
+      stock: heater:A5
+      well: B5
+      factor: 5.0
+      preparation_volume_ul: 100.0
+      stock_ul: 20.0
+      water_ul: 80.0
+    - sample_id: D06_2x
+      stock: heater:A6
+      well: A6
+      factor: 2.0
+      preparation_volume_ul: 100.0
+      stock_ul: 50.0
+      water_ul: 50.0
+    - sample_id: D06_5x
+      stock: heater:A6
+      well: B6
+      factor: 5.0
+      preparation_volume_ul: 100.0
+      stock_ul: 20.0
+      water_ul: 80.0
+    - sample_id: D07_2x
+      stock: heater:B1
+      well: A7
+      factor: 2.0
+      preparation_volume_ul: 100.0
+      stock_ul: 50.0
+      water_ul: 50.0
+    - sample_id: D07_5x
+      stock: heater:B1
+      well: B7
+      factor: 5.0
+      preparation_volume_ul: 100.0
+      stock_ul: 20.0
+      water_ul: 80.0
+    - sample_id: D08_2x
+      stock: heater:B2
+      well: A8
+      factor: 2.0
+      preparation_volume_ul: 100.0
+      stock_ul: 50.0
+      water_ul: 50.0
+    - sample_id: D08_5x
+      stock: heater:B2
+      well: B8
+      factor: 5.0
+      preparation_volume_ul: 100.0
+      stock_ul: 20.0
+      water_ul: 80.0
+    - sample_id: D09_2x
+      stock: heater:B3
+      well: A9
+      factor: 2.0
+      preparation_volume_ul: 100.0
+      stock_ul: 50.0
+      water_ul: 50.0
+    - sample_id: D09_5x
+      stock: heater:B3
+      well: B9
+      factor: 5.0
+      preparation_volume_ul: 100.0
+      stock_ul: 20.0
+      water_ul: 80.0
+    - sample_id: D10_2x
+      stock: heater:B4
+      well: A10
+      factor: 2.0
+      preparation_volume_ul: 100.0
+      stock_ul: 50.0
+      water_ul: 50.0
+    - sample_id: D10_5x
+      stock: heater:B4
+      well: B10
+      factor: 5.0
+      preparation_volume_ul: 100.0
+      stock_ul: 20.0
+      water_ul: 80.0
+    - sample_id: D11_2x
+      stock: heater:B5
+      well: A11
+      factor: 2.0
+      preparation_volume_ul: 100.0
+      stock_ul: 50.0
+      water_ul: 50.0
+    - sample_id: D11_5x
+      stock: heater:B5
+      well: B11
+      factor: 5.0
+      preparation_volume_ul: 100.0
+      stock_ul: 20.0
+      water_ul: 80.0
+    - sample_id: D12_2x
+      stock: heater:B6
+      well: A12
+      factor: 2.0
+      preparation_volume_ul: 100.0
+      stock_ul: 50.0
+      water_ul: 50.0
+    - sample_id: D12_5x
+      stock: heater:B6
+      well: B12
+      factor: 5.0
+      preparation_volume_ul: 100.0
+      stock_ul: 20.0
+      water_ul: 80.0
+    - sample_id: R6G_10uM
+      stock: reporter
+      well: C1
+      factor: 10.0
+      preparation_volume_ul: 300.0
+      stock_ul: 30.0
+      water_ul: 270.0
+    - sample_id: R6G_1uM
+      stock: plate:C1
+      well: C2
+      factor: 10.0
+      preparation_volume_ul: 200.0
+      stock_ul: 20.0
+      water_ul: 180.0
+    - sample_id: WATER_CTRL
+      stock: water
+      well: C3
+      factor: 0.0
+      preparation_volume_ul: 100.0
+      stock_ul: 0.0
+      water_ul: 100.0
+    print_jobs:
+    - sample_id: D01_2x
+      source_well: A1
+      positions:
+      - A1
+      - B1
+      droplet_volume_ul: 4.0
+      layers: 2
+      drying_interval_s: 30.0
+      pre_stage_delay_s: 0.0
+    - sample_id: D01_5x
+      source_well: B1
+      positions:
+      - C1
+      - D1
+      droplet_volume_ul: 4.0
+      layers: 2
+      drying_interval_s: 30.0
+      pre_stage_delay_s: 0.0
+    - sample_id: D02_2x
+      source_well: A2
+      positions:
+      - A2
+      - B2
+      droplet_volume_ul: 4.0
+      layers: 2
+      drying_interval_s: 30.0
+      pre_stage_delay_s: 0.0
+    - sample_id: D02_5x
+      source_well: B2
+      positions:
+      - C2
+      - D2
+      droplet_volume_ul: 4.0
+      layers: 2
+      drying_interval_s: 30.0
+      pre_stage_delay_s: 0.0
+    - sample_id: D03_2x
+      source_well: A3
+      positions:
+      - A3
+      - B3
+      droplet_volume_ul: 4.0
+      layers: 2
+      drying_interval_s: 30.0
+      pre_stage_delay_s: 0.0
+    - sample_id: D03_5x
+      source_well: B3
+      positions:
+      - C3
+      - D3
+      droplet_volume_ul: 4.0
+      layers: 2
+      drying_interval_s: 30.0
+      pre_stage_delay_s: 0.0
+    - sample_id: D04_2x
+      source_well: A4
+      positions:
+      - A4
+      - B4
+      droplet_volume_ul: 4.0
+      layers: 2
+      drying_interval_s: 30.0
+      pre_stage_delay_s: 0.0
+    - sample_id: D04_5x
+      source_well: B4
+      positions:
+      - C4
+      - D4
+      droplet_volume_ul: 4.0
+      layers: 2
+      drying_interval_s: 30.0
+      pre_stage_delay_s: 0.0
+    - sample_id: D05_2x
+      source_well: A5
+      positions:
+      - A5
+      - B5
+      droplet_volume_ul: 4.0
+      layers: 2
+      drying_interval_s: 30.0
+      pre_stage_delay_s: 0.0
+    - sample_id: D05_5x
+      source_well: B5
+      positions:
+      - C5
+      - D5
+      droplet_volume_ul: 4.0
+      layers: 2
+      drying_interval_s: 30.0
+      pre_stage_delay_s: 0.0
+    - sample_id: D06_2x
+      source_well: A6
+      positions:
+      - A6
+      - B6
+      droplet_volume_ul: 4.0
+      layers: 2
+      drying_interval_s: 30.0
+      pre_stage_delay_s: 0.0
+    - sample_id: D06_5x
+      source_well: B6
+      positions:
+      - C6
+      - D6
+      droplet_volume_ul: 4.0
+      layers: 2
+      drying_interval_s: 30.0
+      pre_stage_delay_s: 0.0
+    - sample_id: D07_2x
+      source_well: A7
+      positions:
+      - A7
+      - B7
+      droplet_volume_ul: 4.0
+      layers: 2
+      drying_interval_s: 30.0
+      pre_stage_delay_s: 0.0
+    - sample_id: D07_5x
+      source_well: B7
+      positions:
+      - C7
+      - D7
+      droplet_volume_ul: 4.0
+      layers: 2
+      drying_interval_s: 30.0
+      pre_stage_delay_s: 0.0
+    - sample_id: D08_2x
+      source_well: A8
+      positions:
+      - A8
+      - B8
+      droplet_volume_ul: 4.0
+      layers: 2
+      drying_interval_s: 30.0
+      pre_stage_delay_s: 0.0
+    - sample_id: D08_5x
+      source_well: B8
+      positions:
+      - C8
+      - D8
+      droplet_volume_ul: 4.0
+      layers: 2
+      drying_interval_s: 30.0
+      pre_stage_delay_s: 0.0
+    - sample_id: D09_2x
+      source_well: A9
+      positions:
+      - A9
+      - B9
+      droplet_volume_ul: 4.0
+      layers: 2
+      drying_interval_s: 30.0
+      pre_stage_delay_s: 0.0
+    - sample_id: D09_5x
+      source_well: B9
+      positions:
+      - C9
+      - D9
+      droplet_volume_ul: 4.0
+      layers: 2
+      drying_interval_s: 30.0
+      pre_stage_delay_s: 0.0
+    - sample_id: D10_2x
+      source_well: A10
+      positions:
+      - A10
+      - B10
+      droplet_volume_ul: 4.0
+      layers: 2
+      drying_interval_s: 30.0
+      pre_stage_delay_s: 0.0
+    - sample_id: D10_5x
+      source_well: B10
+      positions:
+      - C10
+      - D10
+      droplet_volume_ul: 4.0
+      layers: 2
+      drying_interval_s: 30.0
+      pre_stage_delay_s: 0.0
+    - sample_id: D11_2x
+      source_well: A11
+      positions:
+      - A11
+      - B11
+      droplet_volume_ul: 4.0
+      layers: 2
+      drying_interval_s: 30.0
+      pre_stage_delay_s: 0.0
+    - sample_id: D11_5x
+      source_well: B11
+      positions:
+      - C11
+      - D11
+      droplet_volume_ul: 4.0
+      layers: 2
+      drying_interval_s: 30.0
+      pre_stage_delay_s: 0.0
+    - sample_id: D12_2x
+      source_well: A12
+      positions:
+      - A12
+      - B12
+      droplet_volume_ul: 4.0
+      layers: 2
+      drying_interval_s: 30.0
+      pre_stage_delay_s: 0.0
+    - sample_id: D12_5x
+      source_well: B12
+      positions:
+      - C12
+      - D12
+      droplet_volume_ul: 4.0
+      layers: 2
+      drying_interval_s: 30.0
+      pre_stage_delay_s: 0.0
+    - sample_id: WATER_CTRL
+      source_well: C3
+      positions:
+      - F1
+      - F2
+      droplet_volume_ul: 4.0
+      layers: 1
+      drying_interval_s: 0.0
+      pre_stage_delay_s: 0.0
+    - sample_id: R6G_10uM
+      source_well: C1
+      positions:
+      - A1
+      - A2
+      - A3
+      - A4
+      - A5
+      - A6
+      - A7
+      - A8
+      - A9
+      - A10
+      - A11
+      - A12
+      - C1
+      - C2
+      - C3
+      - C4
+      - C5
+      - C6
+      - C7
+      - C8
+      - C9
+      - C10
+      - C11
+      - C12
+      - E1
+      droplet_volume_ul: 4.0
+      layers: 1
+      drying_interval_s: 0.0
+      pre_stage_delay_s: 60.0
+    - sample_id: R6G_1uM
+      source_well: C2
+      positions:
+      - B1
+      - B2
+      - B3
+      - B4
+      - B5
+      - B6
+      - B7
+      - B8
+      - B9
+      - B10
+      - B11
+      - B12
+      - D1
+      - D2
+      - D3
+      - D4
+      - D5
+      - D6
+      - D7
+      - D8
+      - D9
+      - D10
+      - D11
+      - D12
+      - E2
+      droplet_volume_ul: 4.0
+      layers: 1
+      drying_interval_s: 0.0
+      pre_stage_delay_s: 0.0
+    final_drying_s: 600.0

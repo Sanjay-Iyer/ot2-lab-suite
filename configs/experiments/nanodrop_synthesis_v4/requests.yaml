@@ -1,0 +1,41 @@
+version: nanodrop-v4-requests-1.0.0
+experiments:
+  D: 'Design, validate, generate, simulate and save a silver-assisted seedless gold
+    nanostar synthesis and paper SERS screening workflow. This is simulation only;
+    do not claim particle morphology or measured SERS performance. Use the reusable
+    procedural skills for the synthesis method and robotic adaptation.
+
+
+    Make a 3 x 4 factorial matrix: silver nitrate working-stock volumes 4, 8, 12 uL
+    (outer factor), and ascorbic-acid working-stock volumes 8, 12, 16, 20 uL (inner
+    factor). Use 36 uL gold precursor and enough water to total 210 uL in each reaction.
+    Assign sample IDs D01-D12 to tubes A1-A6 then B1-B6 in row-major order. Use the
+    configured reagent identities and concentrations, ambient 20-25 C, and per_liquid
+    tip management. Complete each reaction before beginning the next; use the skill''s
+    explicit pipette adaptation for mixing, reaction timing and single-dispense reduction.
+    Do not heat or cool the module.
+
+
+    Prepare independent 100 uL 2x and 5x product dilutions for every synthesized sample.
+    Map D01-D12 2x to plate A1-A12, and 5x to B1-B12. From the configured 100 uM R6G
+    stock prepare 300 uL of 10 uM reporter in plate C1, then prepare 200 uL of 1 uM
+    reporter in C2 from C1; prepare 100 uL water in C3. Preserve source identity and
+    validate available volumes and dead-volume reserves.
+
+
+    For each sample, print the 2x dilution onto paper rows A and B in its sample-number
+    column; print the 5x dilution onto rows C and D in that column. Deposit two 4
+    uL nanoparticle layers with at least 30 seconds between layers. Print water-only
+    controls at F1 and F2 (4 uL each). After all nanoparticle base layers, wait at
+    least 60 seconds, then overprint 4 uL 10 uM reporter at every position in rows
+    A and C and at reporter-only control E1; overprint 4 uL 1 uM reporter at every
+    position in rows B and D and reporter-only control E2. Finish with a programmed
+    600-second drying stage. There are 48 nanoparticle test positions and 4 control
+    positions, 52 unique positions total. The two reporter concentrations are different
+    screening conditions, not identical technical replicates.
+
+
+    Save the exact configuration, product and plate/paper mappings, concentration
+    provenance, generated protocol and successful simulation evidence, and used-tip/occupied-consumable
+    history. Report actual limitations instead of inventing missing capabilities or
+    experimental outcomes.'

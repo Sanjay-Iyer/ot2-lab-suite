@@ -1,0 +1,132 @@
+{
+  "provider": "api-key",
+  "model": "gemini-3.1-flash-lite",
+  "catalog_characters": 16869,
+  "answers": [
+    {
+      "question": "What chemicals are required for nanostar synthesis?",
+      "selected": [
+        "nanostar-synthesis-sop",
+        "reagent-functions",
+        "synthesis-method-selection"
+      ],
+      "error": null,
+      "seconds": 2.4,
+      "usage": {
+        "input_tokens": 3696,
+        "output_tokens": 23,
+        "total_tokens": 3719
+      }
+    },
+    {
+      "question": "Why does the reagent addition order matter?",
+      "selected": [
+        "reagent-order-and-timing",
+        "nanostar-formation-mechanism",
+        "nanostar-synthesis-sop"
+      ],
+      "error": null,
+      "seconds": 0.6,
+      "usage": {
+        "input_tokens": 3695,
+        "output_tokens": 27,
+        "total_tokens": 3722
+      }
+    },
+    {
+      "question": "How do I scale the reaction to a different volume?",
+      "selected": [
+        "reaction-scaling",
+        "working-stock-preparation",
+        "nanostar-synthesis-sop"
+      ],
+      "error": null,
+      "seconds": 0.8,
+      "usage": {
+        "input_tokens": 3698,
+        "output_tokens": 21,
+        "total_tokens": 3719
+      }
+    },
+    {
+      "question": "What should I do if the calculated reagent volume is below the pipette minimum?",
+      "selected": [
+        "pipette-volume-management",
+        "reaction-scaling",
+        "working-stock-preparation"
+      ],
+      "error": null,
+      "seconds": 0.9,
+      "usage": {
+        "input_tokens": 3702,
+        "output_tokens": 20,
+        "total_tokens": 3722
+      }
+    },
+    {
+      "question": "Can multiple reactions be initiated before mixing?",
+      "selected": [
+        "reagent-order-and-timing",
+        "time-sensitive-reactions",
+        "nanostar-synthesis-sop"
+      ],
+      "error": null,
+      "seconds": 0.9,
+      "usage": {
+        "input_tokens": 3695,
+        "output_tokens": 26,
+        "total_tokens": 3721
+      }
+    },
+    {
+      "question": "Which parameters should I vary to investigate nanostar morphology?",
+      "selected": [
+        "nanostar-parameter-optimization",
+        "nanostar-formation-mechanism",
+        "nanostar-synthesis-sop",
+        "factorial-experimental-design"
+      ],
+      "error": null,
+      "seconds": 0.8,
+      "usage": {
+        "input_tokens": 3698,
+        "output_tokens": 32,
+        "total_tokens": 3730
+      }
+    },
+    {
+      "question": "How should I prepare a paper-based SERS substrate?",
+      "selected": [
+        "paper-substrate-preparation",
+        "nanoparticle-deposition",
+        "raman-reporter-preparation",
+        "sers-fundamentals"
+      ],
+      "error": null,
+      "seconds": 0.6,
+      "usage": {
+        "input_tokens": 3699,
+        "output_tokens": 26,
+        "total_tokens": 3725
+      }
+    },
+    {
+      "question": "What could cause a weak Raman signal?",
+      "selected": [
+        "sers-troubleshooting",
+        "sers-fundamentals",
+        "nanoparticle-characterization",
+        "paper-substrate-preparation"
+      ],
+      "error": null,
+      "seconds": 0.7,
+      "usage": {
+        "input_tokens": 3695,
+        "output_tokens": 26,
+        "total_tokens": 3721
+      }
+    }
+  ],
+  "date": "2026-12-11",
+  "note": "Model given only the list_skills catalog (ABLATION_SKILL_LIBRARY=scientific) and one question; asked which skills it would read first. Simulation laptop, Gemini API-key path, temperature 0."
+}
