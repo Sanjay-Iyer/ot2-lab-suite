@@ -67,6 +67,15 @@ class HistoryQuery:
 
 def summarize(config: dict[str, Any]) -> str:
     """One line a scientist recognises the run by."""
+    workflow=config.get('v4_workflow') or config.get('v3_workflow')
+    if workflow:
+        reactions=(workflow.get('synthesis_batch') or {}).get('reactions',[])
+        preparations=workflow.get('dilutions',[]);jobs=workflow.get('print_jobs',[])
+        positions={position for job in jobs for position in job['positions']}
+        deposits=sum(len(job['positions'])*job['layers'] for job in jobs)
+        return (f"{len(reactions)} synthesis reactions; {len(preparations)} prepared wells; "
+                f"printed {deposits} deposits on {len(positions)} paper positions; "
+                f"tip policy: {(config.get('tips') or {}).get('policy')}")
     plan = build_plan(config)
     parts = []
     if plan.synthesis:

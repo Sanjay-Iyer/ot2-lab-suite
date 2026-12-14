@@ -532,6 +532,7 @@ def main(argv: list[str] | None = None, *, bootstrap_import_seconds: float | Non
     parser.add_argument("--profile", type=Path, default=Path("configs/home/agent.yaml"))
     parser.add_argument("--output", type=Path, default=None)
     parser.add_argument("--figures", action="store_true", help="Opt in to PNG/SVG figure generation; data/log/CSV/JSON/XLSX exports are always produced.")
+    parser.add_argument('--debug-llm',action='store_true',help='Capture sanitized LLM transport and processing diagnostics without changing generation settings.')
     parser.add_argument("--conditions", nargs="+", default=["01_control"], choices=[*CONDITIONS, "all"])
     parser.add_argument("--allow-ablations", action="store_true", help="Explicitly enable non-control conditions in a future study.")
     parser.add_argument("--control-reference", type=Path, default=None,
@@ -649,6 +650,7 @@ def main(argv: list[str] | None = None, *, bootstrap_import_seconds: float | Non
     write_json(pacing_state, {"last_request_epoch": None, "last_request_at": None})
     start = time.perf_counter()
     manifest = {"run_id": run_id, "started_at": now(), "finished_at": None, "harness_version": HARNESS_VERSION,
+                "debug_llm": args.debug_llm,
                 "evaluator_version": EVALUATOR_VERSION, "environment_label": profile.get("session_label"),
                 "provider": Config.get_llm_provider(), "model": Config.get_gemini_model(), "temperature": temperature,
                 "generation_settings": {"temperature": temperature, "sdk_max_retries": 0, "wrapper_max_retries": args.max_retries,
@@ -702,7 +704,8 @@ def main(argv: list[str] | None = None, *, bootstrap_import_seconds: float | Non
     try:
         shared_client=prepare_batch(root/'startup',temperature=temperature,max_retries=args.max_retries,
             llm_timeout=args.llm_timeout,initialization_timeout=args.initialization_timeout,
-            base=base,expected=expected,modular=modular,figures=args.figures,execution_mode=args.execution_mode)
+            base=base,expected=expected,modular=modular,figures=args.figures,execution_mode=args.execution_mode,
+            **({'debug_llm':True} if args.debug_llm else {}))
     except (ReadinessError,OSError) as exc:
         manifest.update(finished_at=now(),complete_success=False,total_runtime_seconds=time.perf_counter()-start,
                         initialization_passed=False,first_failure_stage='batch_initialization',error_origin='infrastructure_or_environment',
@@ -773,6 +776,9 @@ def main(argv: list[str] | None = None, *, bootstrap_import_seconds: float | Non
                         "starting_config": str(snapshot), "memory_directory": str(memory), "simulator": simulator,
                         "temperature": temperature, "max_turns": args.max_turns, "max_retries": args.max_retries,
                         "request_interval": args.request_interval, "llm_timeout": args.llm_timeout}
+                if args.debug_llm:
+                    spec['debug_llm']=True
+                    spec['debug_model_display_name']=args.model or profile.get('model')
                 spec['execution_mode']=args.execution_mode
                 spec["request_pacing_state"] = str(pacing_state)
                 spec["network_diagnostics_enabled"] = True
@@ -780,6 +786,9 @@ def main(argv: list[str] | None = None, *, bootstrap_import_seconds: float | Non
                     spec["study"] = "modular"  # no expected target, experiment parameters, index or fixture path in Part 2
                     spec["resource_memory"] = True
                 print(f"{experiment_label+' ' if modular else ''}{condition} trial {trial_number} Part {part}: starting fresh session ({args.execution_mode})", flush=True)
+                if args.debug_llm and part==2:
+                    from .llm_debug import trial_transition
+                    trial_transition(trial,parts[0],spec,phase='before_part2')
                 result = launch_part(spec,shared_client=shared_client) if args.execution_mode=='persistent' else launch_part(spec)
                 if modular:
                     result["modularity"] = study.session_metadata(result, trial / name)
@@ -788,6 +797,8 @@ def main(argv: list[str] | None = None, *, bootstrap_import_seconds: float | Non
                     result["evaluation"] = evaluate_session(result, base, trial / name)
                 write_json(trial / name / "results.json", result)
                 parts.append(result)
+                if args.debug_llm and part==2:
+                    trial_transition(trial,parts[0],spec,second=result,phase='after_part2')
                 manifest["attempts"].append({"condition": condition, "trial": trial_number, "part": part,
                     "session_id": spec["session_id"], "pid": result.get("pid"), "folder": str((trial / name).relative_to(root)),
                     "started_at": result.get("started_at"), "finished_at": result.get("finished_at"),
@@ -827,6 +838,8 @@ def main(argv: list[str] | None = None, *, bootstrap_import_seconds: float | Non
             comparison["trial_timing"] = {"trial_id": trial_id, "started_at": trial_start, "finished_at": now(),
                                           "total_runtime_seconds": time.perf_counter() - trial_timer}
             write_json(trial / "comparison.json", comparison)
+            if args.debug_llm:
+                trial_transition(trial,parts[0],spec,second=parts[1],phase='evaluated',comparison=comparison)
             success &= comparison["complete_success"] is True
             rows.append({"condition": condition, "trial": trial_number,
                          "part1_scientific": comparison["scientific_correctness"]["part1"],

@@ -54,7 +54,7 @@ class ModelBroker:
         model=self.shared.model
         try:
             while not self.closed:
-                request=receive(connection);operation=request['operation'];session=request.get('session_id')
+                request=receive(connection);operation=request['operation'];session=request.get('session_id');debug=None
                 try:
                     if operation=='settings':
                         response=dict(settings={key:getattr(self.shared.model,key,None) for key in GENERATION_FIELDS},
@@ -69,8 +69,18 @@ class ModelBroker:
                         started=time.perf_counter()
                         messages=messages_from_dict(request['messages'])
                         self.events.emit('broker_request',session_id_origin=session,message_count=len(messages))
-                        reply=model.invoke(messages)
+                        debug_request=request.get('debug_context')
+                        if debug_request:
+                            from pathlib import Path
+                            from .llm_debug import DebugLog
+                            target=Path(debug_request['directory']).resolve()
+                            if target.name=='debug' and target.is_relative_to(self.events.folder.parent.parent.resolve()):
+                                debug=DebugLog(target,enabled=False)
+                                debug.enabled=True;debug.context=debug_request['session'];debug.request=debug_request['request']
+                            else:print('[llm-debug] Ignored debug directory outside the collection; request continues.',flush=True)
+                        reply=debug.invoke(model,messages) if debug else model.invoke(messages)
                         response={'reply':message_to_dict(reply)}
+                        if debug:response['debug_trace']=debug.trace()
                         self.events.emit('broker_response',session_id_origin=session,seconds=time.perf_counter()-started,http_status=None)
                         del messages,reply
                     else:raise ValueError('Unknown local model operation.')
@@ -78,7 +88,9 @@ class ModelBroker:
                 except Exception as exc:
                     evidence=exception_evidence(exc)
                     self.events.emit('broker_exception',session_id_origin=session,exception=evidence)
-                    send(connection,{'ok':False,'exception':evidence})
+                    failed={'ok':False,'exception':evidence}
+                    if operation=='invoke' and debug:failed['debug_trace']=debug.trace()
+                    send(connection,failed)
                 finally:
                     # Do not retain prompt/response/history across worker sessions.
                     request=None;response=None
@@ -107,6 +119,7 @@ class RemoteClient:
         self.connection=Client(address,family='AF_INET',
                                authkey=bytes.fromhex(os.environ[AUTH_ENV]))
         self.session_id=spec['session_id']
+        self.debug_context=None
         settings=self._call('settings')
         self.remote_model_fields={key:None for key in settings['model_fields']}
         self.client_id=settings['client_id']
@@ -121,6 +134,7 @@ class RemoteClient:
         while not self.connection.poll(5):
             print(f'[llm] Waiting for warm client: {operation}, {time.perf_counter()-started:.1f}s; SDK request timeout remains active.',flush=True)
         response=receive(self.connection)
+        self.debug_trace=response.get('debug_trace')
         if not response['ok']:raise RemoteModelError(response['exception'])
         return response
     def bind_tools(self,tools):
@@ -129,7 +143,9 @@ class RemoteClient:
         return self
     def invoke(self,messages):
         from langchain_core.messages import messages_to_dict, messages_from_dict
-        response=self._call('invoke',messages=messages_to_dict(messages))
+        extra={'debug_context':self.debug_context} if getattr(self,'debug_context',None) else {}
+        response=self._call('invoke',messages=messages_to_dict(messages),**extra)
+        self.debug_trace=response.get('debug_trace')
         return messages_from_dict([response['reply']])[0]
     def close(self):self.connection.close()
     def __del__(self):

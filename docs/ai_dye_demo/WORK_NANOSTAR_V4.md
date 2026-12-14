@@ -11,6 +11,9 @@ identity are diagnostic. See [evaluation criteria and saved-run commands](SCIENT
 for tolerances, separate science/procedure/execution/reproduction outcomes,
 memory verification, and original-versus-updated reports.
 
+Use [`--debug-llm`](LLM_DEBUG.md) to capture sanitized Vertex transport responses,
+SDK/LangChain conversion stages, retries and memory diagnostics on WORK.
+
 ## Scientific reference and scope
 
 The reference is section 2.2 of [Direct SERS Detection of Nucleic Acids in the Presence

@@ -122,6 +122,7 @@ def component_hashes() -> dict[str, Any]:
                 "src/agents/dye_demo/component_ablation/standardized_agent.py",
                 "src/agents/dye_demo/component_ablation/batch_runtime.py",
                 "src/agents/dye_demo/component_ablation/batch_transport.py",
+                "src/agents/dye_demo/component_ablation/llm_debug.py",
                 "src/core/config.py",
                 "src/agents/dye_demo/component_ablation/standardized.py",
                 "src/agents/dye_demo/component_ablation/evaluation_policy.py",

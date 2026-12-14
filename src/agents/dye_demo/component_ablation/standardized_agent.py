@@ -56,6 +56,8 @@ class StandardTools:
         self.build_count = 0
         self.trace_context = {}
         self.available_names = set()
+        from .llm_debug import DebugLog
+        self.debug=DebugLog(folder/'debug',spec,enabled=spec.get('debug_llm',False))
         (folder / "agent_memory").mkdir(exist_ok=True)
         self.resources = VirtualResources(self.trial, events) if resources_active(spec) else None
         self.virtual_consumption = None
@@ -255,12 +257,17 @@ class StandardTools:
         entry, record = pair
         config = load_run(self.operator, entry, self.memory)
         session = record["session"]
-        if not config or digest(normalize(config)) != session.get("configuration_sha256"):
+        config_valid=bool(config) and digest(normalize(config)) == session.get("configuration_sha256")
+        self.debug.event('memory_events',stage='configuration_verification',run=number,passed=config_valid,
+                         expected_configuration_sha256=session.get('configuration_sha256'))
+        if not config_valid:
             raise ValueError("Saved configuration hash does not match its completion evidence.")
         for filename, key in (("protocol.py", "protocol_sha256"), ("config.yaml", "yaml_sha256"),
                               ("simulation.log", "simulation_log_sha256")):
             path = (self.trial / session["artifact_directory"] / filename).resolve()
-            if not path.is_relative_to(self.trial.resolve()) or not path.is_file() or sha_file(path) != session.get(key):
+            valid=path.is_relative_to(self.trial.resolve()) and path.is_file() and sha_file(path)==session.get(key)
+            self.debug.event('memory_events',stage='artifact_verification',run=number,path=str(path),passed=valid,expected_sha256=session.get(key))
+            if not valid:
                 raise ValueError("Original completion artifact is missing or its hash changed: " + filename)
         if self.resources:
             usage = session.get("virtual_consumption")
@@ -271,9 +278,11 @@ class StandardTools:
                 raise ValueError("Saved tip/paper usage does not match the completed protocol.")
             for phase in ("before", "after"):
                 path = (self.trial / session["artifact_directory"] / f"resources_{phase}.json").resolve()
-                if (not path.is_relative_to(self.trial.resolve()) or not path.is_file()
-                        or sha_file(path) != session.get(f"virtual_resources_{phase}_sha256")
-                        or json.loads(path.read_text(encoding="utf-8")) != usage.get(phase)):
+                valid=(path.is_relative_to(self.trial.resolve()) and path.is_file()
+                       and sha_file(path)==session.get(f"virtual_resources_{phase}_sha256")
+                       and json.loads(path.read_text(encoding='utf-8'))==usage.get(phase))
+                self.debug.event('memory_events',stage='consumable_snapshot_verification',run=number,phase=phase,path=str(path),passed=valid)
+                if not valid:
                     raise ValueError("Saved virtual resource snapshot is missing or changed.")
         return entry, record, config
 
@@ -378,6 +387,12 @@ class StandardTools:
         started = time.perf_counter()
         trace = {**self.trace_context, "available": name in self.available_names} if self.spec.get("study") == "modular" else {}
         self.events.emit("tool_request", tool=name, arguments=arguments, **trace)
+        from .llm_debug import MEMORY_TOOLS
+        before=None
+        if self.debug.enabled and name in MEMORY_TOOLS and self.resources:
+            try:before=self.resources.read()
+            except Exception as exc:self.debug.warning(exc)
+        self.debug.event('tool_calls',event='tool_requested',name=name,arguments=arguments,available=name in self.available_names)
         try:
             result = function(**arguments)
             primary = {"read_skill": "found", "set_experiment_plan": "valid", "validate_current_configuration": "valid",
@@ -390,9 +405,19 @@ class StandardTools:
             error = None
         except Exception as exc:
             result, ok, error = {"error": f"{type(exc).__name__}: {exc}"}, False, type(exc).__name__
+            self.debug.exception('tool_execution_error',exc)
         elapsed = time.perf_counter() - started
         call = scrub({"name": name, "arguments": arguments, "result": result, "ok": bool(ok), "seconds": elapsed})
         self.calls.append(call)
+        self.debug.event('tool_calls',event='tool_completed',**call)
+        if name in MEMORY_TOOLS:
+            after=None
+            if self.debug.enabled and self.resources:
+                try:after=self.resources.read()
+                except Exception as exc:self.debug.warning(exc)
+            self.debug.event('memory_events',event='memory_tool_completed',**call,
+                             consumables_before=before,consumables_after=after,
+                             record_verification='Existing artifact verification passed' if ok and name in ('recall_latest_experiment','restore_experiment_configuration') else None)
         if self.spec.get("study") == "modular" and name in ("set_experiment_plan", "restore_experiment_configuration") and ok:
             self.events.emit("configuration_checkpoint", tool=name, arguments_sha256=digest(arguments), configuration=self.current, **trace)
         self.events.emit("tool_result", **call, exception_type=error, **trace)
@@ -509,6 +534,7 @@ def run_session(spec: dict[str, Any], *, shared_client=None) -> dict[str, Any]:
     folder = Path(spec["folder"])
     events = Events(folder, spec["session_id"])
     tools = StandardTools(spec, folder, events)
+    debug=tools.debug
     started = now()
     timer = time.perf_counter()
     metrics: dict[str, Any] = {"returned_model_turns": 0, "provider_api_requests": 0, "api_retries": 0,
@@ -567,6 +593,7 @@ def run_session(spec: dict[str, Any], *, shared_client=None) -> dict[str, Any]:
                                    "previous_protocol_state": False, "prior_records_only_via_memory_tools": True})
         events.emit("system_prompt", content=prompt, sha256=digest(prompt))
         events.emit("user_prompt", content=spec["prompt"], supplied_context=context, sha256=digest(spec["prompt"]))
+        debug.event('response_processing',stage='session_prompts',system_prompt=prompt,user_prompt=context)
         if shared_client is None:
             llm = initialize_model(spec, events, metrics, diagnostics, diagnose)
         else:
@@ -588,6 +615,19 @@ def run_session(spec: dict[str, Any], *, shared_client=None) -> dict[str, Any]:
         events.emit("tools_bound", names=[tool.name for tool in bound],
                     argument_schemas={tool.name: tool.args_schema.model_json_schema() for tool in bound})
         model = llm.bind_tools(bound) if bound else llm
+        if debug.enabled:
+            from .llm_debug import fingerprint
+            debug.event('response_processing',stage='tool_registration',names=[t.name for t in bound],
+                        tools=[dict(name=t.name,description=t.description,parameters=t.args_schema.model_json_schema()) for t in bound],
+                        tool_schema_sha256=fingerprint({t.name:t.args_schema.model_json_schema() for t in bound}),
+                        provider_client_reused=spec.get('execution_mode')=='persistent',client_id=getattr(llm,'client_id',None))
+            debug._write('session_initialization',dict(version='llm-debug-1.0.0',session=debug.context,pid=os.getpid(),
+                fresh_agent_instance=True,conversation_reset=True,execution_mode=spec.get('execution_mode'),
+                provider_client_reused=spec.get('execution_mode')=='persistent',shared_client_id=getattr(llm,'client_id',None),
+                model_identifier=Config.get_gemini_model(),provider=Config.get_llm_provider(),region=Config.get_google_cloud_location(),
+                endpoint=endpoint,provider_transport=Config.get_vertex_api_transport(),generation_settings=generation,
+                generation_sha256=fingerprint(generation),system_prompt_sha256=digest(prompt),user_prompt_sha256=digest(context),
+                tools=[t.name for t in bound],tool_schema_sha256=fingerprint({t.name:t.args_schema.model_json_schema() for t in bound})))
         by_name = {tool.name: tool for tool in bound}
         messages = [SystemMessage(prompt), HumanMessage(context)]
         pacer = RequestPacer(spec["request_interval"], spec.get("request_pacing_state"))
@@ -600,14 +640,27 @@ def run_session(spec: dict[str, Any], *, shared_client=None) -> dict[str, Any]:
                 if attempt > 1: metrics['infrastructure_retry_pacing_seconds'] += paced
                 metrics["provider_api_requests"] += 1
                 events.emit("model_request", turn=turn, attempt=attempt, message_count=len(messages))
+                if debug.enabled:
+                    debug.spec['debug_provider']=Config.get_llm_provider()
+                    debug.begin(messages,[dict(name=t.name,description=t.description,parameters=t.args_schema.model_json_schema()) for t in bound],
+                                Config.get_gemini_model(),generation,turn,attempt)
+                    if spec.get('execution_mode')=='persistent' and hasattr(llm,'debug_context'):
+                        llm.debug_context=dict(directory=str(debug.folder.resolve()),session=debug.context,request=debug.request)
                 print(f'[llm] Turn {turn}, attempt {attempt}: requesting model response.',flush=True)
                 invocation = time.perf_counter()
                 try:
-                    reply = model.invoke(messages)
+                    if debug.enabled and not (spec.get('execution_mode')=='persistent' and hasattr(llm,'debug_context')):
+                        reply=debug.invoke(model,messages)
+                    else:
+                        reply = model.invoke(messages)
+                    if debug.enabled and hasattr(llm,'debug_trace'):
+                        debug.accept_trace(llm.debug_trace)
+                        debug.observe('ipc_converted_ai_message',reply)
                     elapsed = time.perf_counter() - invocation
                     metrics["model_invocation_seconds"] += elapsed
                     metrics["returned_model_turns"] += 1
                     content, calls = message_text(reply), list(getattr(reply, "tool_calls", None) or [])
+                    debug.processed(reply,content,calls)
                     if modular:
                         from src.agents.dye_demo.component_ablation.performance_usage import normalized_usage
                         measured = normalized_usage(reply)
@@ -621,6 +674,8 @@ def run_session(spec: dict[str, Any], *, shared_client=None) -> dict[str, Any]:
                                                    if k in {"finish_reason", "model_name", "model_version", "usage_metadata", "token_usage"}})
                     print(f'[llm] Turn {turn}: response in {elapsed:.3f}s; tool calls={len(calls)}; total tokens={measured.get("total_tokens")}.',flush=True)
                 except Exception as exc:
+                    if debug.enabled and hasattr(llm,'debug_trace'):debug.accept_trace(llm.debug_trace)
+                    debug.exception('agent_model_invocation_error',exc)
                     failure_at = time.perf_counter()
                     elapsed = time.perf_counter() - invocation
                     metrics["model_invocation_seconds"] += elapsed
@@ -638,9 +693,13 @@ def run_session(spec: dict[str, Any], *, shared_client=None) -> dict[str, Any]:
                         events.emit("api_retry_stopped", turn=turn, attempts=attempt, error=error,
                                     error_origin=provider_error_origin(error), classification=interpretation,
                                     reason="retry_budget_exhausted" if transient and retry_delay is not None else "not_retryable_or_long_provider_wait")
+                        debug.event('retry_events',event='retry_stopped',attempts=attempt,error=error,
+                                    reason='retry_budget_exhausted' if transient and retry_delay is not None else 'not_retryable_or_long_provider_wait')
                         diagnostics.status('Session will terminate: '+('retry budget exhausted.' if retry_delay is not None else 'no permitted automatic retry.'))
                         raise
                     metrics["api_retries"] += 1
+                    if debug.previous:debug.previous['classification']=interpretation['category']
+                    debug.event('retry_events',event='transport_retry_scheduled',reason=retry_evidence,next_attempt=attempt+1,backoff_seconds=retry_delay)
                     remaining = max(0.0,retry_delay-(time.perf_counter()-failure_at))
                     diagnostics.status(f'Retry {attempt}/{retry_limit} in {remaining:.1f}s; backoff {retry_delay:.0f}s includes diagnostic time; original turn {turn} retained.')
                     metrics["retry_wait_seconds"] += logged_wait(events, "api_retry", remaining,
@@ -668,11 +727,13 @@ def run_session(spec: dict[str, Any], *, shared_client=None) -> dict[str, Any]:
                         if not retry:
                             reason = f'provider finish reason {finish}' if blocked else 'empty-response retry budget exhausted'
                             events.emit('empty_response_retry_stopped', turn=turn, attempts=attempt, reason=reason)
+                            debug.event('retry_events',event='retry_exhausted',reason=reason,attempts=attempt)
                             raise EmptyModelResponseError('Provider returned no usable text or tool calls: ' + reason)
                         metrics['api_retries'] += 1
                         metrics['empty_response_retries'] += 1
                         events.emit('empty_response_retry', turn=turn, failed_attempt=attempt, next_attempt=attempt+1,
                                     message_count=len(messages), history_unchanged=True)
+                        debug.event('retry_events',event='empty_retry_scheduled',reason='Existing empty-response rule',history_unchanged=True,next_attempt=attempt+1)
                         print(f'[llm] Empty response; retrying unchanged history ({attempt}/{retry_limit}).', flush=True)
                         continue
                     if attempt > 1: diagnostics.recovered(stage='model_invocation',attempt=attempt,turn=turn)
@@ -698,6 +759,9 @@ def run_session(spec: dict[str, Any], *, shared_client=None) -> dict[str, Any]:
                     if envelope_normalized:
                         events.emit("response_envelope_normalized", policy="single whole-response Markdown JSON fence; payload unchanged", raw_response_sha256=digest(final))
                 except ValueError as exc:
+                    debug.exception('application_final_response_parsing_error',exc)
+                    debug.event('retry_events',event='format_recovery',reason=str(exc),
+                                request_changes='Existing final-response schema correction is appended to history',next_turn=turn+1)
                     events.emit("format_recovery", error=str(exc), response=final)
                     messages.append(HumanMessage("Your final answer must follow the specified final-response JSON schema. "
                                                  "Return raw JSON without Markdown fences. Validation diagnosis: " + str(exc) +
@@ -709,6 +773,7 @@ def run_session(spec: dict[str, Any], *, shared_client=None) -> dict[str, Any]:
             raise RuntimeError("No valid final answer within the bounded model-turn budget.")
     except Exception as exc:
         errors.append(scrub(f"{type(exc).__name__}: {exc}"))
+        debug.exception('session_error',exc)
         error_origin = provider_error_origin(errors[-1]) or (
             "agent_turn_budget_or_output_contract" if "No valid final answer within" in errors[-1] else "implementation_or_unclassified")
         if active_failure and active_failure[0]==id(exc):
@@ -763,6 +828,7 @@ def run_session(spec: dict[str, Any], *, shared_client=None) -> dict[str, Any]:
         write_json(folder / "agent_response.json", parsed_final)
     events.emit("final_response", content=final, parsed=parsed_final)
     events.emit("session_completed", metrics=metrics, errors=errors, simulation_id=result["simulation_id"])
+    debug.finish(result)
     if spec.get("study") == "modular":
         from src.agents.dye_demo.component_ablation.skill_library import component_hashes, STUDY_VERSION, SKILLS
         result.update(study_version=STUDY_VERSION, component_hashes=component_hashes(), provider=Config.get_llm_provider(),

@@ -38,6 +38,7 @@ def main(argv: list[str] | None = None) -> int:
                         help="Vertex route for the 2.5 baselines (default: their previous us-central1 route).")
     parser.add_argument("--dry-run", action="store_true",
                         help="Print commands without calling an LLM or running simulations.")
+    parser.add_argument('--debug-llm',action='store_true',help='Capture sanitized requests, transport responses and processing diagnostics.')
     args = parser.parse_args(argv)
     if args.trials < 1:
         parser.error("--trials must be at least 1")
@@ -62,6 +63,7 @@ def main(argv: list[str] | None = None) -> int:
             "--max-retries", "3", "--request-interval", "0", "--llm-timeout", "180",
             "--initialization-timeout", "300",
         ]
+        if args.debug_llm:command.append('--debug-llm')
         print(f"\n=== V4 D: {model} / {location} ===", flush=True)
         print(subprocess.list2cmdline(command), flush=True)
         if args.dry_run:

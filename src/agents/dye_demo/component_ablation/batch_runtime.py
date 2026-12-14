@@ -116,7 +116,7 @@ class Readiness:
 
 
 def prepare_batch(folder, *, temperature, max_retries, llm_timeout, initialization_timeout, base, expected,
-                  modular=False, figures=False, execution_mode='persistent'):
+                  modular=False, figures=False, execution_mode='persistent',debug_llm=False):
     """One warm client, one auth check and one successful probe before any agent session."""
     readiness=Readiness(folder,initialization_timeout)
     events=readiness.events
@@ -197,7 +197,16 @@ def prepare_batch(folder, *, temperature, max_retries, llm_timeout, initializati
             start=time.perf_counter();readiness.report['model_probe_requests']+=1
             readiness.report['last_probe_request_epoch']=time.time()
             events.emit('startup_model_request',prompt='Reply with only OK.',experimental=False)
-            response=model.invoke([HumanMessage('Reply with only OK.')])
+            if debug_llm:
+                from .llm_debug import DebugLog
+                probe_debug=DebugLog(readiness.folder/'debug',{'session_id':'startup-probe','part':'startup'},enabled=True)
+                probe_messages=[HumanMessage('Reply with only OK.')]
+                probe_debug.begin(probe_messages,[],Config.get_gemini_model(),{'max_output_tokens':256,'temperature':temperature},1,readiness.report['model_probe_requests'])
+                response=probe_debug.invoke(model,probe_messages)
+                probe_debug.processed(response,message_text(response),list(getattr(response,'tool_calls',None) or []))
+                probe_debug.finish({'metrics':usage(response)})
+            else:
+                response=model.invoke([HumanMessage('Reply with only OK.')])
             text=message_text(response)
             events.emit('startup_model_response',seconds=time.perf_counter()-start,usage=usage(response),
                         http_status=None,http_status_note='Adapter does not expose successful HTTP status.',
