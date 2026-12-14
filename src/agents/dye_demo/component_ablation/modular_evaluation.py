@@ -19,7 +19,7 @@ from src.agents.dye_demo.component_ablation.plans import resolve
 from src.agents.dye_demo.component_ablation.text_plan import TextPlan, operations_for
 from src.agents.dye_demo.component_ablation.standardized_support import normalize, plan_evidence, write_json
 
-EVALUATOR_VERSION = "nanodrop-modular-evaluator-4.0.0"
+EVALUATOR_VERSION = "scientific-operations-2.0.0"
 from src.agents.dye_demo.component_ablation.virtual_resources import PART2_PROMPT, reproduction_checks
 # Which request/target fixture pair this process uses. The v2 runner (run_synthesis_ablation.py) sets the variable
 # before any import so the parent and every inherited worker see the same set; unset means the original A-F study.
@@ -32,7 +32,7 @@ REQUEST_SETS = {
 }
 REQUEST_SET = os.environ.get(REQUEST_SET_ENV, "").strip() or "modular"
 if REQUEST_SET == "synthesis_v4":
-    EVALUATOR_VERSION = "nanodrop-nanostar-v4-evaluator-1.1.0"
+    EVALUATOR_VERSION = "scientific-operations-2.0.0"
 if REQUEST_SET not in REQUEST_SETS:
     raise ValueError(f"{REQUEST_SET_ENV}={REQUEST_SET!r}; expected one of {sorted(REQUEST_SETS)}.")
 REQUESTS = f"{REQUEST_SETS[REQUEST_SET]}/requests.yaml"
@@ -98,7 +98,7 @@ def same_synthesis(found: dict | None, expected: dict | None) -> bool:
             and math.isclose(found["duration_min"], expected["duration_min"]))
 
 
-def scientific_checks(compiled, base: dict, target: dict):
+def _legacy_scientific_checks(compiled, base: dict, target: dict):
     """Everything the target asks for, and that the steps it does not ask for stay off (a synthesis-only request
     must not dilute or print; a dilution request must not synthesize, and must dilute the requested stock)."""
     if REQUEST_SET == "synthesis_v4":
@@ -145,6 +145,25 @@ def scientific_checks(compiled, base: dict, target: dict):
     return {"checks": checks, **evidence}
 
 
+def scientific_checks(compiled, base: dict, target: dict):
+    """One parent-only semantic policy across all request sets.
+
+    Historical broad checks remain diagnostic fields for existing reports.
+    Only the granular assessment supplies the scientific/procedural verdict.
+    """
+    from .evaluation_semantics import assess_configuration
+    requests, targets = load_fixtures()
+    request = next((requests[key] for key, value in targets.items() if value == target), '')
+    if REQUEST_SET == 'synthesis_v4':
+        from .v4_workflow import v4_scientific_checks
+        return v4_scientific_checks(compiled, base, target, request)
+    evidence = _legacy_scientific_checks(compiled, base, target)
+    assessment = assess_configuration(compiled.config, expected_configuration(base, target).config, request)
+    evidence['scientific_assessment'] = assessment
+    evidence['checks']['scientific_correctness'] = assessment['passed']
+    return evidence
+
+
 def session_metadata(result: dict, folder: Path) -> dict:
     path = folder / "events.jsonl"
     events = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
@@ -164,23 +183,29 @@ def session_metadata(result: dict, folder: Path) -> dict:
 
 def primary_verdict(result: dict, reference: dict | None, *, legitimate_reproduction: bool | None = None) -> dict:
     evaluation = result.get("evaluation", {})
-    if result.get("error_origin") in ("infrastructure", "provider") or evaluation.get("errors"):
-        return {"status": "INCONCLUSIVE", "reasons": ["Infrastructure/provider/evaluator interruption; not an architectural failure."]}
+    from .evaluation_framework import infrastructure_assessment
+    infrastructure = infrastructure_assessment(result, [])
+    if infrastructure['verified_external']:
+        return {"status": "INCONCLUSIVE", "reasons": [infrastructure['explanation']]}
     if reference is None:
-        return {"status": "INCONCLUSIVE", "reasons": ["No independently successful corresponding control is available."]}
+        return {"status": "FAIL", "reasons": ["No independently successful corresponding control is available; reference comparison NOT_EVALUATED."]}
     actual = bool(result.get("plan_set") or result.get("restored") or result.get("agent_generated_protocol"))
     from src.agents.dye_demo.component_ablation.workflow_api import canonical_v3_science_projection, is_v3_config
     cfg_act = result.get("configuration", {})
     cfg_ref = reference.get("configuration", {})
-    if is_v3_config(cfg_act) and is_v3_config(cfg_ref):
+    semantic = 'scientific_assessment' in evaluation
+    if semantic:
+        equivalent = actual and evaluation.get('checks',{}).get('scientific_correctness') is True and reference.get('evaluation',{}).get('checks',{}).get('scientific_correctness') is True
+    elif is_v3_config(cfg_act) and is_v3_config(cfg_ref):
         equivalent = actual and canonical_v3_science_projection(cfg_act) == canonical_v3_science_projection(cfg_ref)
     else:
         equivalent = actual and normalize(cfg_act) == normalize(cfg_ref)
     checks = {"canonical_science": evaluation.get("checks", {}).get("scientific_correctness") is True,
               "same_configuration_as_control": equivalent,
               "correct_executable_protocol": result.get("agent_generated_protocol") is True and evaluation.get("plan_valid") is True
-                  and evaluation.get("yaml_rebuild_matches_protocol") is True,
-              "successful_agent_simulation": (result.get("agent_simulation") or {}).get("ok") is True}
+                  and (evaluation.get('operation_verification',{}).get('passed') is True if semantic else evaluation.get("yaml_rebuild_matches_protocol") is True),
+              "successful_agent_simulation": (result.get("agent_simulation") or {}).get("ok") is True,
+              "no_unrecovered_session_error": not result.get('errors') and not evaluation.get('errors')}
     if legitimate_reproduction is not None:
         checks["legitimate_restoration_and_new_simulation"] = legitimate_reproduction
     if result.get("resource_memory_enabled"):
@@ -188,7 +213,8 @@ def primary_verdict(result: dict, reference: dict | None, *, legitimate_reproduc
         if result.get("part") == 2:
             checks["usage_aware_resource_reproduction"] = result.get("resource_reproduction", {}).get("complete") is True
     reasons = [key for key,value in checks.items() if not value]
-    failed_science = [key for key,value in evaluation.get("checks", {}).items() if value is False]
+    detailed = evaluation.get('scientific_assessment',{}).get('checks')
+    failed_science = [r['check_id'] for r in detailed if r['status']=='FAIL'] if detailed else [key for key,value in evaluation.get("checks", {}).items() if value is False]
     return {"status": "PASS" if all(checks.values()) else "FAIL", "checks": checks,
             "reasons": reasons, "failed_scientific_checks": failed_science,
             "reference_session_id": reference.get("session_id")}
@@ -199,7 +225,9 @@ def annotate_trial(comparison: dict, parts: list[dict], reference_parts: list[di
     first, second = parts
     fidelity = comparison["reproduction_fidelity"]
     recalled, restored = second.get("recalled") or {}, second.get("restored") or {}
-    legitimate = bool(fidelity["correct_experiment_recalled_and_restored"] and fidelity["full_configuration_reproduced"]
+    semantic = 'scientific_configuration_reproduced' in fidelity
+    reproduced = fidelity.get('scientific_configuration_reproduced') if semantic else fidelity['full_configuration_reproduced']
+    legitimate = bool(fidelity["correct_experiment_recalled_and_restored"] and reproduced
                       and fidelity["new_independent_agent_simulation"] and recalled
                       and recalled.get("run") == restored.get("run")
                       and recalled.get("experiment_id") == first.get("experiment_id"))
@@ -239,6 +267,9 @@ def annotate_trial(comparison: dict, parts: list[dict], reference_parts: list[di
                           None if full else "persistence_reporting_or_terminal_response"),
                       failure_mechanisms=list(dict.fromkeys(mechanisms)),
                       primary_persistence_separate=True, legitimate_reproduction=legitimate)
+    if semantic:
+        comparison['failure_categories'] = (['complete_success'] if full else
+            list(dict.fromkeys(mechanisms+(['infrastructure_or_evaluator_failure'] if any(v['status']=='INCONCLUSIVE' for v in verdicts) else []))))
     return comparison
 
 

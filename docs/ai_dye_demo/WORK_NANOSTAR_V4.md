@@ -5,6 +5,12 @@ original fixtures, schemas and protocol. V4 retains the existing Vertex AI/ADC
 connection, persistent runtime, five ablation conditions and two fresh agent parts.
 No package upgrades or new environment are required by this change.
 
+Evaluation now uses `scientific-operations-2.0.0`: sample properties and executed
+operations determine correctness; display-label differences and Python byte
+identity are diagnostic. See [evaluation criteria and saved-run commands](SCIENTIFIC_EVALUATION.md)
+for tolerances, separate science/procedure/execution/reproduction outcomes,
+memory verification, and original-versus-updated reports.
+
 ## Scientific reference and scope
 
 The reference is section 2.2 of [Direct SERS Detection of Nucleic Acids in the Presence

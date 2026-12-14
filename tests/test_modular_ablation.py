@@ -149,14 +149,17 @@ def test_common_evaluator_rejects_incorrect_scientific_parameters(field,value):
     assert not study.scientific_checks(candidate,base,target)['checks']['scientific_correctness']
 
 
-def test_memory_disabled_part1_can_pass_primary_and_network_is_inconclusive():
+def test_memory_disabled_part1_can_pass_and_infrastructure_needs_evidence():
     target=study.load_fixtures()[1]['B'];base=instrument();config=study.expected_configuration(base,target).config
     result=dict(configuration=config,agent_generated_protocol=True,agent_simulation={'ok':True},memory_saved=None,
         evaluation=dict(checks={'scientific_correctness':True},plan_valid=True,yaml_rebuild_matches_protocol=True,errors=[]))
     reference=dict(configuration=config,session_id='control')
     assert study.primary_verdict(result,reference)['status']=='PASS'
     assert study.primary_verdict(result,reference,legitimate_reproduction=False)['status']=='FAIL'
-    assert study.primary_verdict({**result,'error_origin':'infrastructure'},reference)['status']=='INCONCLUSIVE'
+    assert study.primary_verdict({**result,'error_origin':'infrastructure'},reference)['status']=='PASS'
+    interrupted={**result,'error_origin':'infrastructure','errors':['ConnectError: getaddrinfo failed'],
+                 'infrastructure_failures':[{'exception_type':'ConnectError','diagnostic':'DNS resolution failed'}]}
+    assert study.primary_verdict(interrupted,reference)['status']=='INCONCLUSIVE'
 
 
 def test_modular_part2_completion_does_not_require_a_second_save():
@@ -223,7 +226,8 @@ def test_matrix_uses_all_controls_before_ablations_and_distinct_memory(tmp_path,
         return result
     def evaluate(result,base,folder,target):
         correct=study.scientific_checks(compile_config(result['configuration']),base,target)['checks']['scientific_correctness'] if result['agent_generated_protocol'] else None
-        return dict(checks={'scientific_correctness':correct},plan_valid=bool(result['agent_generated_protocol']),yaml_rebuild_matches_protocol=True,errors=[],execution_seconds=0,
+        return dict(checks={'scientific_correctness':correct},plan_valid=bool(result['agent_generated_protocol']),yaml_rebuild_matches_protocol=True,
+            operation_verification={'passed':bool(result['agent_generated_protocol'])},errors=[],execution_seconds=0,
             reporting={'accurate_observable_execution_claims':True},criteria={key:True for key in ('correct_experimental_interpretation','plan_validity','agent_triggered_protocol_generation',
             'agent_triggered_simulation','independent_evaluator_simulation','memory_persistence','correct_experiment_recall','configuration_restoration')})
     monkeypatch.setattr(standardized, 'prepare_batch', lambda *a, **k: SimpleNamespace(metadata={'client_id':'offline-startup'}))

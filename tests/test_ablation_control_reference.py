@@ -34,6 +34,21 @@ def reference(tmp_path):
         folder=parent/name;folder.mkdir(parents=True)
         (folder/'protocol.py').write_text('# OFFLINE SYNTHETIC EVIDENCE; NOT AN LLM OR PHYSICAL RUN\n',encoding='utf-8')
         (folder/'config.yaml').write_text(yaml.safe_dump(config),encoding='utf-8');(folder/'events.jsonl').write_text('',encoding='utf-8')
+        # This fixture tests provenance/import, not the simulator. Supply an
+        # explicit synthetic flow trace; missing traces no longer qualify as
+        # verified execution under the semantic evaluator.
+        from src.agents.dye_demo.component_ablation.evaluation_trace import expected_transfers
+        lines=[]
+        for index,operation in enumerate(expected_transfers(compile_plan(config),config)):
+            lines.append(f'Picking up tip from A{index+1} of tiprack on slot 9')
+            remaining=operation['volume_ul']
+            while remaining>1e-8:
+                dose=min(19,remaining);source=operation['source'];destination=operation['destination']
+                lines.extend([f'Aspirating {dose} uL from {source[1]} of labware on slot {source[0]}',
+                              f'Dispensing {dose} uL into {destination[1]} of labware on slot {destination[0]}'])
+                remaining-=dose
+        lines.append('=== AI Agent Dilution -> Paper Print Demo Completed ===')
+        (folder/'simulation.log').write_text('\n'.join(lines),encoding='utf-8')
         saved={'run':part};source={'run':1,'experiment_id':'synthetic-control/part1','virtual_resource_usage':usage}
         result=dict(session_id=f'control-session-{part}',experiment_id=f'synthetic-control/part{part}',trial_id='source/A/01_control/trial_001',
             condition='01_control',part=part,trial=1,components=CONDITIONS['01_control'],component_hashes=hashes,configuration=config,
@@ -77,6 +92,18 @@ def test_control_reference_is_read_only_and_has_separate_reference_costs(referen
     assert set(parts)=={('A',1)} and len(capsule['reference_sessions'])==2
     assert not capsule['memory_reused_by_agent'] and not capsule['experimental_information_supplied_to_agent']
     assert before=={p:sha_file(p) for p in root.rglob('*') if p.is_file()}
+
+
+def test_equivalent_nonidentical_python_is_eligible_but_wrong_trace_is_not(reference):
+    root,kwargs=reference
+    folder=root/'experiment_A/01_control/trial_001/part2_recalled_experiment'
+    (folder/'protocol.py').write_text('# A different equivalent implementation\n',encoding='utf-8')
+    result=json.loads((folder/'results.json').read_text());result['protocol_sha256']=sha_file(folder/'protocol.py')
+    write_json(folder/'results.json',result);refresh_hashes(root)
+    assert load_reference(root,['A'],1,**kwargs)[1]['validated']
+    trace=folder/'simulation.log';trace.write_text(trace.read_text().replace('Dispensing 19','Dispensing 9',1),encoding='utf-8')
+    refresh_hashes(root)
+    with pytest.raises(ValueError,match='executed operations'):load_reference(root,['A'],1,**kwargs)
 
 
 @pytest.mark.parametrize('change',['unfinished','failed','hashes','model','timeout','request','target','corrupt_file','wrong_science','missing_trial'])

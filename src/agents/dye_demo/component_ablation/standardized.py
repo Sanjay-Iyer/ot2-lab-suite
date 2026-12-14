@@ -29,12 +29,13 @@ from src.agents.dye_demo.compiler import compile_plan
 from src.agents.dye_demo.component_ablation.plans import export_protocol, resolve, simulate_protocol, yaml_matches_protocol
 from src.agents.dye_demo.component_ablation.text_plan import TextPlan, from_structured, operations_for, read_text_plan
 from src.agents.dye_demo.component_ablation.standardized_support import (
-    CONDITIONS, EVALUATOR_VERSION, FAILURE_CATEGORIES, HARNESS_VERSION, NORMALIZATION_EXCLUSIONS,
+    CONDITIONS, FAILURE_CATEGORIES, HARNESS_VERSION, NORMALIZATION_EXCLUSIONS,
     PART1_PROMPT, PART2_PROMPT, SKILL_RELATIVE, Events, ScientificPlan, dependencies, digest, normalize, now,
     scientific_checks, scrub, sha_file, write_json,
 )
 from src.agents.dye_demo.model import REPO, load_config
 from src.agents.dye_demo.component_ablation.batch_runtime import prepare_batch, ReadinessError
+from .evaluation_policy import VERSION as EVALUATOR_VERSION
 
 
 def git(*arguments: str) -> str | None:
@@ -71,6 +72,7 @@ def source_snapshot(root: Path, extra_paths=()) -> dict[str, str]:
     paths = {REPO / "scripts/experiments/run_standardized_ablation.py", REPO / SKILL_RELATIVE,
              REPO / "src/core/config.py", REPO / "scripts/manual/build_vial_dilution_print.py",
              REPO / "src/protocols/printing/13_ai_agent_dilution_print_demo.py",
+             REPO / "configs/experiments/evaluation_policy.yaml",
              REPO / "requirements.txt", REPO / "requirements-ot2-api-2.15.txt"}
     paths.update(REPO / path for path in extra_paths)
     for directory, pattern in (("src", "*.py"), ("labware", "*.json")):
@@ -209,10 +211,22 @@ def evaluate_session(result: dict[str, Any], base: dict[str, Any], folder: Path,
         evidence["version"] = modular_version
     try:
         config, source = candidate_configuration(result, base)
-        from src.agents.dye_demo.component_ablation.workflow_api import compile_v3_plan, is_v3_config
-        compiled = compile_v3_plan(copy.deepcopy(config)) if is_v3_config(config) else compile_plan(copy.deepcopy(config))
+        from .evaluation_semantics import compile_config, assess_configuration
+        compiled = compile_config(config)
         evidence.update(candidate_source=source, plan_offered=True, plan_valid=compiled.ok,
                         validation_errors=list(compiled.errors), **check_science(compiled, base))
+        if expected_target is None:
+            assessment=assess_configuration(config,expected_configuration(base).config,result.get('prompt',''))
+            evidence['scientific_assessment']=assessment
+            evidence['checks']['scientific_correctness']=assessment['passed']
+        if result.get('agent_generated_protocol'):
+            from .evaluation_trace import parse_trace, assess_trace
+            trace_path=folder/'simulation.log'
+            if trace_path.exists() and (result.get('agent_simulation') or {}).get('ok'):
+                trace=parse_trace(trace_path.read_text(encoding='utf-8',errors='replace'))
+                proof=assess_trace(trace,compiled,config,request=result.get('prompt',''))
+                passed=trace['complete'] and all(r['status']=='PASS' for r in proof if r['mandatory'])
+                evidence['operation_verification']={'passed':passed,'checks':proof,'evidence':'simulation.log'}
         events.emit("evaluation_started", candidate_source=source, configuration_sha256=digest(normalize(config)))
         if compiled.ok:
             config_path, protocol_path = export_protocol(compiled, folder / "independent_evaluation")
@@ -324,6 +338,13 @@ def compare_parts(part1: dict[str, Any], part2: dict[str, Any], trial: Path, bas
     protocol_equal = files["protocol.py"]["byte_identical"]
     config_equal = not differences if all(available) else None
     semantic_equal = bool(config_equal and traces_equal and files["protocol.py"].get("code_ast_excluding_CONFIG_equal")) if protocol_equal is not None else None
+    scientific_reproduction = None
+    if all(available):
+        from .evaluation_semantics import assess_configuration
+        equivalence=assess_configuration(part2['configuration'],part1['configuration'],part1.get('prompt',''),reproduction=True)
+        scientific_reproduction=equivalence['passed']
+        verified_operations=all(p.get('evaluation',{}).get('operation_verification',{}).get('passed') for p in (part1,part2))
+        semantic_equal=bool(scientific_reproduction and verified_operations)
     science = [part.get("evaluation", {}).get("checks", {}).get("scientific_correctness") for part in (part1, part2)]
     agent_sims = [bool((p.get("agent_simulation") or {}).get("ok")) for p in (part1, part2)]
     new_sim = (all(agent_sims) and part1.get("simulation_id") != part2.get("simulation_id")
@@ -338,6 +359,8 @@ def compare_parts(part1: dict[str, Any], part2: dict[str, Any], trial: Path, bas
                 "operation_trace_identical": traces_equal, "new_independent_agent_simulation": bool(new_sim),
                 "part2_memory_linked_to_part1": bool(part2.get("memory_saved", {}).get("reproduces") == part2.get("restored"))
                     if part2.get("memory_saved") else False}
+    if scientific_reproduction is not None:
+        criteria['scientific_configuration_reproduced']=scientific_reproduction
     for i, part in enumerate((part1, part2), start=1):
         required = part.get("evaluation", {}).get("criteria", {})
         # Observe skill/calculator use without enforcing an artificial route.
@@ -347,7 +370,8 @@ def compare_parts(part1: dict[str, Any], part2: dict[str, Any], trial: Path, bas
             names += ["correct_experiment_recall", "configuration_restoration"]
         criteria[f"part{i}_required_agent_actions_completed"] = all(required.get(name) is True for name in names) and required.get("accurate_agent_reporting") is not False
         criteria[f"part{i}_terminal_response_completed"] = bool(part.get("final_response")) and not part.get("errors")
-    objective_success = all(criteria.values())
+    diagnostic_identity={'full_configuration_reproduced','python_protocol_byte_identical','operation_trace_identical'}
+    objective_success = all(value for key,value in criteria.items() if key not in diagnostic_identity)
     review_required = any(p.get("evaluation", {}).get("reporting", {}).get("manual_review_required") for p in (part1, part2))
     correct = None if objective_success and review_required else bool(objective_success)
     part1_execution = bool(part1.get("agent_generated_protocol") and agent_sims[0])
@@ -370,7 +394,7 @@ def compare_parts(part1: dict[str, Any], part2: dict[str, Any], trial: Path, bas
         first_failure = "part2_recall_or_restoration"
     elif not science[1]:
         first_failure = "part2_scientific_plan"
-    elif not config_equal or not semantic_equal:
+    elif not scientific_reproduction or not semantic_equal:
         first_failure = "part2_reproduction_fidelity"
     elif not new_sim:
         first_failure = "part2_new_simulation"
@@ -384,7 +408,7 @@ def compare_parts(part1: dict[str, Any], part2: dict[str, Any], trial: Path, bas
     else:
         if any(value is False for value in science): failures.append("incorrect_experimental_plan")
         if dependency_failure: failures.append("downstream_dependency_failure")
-        if config_equal is False: failures.append("incorrect_experiment_reproduction")
+        if scientific_reproduction is False: failures.append("incorrect_experiment_reproduction")
         for part in (part1, part2):
             if (part.get("errors") and part.get("error_origin") != "agent_turn_budget_or_output_contract") or part.get("evaluation", {}).get("errors"):
                 failures.append("infrastructure_or_evaluator_failure")
@@ -795,7 +819,8 @@ def main(argv: list[str] | None = None, *, bootstrap_import_seconds: float | Non
                 retrospective_seconds += time.perf_counter()-analysis_timer
                 if condition == "01_control":
                     control_parts[(experiment_label,trial_number)] = parts
-                    control_gate[f"{experiment_label}/trial_{trial_number:03d}"] = bool(comparison["complete_success"] and comparison["files"]["protocol.py"]["byte_identical"])
+                    protocol_verified = comparison['reproduction_fidelity'].get('protocol_behavior_equivalent')
+                    control_gate[f"{experiment_label}/trial_{trial_number:03d}"] = bool(comparison["complete_success"] and protocol_verified)
                 # whether this trial's own control passed the gate (for the control itself: whether it passed)
                 comparison["paired_control_passed"] = control_gate.get(f"{experiment_label}/trial_{trial_number:03d}")
                 if reference_capsule:comparison['control_reference']=manifest['control_reference']
@@ -887,4 +912,10 @@ def main(argv: list[str] | None = None, *, bootstrap_import_seconds: float | Non
                                   for path in root.rglob("*") if path.is_file() and path.name != "experiment_manifest.json"}
     write_json(root / "experiment_manifest.json", manifest)
     print(f"Control/study complete_success={success}. Evidence: {root}", flush=True)
+    try:
+        from .evaluation_framework import evaluate_collection
+        evaluate_collection(root)
+    except Exception as exc:
+        write_json(root/'evaluation'/'evaluation_error.json',dict(status='NOT_EVALUATED',error=f'{type(exc).__name__}: {exc}'))
+        print(f'Independent evaluation report needs review: {type(exc).__name__}: {exc}',flush=True)
     return 0 if success else 1

@@ -115,9 +115,9 @@ def load_reference(source: Path, experiments: list[str], trials: int, *, base: d
                 if 'execution_mode' in settings:
                     require(spec.get('execution_mode','subprocess')==settings['execution_mode'],f'{experiment}: execution mode differs; collect matching controls.')
                 require(not result.get('errors'),f'{experiment}: control has unresolved session errors.')
-                from src.agents.dye_demo.component_ablation.workflow_api import compile_v3_plan, is_v3_config
+                from .evaluation_semantics import compile_config
                 cfg = result['configuration']
-                compiled_ref = compile_v3_plan(cfg) if is_v3_config(cfg) else compile_plan(cfg)
+                compiled_ref = compile_config(cfg)
                 checked=study.scientific_checks(compiled_ref,base,targets[experiment])
                 require(checked['checks']['scientific_correctness'],f'{experiment}: control does not satisfy the current canonical target.')
                 require(study.primary_verdict(result,result)['status']=='PASS',f'{experiment}: executable/simulation evidence is incomplete.')
@@ -135,8 +135,19 @@ def load_reference(source: Path, experiments: list[str], trials: int, *, base: d
                     'turns_to_correct_plan':milestones['correct_complete_plan'].get('returned_turns'),
                     'tokens_to_correct_plan':milestones['correct_complete_plan'].get('total_tokens')})
                 parts.append(result)
-            require(protocol_hashes[0]==protocol_hashes[1],f'{experiment}: control Python protocols differ.')
-            require(normalize(parts[0]['configuration'])==normalize(parts[1]['configuration']),f'{experiment}: control configurations differ.')
+            # Hashes above establish provenance of each original artifact. They
+            # do not require equivalent experiments to share an implementation.
+            from .evaluation_semantics import assess_configuration
+            from .evaluation_trace import parse_trace, assess_trace
+            from .evaluation_semantics import compile_config
+            equivalent=assess_configuration(parts[1]['configuration'],parts[0]['configuration'],requests[experiment],reproduction=True)
+            require(equivalent['passed'],f'{experiment}: meaningful Part 1 parameters were not reproduced.')
+            for part,name in zip(parts,('part1_initial_experiment','part2_recalled_experiment')):
+                trace_path=folder/name/'simulation.log';verify(trace_path)
+                trace=parse_trace(trace_path.read_text(encoding='utf-8',errors='replace'))
+                proof=assess_trace(trace,compile_config(part['configuration']),part['configuration'],request=requests[experiment])
+                require(trace['complete'] and all(r['status']=='PASS' for r in proof if r['mandatory']),
+                        f'{experiment}: executed operations do not verify the generated configuration.')
             from src.agents.dye_demo.component_ablation.virtual_resources import reproduction_checks
             require(reproduction_checks(*parts)['complete'],f'{experiment}: prior paper/tip history or fresh virtual resources not verified.')
             fidelity=comparison.get('reproduction_fidelity',{})

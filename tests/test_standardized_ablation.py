@@ -747,7 +747,7 @@ def test_empty_response_retries_unchanged_history_and_preserves_usage(spec, monk
 
 
 @pytest.mark.parametrize('retries,finish,expected_requests', [(3,None,4), (0,None,1), (3,'SAFETY',1)])
-def test_empty_response_stops_bounded_and_is_inconclusive(spec, monkeypatch, retries, finish, expected_requests):
+def test_empty_response_stops_bounded_without_inventing_external_outage(spec, monkeypatch, retries, finish, expected_requests):
     from langchain_core.messages import AIMessage
     from src.core.config import Config
     from src.agents.dye_demo.component_ablation.standardized_agent import run_session
@@ -764,7 +764,7 @@ def test_empty_response_stops_bounded_and_is_inconclusive(spec, monkeypatch, ret
     assert len(seen) == result['metrics']['provider_api_requests'] == expected_requests
     assert all(messages == seen[0] for messages in seen)
     assert result['error_origin'] == 'provider' and not result['tool_calls']
-    assert primary_verdict(result, None)['status'] == 'INCONCLUSIVE'
+    assert primary_verdict(result, None)['status'] == 'FAIL'
     assert not result['infrastructure_failures']  # no speculative network probes
 
 

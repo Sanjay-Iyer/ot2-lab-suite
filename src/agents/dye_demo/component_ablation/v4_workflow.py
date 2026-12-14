@@ -514,25 +514,33 @@ def v4_expected_configuration(base, target):
     return compiled
 
 
-def v4_scientific_checks(compiled, base, target):
-    """Parent-only exact comparison; goals and procedural skills do not import targets."""
+def v4_scientific_checks(compiled, base, target, request=None):
+    """Parent-only semantic requirements; no reference knowledge is sent to agents."""
     expected = v4_expected_configuration(base, target)
-    actual = canonical_v4_science_projection(compiled.config)["workflow"]
-    wanted = canonical_v4_science_projection(expected.config)["workflow"]
+    from .evaluation_semantics import assess_configuration
+    if request is None:
+        import yaml
+        from src.agents.dye_demo.model import REPO
+        requests = yaml.safe_load((REPO / 'configs/experiments/nanodrop_synthesis_v4/requests.yaml').read_text(encoding='utf-8'))['experiments']
+        targets = yaml.safe_load((REPO / 'configs/experiments/nanodrop_synthesis_v4/expected.yaml').read_text(encoding='utf-8'))['experiments']
+        request = next((requests[key] for key, value in targets.items() if value == target), '')
+    assessment = assess_configuration(compiled.config, expected.config, request)
+    def satisfied(*prefixes):
+        return all(r['status'] not in ('FAIL','NOT_EVALUATED') for r in assessment['checks']
+                   if r['mandatory'] and any(r['check_id'].startswith(p) for p in prefixes))
     checks = {
-        "instrument_settings_unchanged": all(compiled.config.get(k) == base.get(k) for k in
-            ("deck", "pipette", "materials", "liquid_handling", "safety", "flow_rates", "mixing", "simulation_only")),
-        "print_calibration_unchanged": {k: v for k, v in compiled.config["print"].items() if k != "enabled"} ==
-            {k: v for k, v in base["print"].items() if k != "enabled"},
+        "instrument_settings_unchanged": satisfied('instrument/','material/'),
+        "print_calibration_unchanged": satisfied('print_calibration'),
         "tip_policy_exact": compiled.config["tips"] == expected.config["tips"],
-        "synthesis_steps_and_sample_ids_exact": actual.get("synthesis_batch") == wanted["synthesis_batch"],
-        "dilution_sources_volumes_and_concentrations_exact": actual.get("dilutions") == wanted["dilutions"],
-        "deposition_mapping_layers_and_timing_exact": actual.get("print_stages") == wanted["print_stages"],
-        "final_drying_exact": actual.get("final_drying_s") == wanted["final_drying_s"],
+        "synthesis_steps_and_sample_ids_exact": satisfied('reaction/'),
+        "dilution_sources_volumes_and_concentrations_exact": satisfied('preparation/'),
+        "deposition_mapping_layers_and_timing_exact": satisfied('deposition/'),
+        "final_drying_exact": satisfied('deposition/final_drying'),
         "resource_plan_valid": compiled.ok,
     }
-    checks["scientific_correctness"] = all(checks.values())
-    return dict(checks=checks, expected_plan=v4_plan_evidence(expected), actual_plan=v4_plan_evidence(compiled))
+    checks["scientific_correctness"] = assessment['passed']
+    return dict(checks=checks, scientific_assessment=assessment,
+                expected_plan=v4_plan_evidence(expected), actual_plan=v4_plan_evidence(compiled))
 
 
 def plain_v4_plan(plan):
