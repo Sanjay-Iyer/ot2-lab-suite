@@ -362,10 +362,16 @@ def main(argv=None):
         from src.core.config import Config
         if Config.get_llm_provider() != 'vertexai':
             parser.error('Use the existing WORK Vertex ADC configuration: LLM_PROVIDER=vertexai.')
-        if Config.get_google_cloud_project() != route['project'] or Config.get_google_cloud_location() != route['location']:
-            parser.error('Configured Vertex project/location differs from the captured request. Use the original WORK configuration.')
-        if Config.get_vertex_api_transport() != 'rest':
-            parser.error('Captured HTTP replay needs the existing REST transport (GOOGLE_VERTEX_API_TRANSPORT=rest).')
+        configured_project = Config.get_google_cloud_project()
+        if configured_project != route['project']:
+            parser.error(f"Vertex project mismatch: configured={configured_project or '(unset)'!r}, captured={route['project']!r}. "
+                         f"For this terminal, set GOOGLE_CLOUD_PROJECT to {route['project']!r} to replay the captured request.")
+        # The experimental runner selects a per-run region. Its .env default may
+        # still be us-central1. Lane explicitly uses the captured region/REST host;
+        # neither the environment defaults nor ADC credentials need changing.
+        print(f"Using captured Vertex route: project={route['project']}, region={route['location']}, "
+              f"endpoint={route['host']}, transport=rest "
+              f"(configured default region={Config.get_google_cloud_location()}).", flush=True)
     out = Output(args.output.resolve()/datetime.now().strftime('%Y%m%d_%H%M%S_%f'))
     out.emit({}, 'environment', dict(**environment(), source_run=str(args.source_run.resolve()), route=route,
         models={alias: DEMO_MODELS[alias] for alias in args.models}, dry_run=args.dry_run,

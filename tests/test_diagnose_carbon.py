@@ -133,11 +133,12 @@ def test_client_modes_and_sequential_pair_are_isolated(source, tmp_path, monkeyp
     from src.core.config import Config
     monkeypatch.setattr(Config, 'get_llm_provider', staticmethod(lambda: 'vertexai'))
     monkeypatch.setattr(Config, 'get_google_cloud_project', staticmethod(lambda: 'p'))
-    monkeypatch.setattr(Config, 'get_google_cloud_location', staticmethod(lambda: 'us'))
-    monkeypatch.setattr(Config, 'get_vertex_api_transport', staticmethod(lambda: 'rest'))
+    monkeypatch.setattr(Config, 'get_google_cloud_location', staticmethod(lambda: 'us-central1'))
+    monkeypatch.setattr(Config, 'get_vertex_api_transport', staticmethod(lambda: 'grpc'))
     clients, closed = [], []
     class FakeLane:
-        def __init__(self, *args):
+        def __init__(self, route, *args):
+            assert route['location'] == 'us' and route['host'] == 'aiplatform.us.rep.googleapis.com'
             self.client_id = str(len(clients))
             clients.append(self)
         def invoke(self, job, emit):
@@ -154,3 +155,15 @@ def test_client_modes_and_sequential_pair_are_isolated(source, tmp_path, monkeyp
     assert results[0]['client_id'] == results[1]['client_id']
     assert results[4]['client_id'] == results[5]['client_id']
     assert len(set(r['client_id'] for r in results)) == 4 and len(closed) == 4
+
+
+def test_project_mismatch_reports_actual_and_expected_without_api_call(source, tmp_path, monkeypatch, capsys):
+    from src.core.config import Config
+    monkeypatch.setattr(Config, 'get_llm_provider', staticmethod(lambda: 'vertexai'))
+    monkeypatch.setattr(Config, 'get_google_cloud_project', staticmethod(lambda: 'another-project'))
+    monkeypatch.setattr(diagnostic, 'Lane', lambda *args: pytest.fail('No client should be initialized'))
+    with pytest.raises(SystemExit) as exc:
+        diagnostic.main(['--source-run', str(source), '--output', str(tmp_path/'out')])
+    assert exc.value.code == 2
+    error = capsys.readouterr().err
+    assert "configured='another-project'" in error and "captured='p'" in error
