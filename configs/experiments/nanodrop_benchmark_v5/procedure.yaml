@@ -1,0 +1,18 @@
+# Parent-only reference procedure. Not imported by the agent or Skills tools.
+version: nanodrop-v5-procedure-1.0.0
+nominal_stocks_mM: {gold_precursor: 2, silver_precursor: 0.5, reducing_agent: 10, reporter: 0.1}
+nominal_volume_ul: 210
+gold_volume_ul: 36
+silver_levels_ul: [4, 8, 12]
+reducer_levels_ul: [8, 12, 16, 20]
+premix: {reps: 5, volume_ul: 15, delay_s: 10}
+reduction_mix: {reps: 10, volume_ul: 15, delay_s: 20}
+dilution_factors: [2, 5]
+product_preparation_ul: 100
+reporter_uM: [10, 1]
+reporter_preparation_ul: [300, 200]
+base_layers: 2
+drop_ul: 4
+inter_layer_s: 30
+pre_reporter_s: 60
+final_drying_s: 600
