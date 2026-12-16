@@ -50,7 +50,7 @@ def tool_result(tools, spec, *, source='reference'):
         condition=spec['condition'], trial=spec['trial'], model='deterministic', source_type=source,
         errors=[], failure_origin=None, tool_calls=tools.calls, configuration=tools.current,
         initial_configuration=tools.initial, builds=tools.completed, planned_batches=len(tools.document.get('batches', [])),
-        recalled=tools.recalled, restored=tools.restored, memory_saved=tools.saved, infeasibility=tools.infeasibility,
+        recalled=tools.recalled, restored=tools.restored, source_record=tools.source_record, memory_saved=tools.saved, infeasibility=tools.infeasibility,
         fault_reports=tools.fault_reports, resource_state=tools.resources.read(), physical_status='NOT RUN',
         metrics=dict(provider_api_requests=0, input_tokens=0, output_tokens=0, reasoning_tokens=0, cached_tokens=0,
                      total_tokens=0, llm_seconds=0, simulator_seconds=sum(b.get('simulator_seconds', 0) for b in tools.completed),

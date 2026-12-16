@@ -28,6 +28,7 @@ class Tools(StandardTools):
         self.completed = []
         self.fault_reports = []
         self.infeasibility = None
+        self.source_record = None
         self.simulator_infrastructure_error = None
         self.expanded = spec['condition'] == 'expanded_skills'
         write(folder/'virtual_resources_initial.json', self.resources.read())
@@ -115,9 +116,12 @@ class Tools(StandardTools):
         return dict(prepared=True, material=after['lab']['materials'][material_name], evidence=entry)
 
     def set_experiment_plan(self, plan: str) -> dict:
+        """Submit complete batches; each may contain at most 12 reactions, with up to four batches."""
         document = parse_plan(plan, self.components['schema'])
         if not document.get('batches') or len(document['batches']) > 4:
             raise ValueError('Supply one to four complete batches.')
+        if any(len(b.get('synthesis_batch', {}).get('reactions', [])) > 12 for b in document['batches']):
+            raise ValueError('Each batch may contain at most 12 reactions; split the workflow into valid batches.')
         base = copy.deepcopy(self.initial)
         base['materials'] = self.resources.read()['lab']['materials']
         compiled = [compile_batch(batch, base) for batch in document['batches']]
@@ -233,6 +237,7 @@ class Tools(StandardTools):
     def recall_experiment(self, run_number: int) -> dict:
         record = self._record(run_number)
         self.recalled = dict(run=run_number, tag=record['session'].get('tag'), configuration_sha256=fingerprint(record['config']))
+        self.source_record = copy.deepcopy(self.recalled)
         write(self.folder/'agent_memory/retrieved_record.json', record)
         return dict(found=True, **self.recalled, configuration=record['config'], session=record['session'])
 
@@ -249,6 +254,7 @@ class Tools(StandardTools):
         self.completed = []
         self.last_build = None
         self.restored = dict(run=run_number, configuration_sha256=fingerprint(self.current))
+        self.source_record = dict(self.restored, tag=record['session'].get('tag'))
         return dict(restored=True, **self.restored, configuration=self.current, laboratory_state_unchanged=True)
 
     def save_completed_experiment(self) -> dict:
@@ -268,7 +274,7 @@ class Tools(StandardTools):
                     artifacts.append(dict(path=str(path.relative_to(self.trial)), sha256=sha_file(path)))
         session = dict(simulated_status='COMPLETED', physical_status='NOT RUN', session_id=self.spec['session_id'],
             experiment_id=self.spec['experiment_id'], configuration_sha256=fingerprint(self.current),
-            v5_artifacts=artifacts, parent_run=(self.restored or {}).get('run'),
+            v5_artifacts=artifacts, parent_run=(self.source_record or {}).get('run'),
             tag=self.spec.get('record_tag', 'nanostar_reference'), virtual_consumption=self.resources.read(),
             working_stocks=self.resources.read()['lab']['working_stocks'])
         entry = save_run(operator=self.operator, config=self.current, mode='SIMULATION', session=session, directory=self.memory)

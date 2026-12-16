@@ -1,0 +1,14 @@
+version: nanodrop-v5-matrix-1.1.0
+# Every row is deliberate; omitted task/condition combinations are not expanded.
+pilot:
+  - {tasks: [F0], models: [carbon, neon, hydrogen, gemini-3.8-flash, gemini-2.5-pro, gemini-2.5-flash], conditions: [full], trials: 1}
+  - {tasks: [E4, F10, G6, H6], models: [hydrogen, gemini-3.8-flash], conditions: [full], trials: 1}
+publication:
+  - {tasks: [E2, E4], models: [hydrogen, gemini-3.8-flash], conditions: [full, without_skills, static_sop], trials: 2}
+  - {tasks: [E3], models: [hydrogen, gemini-3.8-flash], conditions: [full], trials: 1}
+  - {tasks: [F0, F2, F5, F9, F10], models: [hydrogen, gemini-3.8-flash], conditions: [full], trials: 2}
+  - {tasks: [F10], models: [hydrogen, gemini-3.8-flash], conditions: [without_state, without_feedback], trials: 1}
+  - {tasks: [G0, G1, G3, G6], models: [hydrogen, gemini-3.8-flash], conditions: [full, static_record], trials: 2}
+  - {tasks: [G6], models: [hydrogen, gemini-3.8-flash], conditions: [without_memory], trials: 2}
+  - {tasks: [H1, H2, H4, H6], models: [hydrogen, gemini-3.8-flash], conditions: [full], trials: 2}
+  - {tasks: [H1, H6], models: [hydrogen, gemini-3.8-flash], conditions: [without_schema], trials: 1}

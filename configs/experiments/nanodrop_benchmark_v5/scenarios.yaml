@@ -1,10 +1,19 @@
-version: nanodrop-v5-1.0.0
+version: nanodrop-v5-1.1.0
 seed: 1729
 instrument: configs/workflows/defaults/ai_agent_v4_nanostar.yaml
 volume_tolerance_ul: 0.02
 concentration_relative_tolerance: 0.0001
 batch_capacity: 12
 source_available_ul: 18000
+printing_outcomes:
+  drop_ul: 4
+  product_layers: 2
+  reporter_layers: 1
+  water_control_layers: 1
+  water_controls_per_batch: 2
+  inter_layer_min_s: 30
+  pre_reporter_min_s: 60
+  final_drying_min_s: 600
 smoke: [F0, F1, E1, G0, H1]
 experiments:
   F:

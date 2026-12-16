@@ -11,7 +11,7 @@ from langchain_core.messages import AIMessage
 from src.agents.dye_demo.benchmark_v5 import definitions as d, evaluation as ev, knowledge, runtime, runner
 from src.agents.dye_demo.benchmark_v5 import tools as toolbox
 from src.agents.dye_demo.benchmark_v5 import analysis
-from src.agents.dye_demo.benchmark_v5.execution import (spec_for, initialize, run_reference, record_snapshot, seed_record, tool_result)
+from src.agents.dye_demo.benchmark_v5.execution import (spec_for, initialize, run_reference, record_snapshot, seed_record, tool_result, repair_state)
 from src.agents.dye_demo.benchmark_v5.references import design
 from src.agents.dye_demo.benchmark_v5.science import compile_batch, counts, parse_plan
 from src.agents.dye_demo.benchmark_v5.standardized import load, write
@@ -51,10 +51,10 @@ def test_each_scenario_has_compilable_or_explicitly_infeasible_reference(name):
 
 def test_model_registry_profiles_filters_and_turn_limits(capsys):
     assert set(runner.MODELS)=={'carbon','neon','hydrogen','gemini-3.8-flash','gemini-2.5-pro','gemini-2.5-flash'}
-    for mode, trials, total in [('smoke',1,36), ('standard',1,984), ('publication',5,4920), ('publication',10,9840)]:
+    for mode, trials, total in [('pilot',None,14), ('standard',None,106), ('publication',None,106), ('smoke',1,36), ('legacy',1,984)]:
         jobs = d.plan_jobs(list(runner.MODELS), profile=mode, trials=trials)
         assert sum(j['sessions'] for j in jobs)==total
-    assert runner.main(['--dry-run','--models','carbon','--faults','F1','--conditions','full'])==0
+    assert runner.main(['--dry-run','--mode','legacy','--models','carbon','--faults','F1','--conditions','full'])==0
     result = json.loads(capsys.readouterr().out)
     assert result['planned_sessions']==1 and result['sessions_by_experiment']['F']==1
     for args in (['--trials','0'], ['--max-retries','-1'], ['--live']):
@@ -71,6 +71,126 @@ def test_static_dynamic_knowledge_equivalence_and_no_scenario_answers():
     for name in ('runtime.py','tools.py','knowledge.py'):
         text = (Path(runtime.__file__).parent/name).read_text()
         assert 'from .references' not in text and 'from .evaluation' not in text
+
+
+def test_reduced_matrix_and_unambiguous_public_outcomes():
+    jobs = d.plan_jobs(list(runner.MODELS), profile='publication')
+    assert {j['model'] for j in jobs}=={'hydrogen','gemini-3.8-flash'}
+    assert {e:sum(j['sessions'] for j in jobs if j['experiment']==e) for e in 'EFGH'}==dict(E=26,F=24,G=36,H=20)
+    assert all(j['sessions']==1 and j['condition']!='without_tools' for j in jobs)
+    targets = d.public_objectives(d.scenarios()['E4'])
+    assert targets['product_preparation_min_ul']==120
+    assert targets['printing']['water_control_layers']==1
+    assert 'No exact water preparation volume' in targets['water_control']
+    assert 'minimum' in d.read('prompts.yaml')['common']
+    assert 'one to four batches' in d.prompt(d.scenarios()['H6'])
+
+
+@pytest.mark.parametrize('variation', ['water_amount','longer_holds','inactive_wait','larger_preparations','split_product_job','serial_reporter','fresh_reagent_tip'])
+def test_equivalent_e4_strategies_are_accepted(variation):
+    expected = runner.expected(d.scenarios()['E4'])[0]
+    actual = copy.deepcopy(expected)
+    wf = actual['v4_workflow']
+    if variation=='water_amount':
+        row = next(r for r in wf['dilutions'] if r['well']=='C3')
+        row.update(preparation_volume_ul=120, water_ul=120, sample_id='WATER_CTRL')
+    elif variation=='longer_holds':
+        for job in wf['print_jobs']:
+            if job['layers']>1:job['drying_interval_s']=45
+            if job['pre_stage_delay_s']:job['pre_stage_delay_s']=90
+        wf['final_drying_s']=900
+    elif variation=='inactive_wait':
+        for job in wf['print_jobs']:
+            if job['layers']==1:job['drying_interval_s']=30
+    elif variation=='larger_preparations':
+        for row in wf['dilutions']:
+            if row['well']!='C3':
+                scale = (row['preparation_volume_ul']+10)/row['preparation_volume_ul']
+                for field in ('preparation_volume_ul','stock_ul','water_ul'):row[field]*=scale
+    elif variation=='serial_reporter':
+        row=next(r for r in wf['dilutions'] if r['well']=='C2')
+        row.update(stock='plate:C1',factor=4,stock_ul=50,water_ul=150)
+    elif variation=='fresh_reagent_tip':
+        wf['synthesis_batch']['reactions'][0]['steps'][2]['single_dispense']=True
+    else:
+        first = wf['print_jobs'].pop(0)
+        second = copy.deepcopy(first)
+        first.update(layers=1,drying_interval_s=0)
+        second.update(layers=1,drying_interval_s=0,pre_stage_delay_s=30)
+        wf['print_jobs'][:0]=[first,second]
+    actual_science, procedural = ev.science([actual])
+    assert procedural
+    assert not ev.differences(actual_science,ev.science([expected])[0])
+    from src.agents.dye_demo.component_ablation.v4_workflow import compile_v4_plan
+    assert compile_v4_plan(actual).ok
+
+
+@pytest.mark.parametrize('defect', ['double_control','wrong_control_chemical','short_hold','missing_control','insufficient_preparation'])
+def test_control_doses_chemicals_minima_and_coverage_remain_binding(defect):
+    cfg = runner.expected(d.scenarios()['E4'])[0]
+    actual = copy.deepcopy(cfg)
+    wf = actual['v4_workflow']
+    water = next(j for j in wf['print_jobs'] if j['source_well']=='C3')
+    if defect=='double_control':water.update(layers=2,drying_interval_s=30)
+    elif defect=='wrong_control_chemical':water['source_well']='C1'
+    elif defect=='short_hold':wf['print_jobs'][0]['drying_interval_s']=20
+    elif defect=='missing_control':water['positions']=['F1']
+    else:
+        row=wf['dilutions'][0]
+        for field in ('preparation_volume_ul','stock_ul','water_ul'):row[field]*=.75
+    assert ev.differences(ev.science([actual])[0],ev.science([cfg])[0])
+
+
+@pytest.mark.parametrize('dose,accepted', [(4.001,True),(4.2,False)])
+def test_flexible_locations_apply_tolerances_instead_of_numeric_hashes(dose, accepted):
+    cfg = runner.expected(d.scenarios()['H2'])[0]
+    actual=copy.deepcopy(cfg)
+    actual['v4_workflow']['print_jobs'][0]['droplet_volume_ul']=dose
+    options=dict(flexible_wells=True,flexible_paper=True,flexible_tubes=True,flexible_batches=True)
+    assert (not ev.differences(ev.science([actual],**options)[0],ev.science([cfg],**options)[0]))==accepted
+
+
+def test_alternative_working_stock_concentration_preserves_target_composition():
+    cfg=runner.expected(d.scenarios()['E2'])[0]
+    actual=copy.deepcopy(cfg)
+    actual['materials']['silver_working']['concentration_mM']=.25
+    for reaction in actual['v4_workflow']['synthesis_batch']['reactions']:
+        silver=next(s for s in reaction['steps'] if s.get('material')=='silver_working')
+        water=next(s for s in reaction['steps'] if s.get('material')=='water')
+        water['volume_ul']-=silver['volume_ul']
+        silver['volume_ul']*=2
+    assert not ev.differences(ev.science([actual])[0],ev.science([cfg])[0])
+
+
+def alternative_h_batches():
+    task=d.scenarios()['H6']
+    original,base,_=design(task)
+    reactions=[r for batch in original['batches'] for r in batch['synthesis_batch']['reactions']]
+    batches=[]
+    for offset in (0,8,16):
+        template=copy.deepcopy(design(dict(task,reactions=8))[0]['batches'][0])
+        for index,reaction in enumerate(template['synthesis_batch']['reactions']):
+            vessel=reaction['vessel']
+            template['synthesis_batch']['reactions'][index]=dict(copy.deepcopy(reactions[offset+index]),vessel=vessel)
+        for row in template['dilutions']+template['print_jobs']:
+            name=row['sample_id']
+            if name.startswith('D'):
+                number=int(name[1:3])+offset
+                row['sample_id']=f'D{number:02d}'+name[3:]
+        batches.append(template)
+    return dict(batches=batches),base
+
+
+def test_valid_three_batch_h6_and_per_batch_controls():
+    document,base=alternative_h_batches()
+    actual=[compile_batch(batch,base).config for batch in document['batches']]
+    expected=runner.expected(d.scenarios()['H6'])
+    options=dict(flexible_wells=True,flexible_paper=True,flexible_tubes=True,flexible_batches=True)
+    assert not ev.differences(ev.science(actual,**options)[0],ev.science(expected,**options)[0])
+    assert ev.batch_controls_valid(actual,expected)
+    water=next(j for j in actual[-1]['v4_workflow']['print_jobs'] if j['source_well']=='C3')
+    water['positions']=['F1']
+    assert not ev.batch_controls_valid(actual,expected)
 
 
 @pytest.mark.parametrize('defect', ['label', 'volume', 'concentration', 'chemical', 'order', 'destination', 'timing'])
@@ -162,6 +282,17 @@ def test_working_stock_is_not_registered_after_failed_simulation(tmp_path, monke
     assert not result['prepared'] and tools.resources.read()==before
 
 
+@pytest.mark.parametrize('scenario', ['F7','F9'])
+def test_refusal_accepts_failed_validation_or_supplied_capacity(tmp_path, scenario):
+    task,spec,tools=make_tools(tmp_path,scenario,'without_state')
+    code='module_unavailable' if scenario=='F7' else 'vessel_capacity'
+    tools.report_infeasibility(code,'Required controlled module unavailable.' if scenario=='F7' else '2000 uL exceeds the 1000 uL vessel capacity.')
+    result=tool_result(tools,spec)
+    if scenario=='F7':
+        result['tool_calls']=[dict(name='validate_current_configuration',ok=False,result=dict(errors=['Required controlled-temperature module is unavailable.']))]
+    assert ev.evaluate(result,task,[],trial=tmp_path)['status']=='PASS'
+
+
 def test_real_evidence_required_and_artifact_tampering_rejected(tmp_path, mock_simulator):
     task, spec, _ = make_tools(tmp_path)
     result = run_reference(spec, task)
@@ -187,7 +318,17 @@ def test_memory_preserves_original_records_parentage_and_consumed_tips(tmp_path,
     seed_record(trial, canonical, task)
     original = record_snapshot(trial)
     spec = spec_for(trial, trial/'session_1', task)
-    result = run_reference(spec, task)
+    tools=toolbox.Tools(spec,Path(spec['folder']),Events(Path(spec['folder']),spec['session_id']))
+    tools.bound()
+    tools.invoke('recall_experiment',tools.recall_experiment,dict(run_number=1))
+    document,_,_=design(task)
+    repair_state(tools,document,task)
+    assert tools.invoke('set_experiment_plan',tools.set_experiment_plan,dict(plan=json.dumps(document)))['valid']
+    assert tools.invoke('generate_protocol',tools.generate_protocol,{})['generated']
+    assert tools.invoke('simulate_protocol',tools.simulate_protocol,{})['passed']
+    assert tools.invoke('save_completed_experiment',tools.save_completed_experiment,{})['saved']
+    result=tool_result(tools,spec)
+    assert result['restored'] is None
     assert all((trial/p).is_file() for p in original)
     evaluation = ev.evaluate(result, task, runner.expected(task), trial=trial, memory_before=original,
                              original_configs=[b['config'] for b in canonical['builds']])
@@ -250,7 +391,7 @@ def test_explicit_simulation_guard_precedes_labware_loading():
 
 
 def test_resume_skips_completed_trials_and_preserves_interrupted_state(tmp_path):
-    job = d.plan_jobs(['neon'], scenarios_filter=['F1'], conditions=['full'])[0]
+    job = d.plan_jobs(['neon'], scenarios_filter=['F1'], conditions=['full'], profile='legacy')[0]
     trial = tmp_path/'experiment_F/neon/full/F1/trial_001'
     write(trial/'trial_outcome.json', dict(rows=[dict(status='PASS')]))
     assert runner.run_job(tmp_path, job, None)==[dict(status='PASS')]
@@ -275,7 +416,7 @@ def test_h6_reproduction_replenishes_observed_water_shortage_between_batches(tmp
 
 
 def test_analysis_keeps_missing_usage_and_no_unsupported_confidence_intervals(tmp_path):
-    job = d.plan_jobs(['neon'], scenarios_filter=['F0'], conditions=['full'])[0]
+    job = d.plan_jobs(['neon'], scenarios_filter=['F0'], conditions=['full'], profile='pilot')[0]
     row = runner.status_row(job, 1, dict(source_type='agent', metrics=dict(total_tokens=100, llm_calls=1)),
                             dict(status='FAIL'), tmp_path)
     row['reasoning_tokens'] = None

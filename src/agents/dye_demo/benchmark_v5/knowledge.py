@@ -5,12 +5,12 @@ import hashlib
 REPO = Path(__file__).resolve().parents[4]
 RELEVANT = {
     'nanostar-synthesis': 'skills/v4/nanostar_synthesis.md',
-    'liquid-handling': 'skills/v4/liquid_handling.md',
+    'liquid-handling': 'skills/v5/liquid_handling.md',
     'ambient-scheduling': 'skills/v4/ambient_scheduling.md',
     'dilution-planning': 'skills/v4/dilution_planning.md',
     'printing-methodology': 'skills/v3/printing_methodology.md',
-    'resource-management': 'skills/v3/resource_management.md',
-    'sample-traceability': 'skills/v3/sample_traceability.md',
+    'resource-management': 'skills/v5/resource_management.md',
+    'sample-traceability': 'skills/v5/sample_traceability.md',
     'protocol-verification': 'skills/v3/protocol_verification.md',
     'working-stock-preparation': 'skills/v5/working_stock_preparation.md',
     'reagent-functions': 'skills/scientific_library/nanoparticle_synthesis/reagent_functions.md',

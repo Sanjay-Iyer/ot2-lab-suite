@@ -164,7 +164,7 @@ def run_session(spec, client=None):
         final_response=final, parsed_final=parsed, proposed_plan=(parsed or {}).get('proposed_plan'),
         errors=errors, failure_origin=failure_origin, tool_calls=tools.calls, configuration=tools.current,
         initial_configuration=tools.initial, builds=tools.completed, planned_batches=len(tools.document.get('batches', [])),
-        recalled=tools.recalled, restored=tools.restored, memory_saved=tools.saved,
+        recalled=tools.recalled, restored=tools.restored, source_record=tools.source_record, memory_saved=tools.saved,
         fault_reports=tools.fault_reports, infeasibility=tools.infeasibility, resource_state=tools.resources.read(),
         physical_status='NOT RUN', metrics={**aggregate_usage(usage), 'provider_api_requests': requests, 'api_retries': retries,
             'llm_seconds': llm_seconds, 'total_runtime_seconds': time.perf_counter()-started,

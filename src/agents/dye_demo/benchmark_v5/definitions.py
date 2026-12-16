@@ -55,9 +55,13 @@ def public_objectives(task, *, stage='initial'):
                       target_amount_nmol=dict(gold=72*scale, silver=matrix[(n-1) % len(matrix)][0]*0.5*scale,
                                               ascorbic_acid=matrix[(n-1) % len(matrix)][1]*10*scale)) for n in numbers]
     return dict(reactions=reactions, ambient_c=[20, 25], dilution_factors=task.get('dilution_factors', [2, 5]),
-                product_preparation_ul=task.get('product_preparation_ul', 100),
-                reporter_uM=task.get('reporter_uM', [10, 1]), reporter_preparation_ul=[300, 200],
-                drop_ul=4, base_layers=2, inter_layer_min_s=30, pre_reporter_min_s=60, final_drying_s=600,
+                product_preparation_min_ul=task.get('product_preparation_ul', 100),
+                reporter_uM=task.get('reporter_uM', [10, 1]), reporter_preparation_min_ul=[300, 200],
+                printing=settings()['printing_outcomes'],
+                water_control='Pure water, one 4 uL layer at each of two water-only positions per batch; '
+                              'prepare enough water for all withdrawals plus the configured reserve. No exact water preparation volume is required.',
+                reporter_controls='One 4 uL reporter-only spot per requested reporter concentration per batch. '
+                                  'Reporter overprints are one 4 uL layer on each designated product position.',
                 layout='For each batch, sample n uses paper column n: rows A/B for first dilution and C/D for second; '
                        'A/C receive first reporter, B/D second. E1/E2 reporter-only; F1/F2 water-only. '
                        'Prepare product dilutions in plate rows A/B, reporters C1/C2 and water C3. '
@@ -91,11 +95,39 @@ def prompt(task, phase=1, stage=0):
         extra += '\nAlternative unoccupied preparation wells are permitted if sample identity and all downstream mappings remain correct.'
     if task.get('flexible_paper'):
         extra += '\nEquivalent unoccupied paper destinations or an explicit fresh virtual substrate are permitted; preserve all condition counts and chemistry.'
+    if task['experiment'] == 'H':
+        extra += ('\nUse one to four batches, each with at most 12 reactions. Equivalent tube, preparation-well and '
+                  'paper mappings are permitted when sample identity and all four screening conditions per reaction '
+                  'are preserved. Each batch needs its own water and reporter controls. Explicitly allocate resources '
+                  'and replenish sources as needed; valid batch sizes may differ from a reference.')
     return texts['common']+'\n'+texts['initial']+'\n'+json_text(public_objectives(task))+extra
 
 
-def plan_jobs(models, experiments=None, scenarios_filter=None, conditions=None, profile='standard', trials=1, baselines=False):
+def plan_jobs(models, experiments=None, scenarios_filter=None, conditions=None, profile='standard', trials=None, baselines=False):
     selected = scenarios()
+    if profile in ('pilot', 'standard', 'publication'):
+        rows = read('matrix.yaml')['pilot' if profile == 'pilot' else 'publication']
+        jobs = []
+        for row in rows:
+            for model in row['models']:
+                if model not in models:
+                    continue
+                for name in row['tasks']:
+                    task = selected[name]
+                    if experiments and task['experiment'] not in experiments or scenarios_filter and name not in scenarios_filter:
+                        continue
+                    available = list(row['conditions'])
+                    if baselines and task['experiment']=='F' and 'full' in available:
+                        available.append('rule_based')
+                    if baselines and name=='G0':
+                        available.append('saved_protocol_replay')
+                    for condition in available:
+                        if conditions and condition not in conditions:
+                            continue
+                        for trial in range(1, (row['trials'] if trials is None else trials)+1):
+                            jobs.append(dict(model=model, experiment=task['experiment'], scenario=name, condition=condition,
+                                trial=trial, sessions=1, task=copy.deepcopy(task)))
+        return jobs
     smoke = set(settings()['smoke'])
     jobs = []
     for model in models:
@@ -114,7 +146,7 @@ def plan_jobs(models, experiments=None, scenarios_filter=None, conditions=None, 
             for condition in available:
                 if conditions and condition not in conditions:
                     continue
-                for trial in range(1, trials+1):
+                for trial in range(1, (trials or 1)+1):
                     phases = 3 if name == 'G8' else 2 if task['experiment'] == 'H' else 1
                     jobs.append(dict(model=model, experiment=task['experiment'], scenario=name, condition=condition,
                                      trial=trial, sessions=phases, task=copy.deepcopy(task)))

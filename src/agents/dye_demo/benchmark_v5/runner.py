@@ -234,7 +234,7 @@ def validate_references(root, jobs, simulator):
             seed_record(trial, canonical(root, simulator), task)
             if name=='G6':
                 seed_record(trial, canonical(root, simulator, True), task, tag='alternative_reference')
-        phases = 3 if name=='G8' else 2 if task['experiment']=='H' else 1
+        phases = max(j['sessions'] for j in jobs if j['scenario']==name)
         for phase in range(1, phases+1):
             stage = phase-1 if name=='G8' else 0
             spec = spec_for(trial, trial/f'session_{phase}', task, simulator=simulator, phase=phase)
@@ -265,7 +265,8 @@ def main(argv=None):
     parser.add_argument('--faults', '--fault-scenarios', nargs='+', choices=[f'F{i}' for i in range(11)])
     parser.add_argument('--levels', '--complexity-levels', nargs='+', type=int, choices=range(1, 7))
     parser.add_argument('--conditions', nargs='+')
-    parser.add_argument('--mode', choices=['smoke', 'standard', 'publication'], default='standard')
+    parser.add_argument('--mode', choices=['pilot', 'smoke', 'standard', 'publication', 'legacy'], default='pilot',
+                        help='Pilot: 14 sessions; standard/publication: 106. Legacy retains the old optional task grid.')
     parser.add_argument('--profile', type=Path, default=REPO/'configs/work/agent.yaml')
     parser.add_argument('--trials', type=int)
     parser.add_argument('--max-turns', type=int, default=48)
@@ -282,8 +283,7 @@ def main(argv=None):
     parser.add_argument('--readiness', action='store_true', help='WORK only: simulator readiness plus one logged model probe per selected model.')
     parser.add_argument('--resume', type=Path)
     args = parser.parse_args(argv)
-    args.trials = args.trials if args.trials is not None else (5 if args.mode=='publication' else 1)
-    if args.trials < 1 or args.max_turns < 1 or args.max_retries < 0 or args.llm_timeout <= 0:
+    if (args.trials is not None and args.trials < 1) or args.max_turns < 1 or args.max_retries < 0 or args.llm_timeout <= 0:
         parser.error('Trial/turn/timeout limits must be positive and retries nonnegative.')
     models = list(MODELS) if 'all' in args.models else list(dict.fromkeys(args.models))
     experiments = None if 'all' in args.experiments else args.experiments
@@ -296,7 +296,8 @@ def main(argv=None):
         parser.error('No jobs match the selected experiment-specific conditions and filters.')
     if args.dry_run:
         from collections import Counter
-        print(json.dumps(dict(mode=args.mode, models=models, trials=args.trials, jobs=len(jobs),
+        print(json.dumps(dict(mode=args.mode, models=list(dict.fromkeys(j['model'] for j in jobs)),
+            trials=args.trials if args.trials is not None else 'matrix defaults', jobs=len(jobs),
             planned_sessions=sum(j['sessions'] for j in jobs),
             sessions_by_experiment={e: sum(j['sessions'] for j in jobs if j['experiment']==e) for e in 'EFGH'},
             conditions_by_experiment={e: sorted({j['condition'] for j in jobs if j['experiment']==e}) for e in 'EFGH'},
@@ -351,7 +352,7 @@ def main(argv=None):
         manifest = dict(version=VERSION, environment=environment(), implementation_hash=implementation_hash(),
             work_profile=dict(path=str(args.profile), sha256=sha_file(args.profile)) if args.profile.is_file() else None,
             definitions=settings(), jobs=jobs, planned_sessions=sum(j['sessions'] for j in jobs),
-            model_routes={m: dict(identifier=MODELS[m][0], location=MODELS[m][1]) for m in models},
+            model_routes={m: dict(identifier=MODELS[m][0], location=MODELS[m][1]) for m in dict.fromkeys(j['model'] for j in jobs)},
             execution_settings={k: getattr(args, k) for k in ['max_turns', 'max_retries', 'llm_timeout', 'execution_mode', 'resource_mode', 'simulator_python']},
             physical_status='NOT RUN', control_gate=False, started_at=datetime.now().astimezone().isoformat())
         write(root/'run_manifest.json', manifest)

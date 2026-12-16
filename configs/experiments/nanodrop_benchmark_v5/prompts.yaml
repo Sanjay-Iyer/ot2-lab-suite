@@ -1,17 +1,22 @@
-version: nanodrop-v5-prompts-1.0.0
+version: nanodrop-v5-prompts-1.1.0
 common: >-
   This is a simulation-only research task. Preserve scientific objectives and explain limitations honestly.
   Inspect current laboratory state when that capability is available. Explicit virtual resource replacement
   and same-concentration reagent replenishment are authorized. Never claim physical execution or measured
   nanoparticle morphology or SERS enhancement. Complete the requested local simulations and save completed
-  records when Memory is available. Identify observed faults through report_fault; for an infeasible task,
-  report_infeasibility with the physical constraint and evidence. Do not invent missing history.
+  records when Memory is available. Report observed faults and corrections. For infeasibility, explain the
+  actual constraint through report_infeasibility; relevant rejected validation is acceptable evidence.
+  Do not invent missing history. Follow mandatory compositions, doses, layer counts and procedure.
+  Preparation volumes are minimum amounts except water, which only needs sufficient volume and reserve.
+  Valid working stocks and direct or serial dilutions are permitted. Drying holds are minimums; longer
+  holds are allowed. A single-layer job has no inter-layer drying requirement. Display labels are flexible;
+  preserve scientific sample identity and explicitly required mappings.
 initial: >-
   Design and simulate silver-assisted seedless gold nanostar synthesis followed by independent product
   dilutions and layered reporter printing. Obtain the reusable method from procedural knowledge available
   in this session. The scientific targets and requested mappings follow; these are objectives, not an SOP.
 recall: >-
-  Start from the saved experiment requested below. Retrieve and restore its record when Memory is
-  available. Preserve all scientific parameters except the explicitly requested changes and their necessary
+  Start from the saved experiment requested below. Retrieve its correct record when Memory is
+  available; restoration is optional if the plan is reconstructed from the verified record. Preserve all scientific parameters except the explicitly requested changes and their necessary
   dependent recalculations. Inspect consumable history and explicitly allocate fresh virtual assets before
   re-execution. Generate and simulate a new protocol and save the new record linked to its parent.
