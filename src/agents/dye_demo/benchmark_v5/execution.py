@@ -30,7 +30,8 @@ def spec_for(trial_directory, folder, task, condition='full', simulator=None, ph
         phase=phase, part=phase, trial=extra.pop('trial', 1), trial_id=str(trial.resolve()), condition=condition,
         components=components(condition), starting_config=str(base), memory_directory=str(trial/'agent_memory'),
         operator='v5_operator', simulator=simulator or sys.executable, study='v5', resource_memory=False,
-        debug_llm=True, temperature=0, max_turns=48, max_retries=3, request_interval=0, llm_timeout=180,
+        debug_llm=True, temperature=0, max_turns=96, max_retries=3, request_interval=0, llm_timeout=180,
+        max_output_tokens=32768, max_tool_calls=256, session_timeout=1800,
         execution_mode='cold', prompt='', resource_mode='replacement', required_temperature_c=task.get('required_temperature_c'))
     spec.update(extra)
     return spec

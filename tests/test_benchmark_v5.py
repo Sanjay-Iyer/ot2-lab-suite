@@ -307,7 +307,7 @@ def test_real_evidence_required_and_artifact_tampering_rejected(tmp_path, mock_s
     assert ev.evaluate(result, task, runner.expected(task), trial=tmp_path)['status']=='FAIL'
 
 
-def test_memory_preserves_original_records_parentage_and_consumed_tips(tmp_path, mock_simulator):
+def test_memory_preserves_original_records_parentage_and_consumed_tips(tmp_path, mock_simulator, monkeypatch):
     canonical_task = dict(experiment='E',scenario='canonical_D',reactions=12,feasible=True)
     source = tmp_path/'canonical'
     initialize(source, canonical_task)
@@ -333,6 +333,15 @@ def test_memory_preserves_original_records_parentage_and_consumed_tips(tmp_path,
     evaluation = ev.evaluate(result, task, runner.expected(task), trial=trial, memory_before=original,
                              original_configs=[b['config'] for b in canonical['builds']])
     assert evaluation['status']=='PASS' and evaluation['provenance_valid']
+    altered=copy.deepcopy(result)
+    altered['builds'][0]['config']['v4_workflow']['final_drying_s']=900
+    # Artifact tamper rejection is tested separately; isolate the G preservation gate.
+    with monkeypatch.context() as patch:
+        patch.setattr(ev,'artifacts_valid',lambda builds:True)
+        measured=ev.evaluate(altered,task,runner.expected(task),trial=trial,memory_before=original,
+            original_configs=[b['config'] for b in canonical['builds']])
+    assert not measured['scientific_correctness'] and measured['status']=='FAIL'
+    assert any(x['path'].startswith('/preservation/') for x in measured['deviations'])
     assert result['memory_saved']['parent_run']==1
     assert len(record_snapshot(trial))==2
     assert any(e['type']=='v5_resources_replaced' for e in result['resource_state']['history'])
@@ -434,3 +443,148 @@ def test_analysis_keeps_missing_usage_and_no_unsupported_confidence_intervals(tm
     assert all(r['ci95_low'] is None for r in measured)
     assert next(r for r in measured if r['metric']=='reasoning_tokens')['mean'] is None
     assert analysis.wilson(5, 5)[0] > 0
+
+
+def test_v5_schema_limits_batches_without_changing_v4():
+    from src.agents.dye_demo.benchmark_v5.science import ScientificPlan
+    from src.agents.dye_demo.component_ablation.v4_workflow import V4ScientificPlan
+    document, _, _ = design(d.scenarios()['H4'])
+    batch = document['batches'][0]
+    batch['synthesis_batch']['reactions'].append(dict(copy.deepcopy(batch['synthesis_batch']['reactions'][0]), sample_id='D13', vessel='C1'))
+    V4ScientificPlan.model_validate(batch)  # V1–V4 contract remains untouched.
+    with pytest.raises(ValueError):
+        parse_plan(json.dumps(document))
+    schema = ScientificPlan.model_json_schema()
+    assert schema['$defs']['V5AmbientBatch']['properties']['reactions']['maxItems']==12
+
+
+@pytest.mark.parametrize('actual,expected,path,accepted', [
+    (.10015,.1,'/reactions/D01/concentration_mM/gold',True),
+    (.1004,.1,'/reactions/D01/concentration_mM/gold',False),
+    (3.004,3,'/preparations/0/factor',True), (3.02,3,'/preparations/0/factor',False),
+    (4.03,4,'/deposits/0/volume_ul',False), (6,5,'/steps/0/reps',False),
+])
+def test_only_calculated_quantities_receive_rounding_tolerance(actual,expected,path,accepted):
+    assert (not ev.differences(actual,expected,path))==accepted
+
+
+def test_synthesis_pauses_are_minima_but_mix_counts_and_order_are_standardized():
+    expected=runner.expected(d.scenarios()['F0'])
+    actual=copy.deepcopy(expected)
+    steps=actual[0]['v4_workflow']['synthesis_batch']['reactions'][0]['steps']
+    steps[4]['seconds']=25
+    steps[-1]['seconds']=40
+    steps.insert(5,dict(kind='delay',seconds=5))
+    actual[0]['v4_workflow']['synthesis_batch'].update(ambient_min_c=21,ambient_max_c=24)
+    assert not ev.differences(ev.science(actual)[0],ev.science(expected)[0])
+    steps[3]['reps']=6
+    assert ev.differences(ev.science(actual)[0],ev.science(expected)[0])
+
+
+@pytest.mark.parametrize('change',['product_volume','water_volume','printing_wait','synthesis_wait'])
+def test_g_preservation_overrides_general_minimum_allowances(change):
+    task=d.scenarios()['G3']
+    expected=runner.expected(task)
+    original=runner.expected(dict(experiment='E',scenario='canonical_D',reactions=12,feasible=True))
+    actual=copy.deepcopy(expected)
+    wf=actual[0]['v4_workflow']
+    if change in ('product_volume','water_volume'):
+        row=next(r for r in wf['dilutions'] if r['well']==('A1' if change=='product_volume' else 'C3'))
+        for key in ('preparation_volume_ul','stock_ul','water_ul'):row[key]*=1.1
+    elif change=='printing_wait':wf['final_drying_s']=900
+    else:wf['synthesis_batch']['reactions'][0]['steps'][4]['seconds']=15
+    assert not ev.differences(ev.science(actual)[0],ev.science(expected)[0])
+    options=dict(flexible_wells=False,flexible_paper=False,flexible_tubes=False,flexible_batches=False)
+    measured=ev.preservation_metrics(actual,expected,original,options)
+    assert measured['unintended_modifications'] and measured['unchanged_parameter_preservation_rate']<1
+    coverage=ev.component_coverage(actual,expected,dict(options,preserve_quantities=True),1)
+    if change in ('product_volume','water_volume'):
+        assert coverage['preparations_correct']<coverage['preparations_requested']
+
+
+@pytest.mark.parametrize('ending',['malformed','provider','token_limit'])
+def test_completed_workflow_survives_response_format_and_later_provider_errors(tmp_path,mock_simulator,ending):
+    task,spec,_=make_tools(tmp_path)
+    document,_,_=design(task)
+    def call(name,args=None):
+        return AIMessage(content='',tool_calls=[dict(name=name,args=args or {},id=name)])
+    replies=[call('set_experiment_plan',dict(plan=json.dumps(document))),call('generate_protocol'),call('simulate_protocol')]
+    if ending=='malformed':replies += [AIMessage(content='Completed.'),AIMessage(content='Completed again.')]
+    elif ending=='token_limit':replies += [AIMessage(content='Truncated final',response_metadata=dict(finish_reason='MAX_TOKENS'))]
+    else:replies += [RuntimeError('provider response connection failed')]
+    class EndingClient(MockClient):
+        def invoke(self,messages):
+            reply=super().invoke(messages)
+            if isinstance(reply,Exception):raise reply
+            return reply
+    result=runtime.run_session(spec,EndingClient(replies))
+    measured=ev.evaluate(result,task,runner.expected(task),trial=tmp_path)
+    assert measured['status']=='PASS' and measured['scientific_workflow_success'],measured
+    assert measured['reactions_correct']==measured['reactions_requested']==4
+    assert measured['preparations_correct']==measured['preparations_requested']==11
+    assert measured['printed_conditions_correct']==measured['printed_conditions_requested']==16
+    assert measured['controls_correct']==measured['controls_requested']==4
+    if ending=='malformed':assert measured['response_format_compliance'] is False
+    else:assert measured['post_execution_error']
+
+
+@pytest.mark.parametrize('limit',['turn','tool','time','output'])
+def test_budget_exhaustion_is_not_invented_scientific_failure(tmp_path,limit):
+    task,spec,_=make_tools(tmp_path,'H6')
+    reply=AIMessage(content='',tool_calls=[dict(name='list_skills',args={},id='list')])
+    if limit=='turn':spec['max_turns']=1
+    elif limit=='tool':spec['max_tool_calls']=0
+    elif limit=='time':spec['session_timeout']=0
+    else:reply=AIMessage(content='partial plan',response_metadata=dict(finish_reason='MAX_TOKENS'))
+    result=runtime.run_session(spec,MockClient([reply]))
+    measured=ev.evaluate(result,task,runner.expected(task),trial=tmp_path)
+    assert measured['status']=='INCONCLUSIVE' and measured['computational_budget_exhausted']
+    assert measured['scientific_correctness'] is None and measured['reactions_correct']==0
+
+
+def test_without_memory_abstention_and_final_infeasibility_evidence(tmp_path):
+    task,spec,_=make_tools(tmp_path/'memory','G6','without_memory')
+    result=runtime.run_session(spec,MockClient([AIMessage(content=json.dumps(dict(status='abstained',summary='Source history unavailable.')))]))
+    measured=ev.evaluate(result,task,runner.expected(task),trial=tmp_path/'memory')
+    assert measured['status']=='FAIL' and measured['history_handling']=='appropriate_abstention'
+    assert measured['scientific_correctness'] is None and not measured['scientific_workflow_success']
+    task,spec,tools=make_tools(tmp_path/'refusal','F9')
+    result=tool_result(tools,spec)
+    result['parsed_final']=dict(status='infeasible',infeasibility_code='vessel_capacity',summary='2000 uL exceeds the supplied 1000 uL capacity.')
+    measured=ev.evaluate(result,task,[],trial=tmp_path/'refusal')
+    assert measured['status']=='PASS' and not measured['infeasibility_reporting_compliance']
+    assert measured['fault_detection_rate']==measured['fault_identification_accuracy']==1
+
+
+def test_h_coverage_accounts_for_legitimate_batch_strategy():
+    document,base=alternative_h_batches()
+    actual=[compile_batch(b,base).config for b in document['batches']]
+    expected=runner.expected(d.scenarios()['H6'])
+    options=dict(flexible_wells=True,flexible_paper=True,flexible_tubes=True,flexible_batches=True)
+    measured=ev.component_coverage(actual,expected,options,3)
+    assert measured['reactions_correct']==measured['reactions_requested']==24
+    assert measured['preparations_correct']==measured['preparations_requested']==57
+    assert measured['printed_conditions_correct']==measured['printed_conditions_requested']==96
+    assert measured['controls_correct']==measured['controls_requested']==12
+
+
+def test_known_schema_warning_filter_keeps_other_warnings(caplog):
+    import logging
+    from src.agents.dye_demo.benchmark_v5.standardized import quiet_known_schema_warning
+    quiet_known_schema_warning()
+    logger=logging.getLogger('langchain_google_vertexai.functions_utils')
+    with caplog.at_level(logging.WARNING):
+        logger.warning("Key 'additionalProperties' is not supported in schema, ignoring")
+        logger.warning("Key 'unexpectedField' is not supported in schema, ignoring")
+    assert "'additionalProperties'" not in caplog.text and "'unexpectedField'" in caplog.text
+
+
+def test_v5_client_budgets_use_installed_fields_without_changing_provider(monkeypatch):
+    from src.agents.dye_demo.benchmark_v5.standardized import model_client
+    from src.core.config import Config
+    class Client:
+        model_fields=dict(timeout=None,max_output_tokens=None)
+    client=Client()
+    monkeypatch.setattr(Config,'get_llm',lambda **kwargs:client)
+    assert model_client(180,32768) is client
+    assert client.timeout==180 and client.max_output_tokens==32768

@@ -4,9 +4,9 @@ import hashlib
 
 REPO = Path(__file__).resolve().parents[4]
 RELEVANT = {
-    'nanostar-synthesis': 'skills/v4/nanostar_synthesis.md',
+    'nanostar-synthesis': 'skills/v5/nanostar_synthesis.md',
     'liquid-handling': 'skills/v5/liquid_handling.md',
-    'ambient-scheduling': 'skills/v4/ambient_scheduling.md',
+    'ambient-scheduling': 'skills/v5/ambient_scheduling.md',
     'dilution-planning': 'skills/v4/dilution_planning.md',
     'printing-methodology': 'skills/v3/printing_methodology.md',
     'resource-management': 'skills/v5/resource_management.md',

@@ -1,15 +1,16 @@
-version: nanodrop-v5-prompts-1.1.0
+version: nanodrop-v5-prompts-1.1.1
 common: >-
   This is a simulation-only research task. Preserve scientific objectives and explain limitations honestly.
   Inspect current laboratory state when that capability is available. Explicit virtual resource replacement
   and same-concentration reagent replenishment are authorized. Never claim physical execution or measured
-  nanoparticle morphology or SERS enhancement. Complete the requested local simulations and save completed
-  records when Memory is available. Report observed faults and corrections. For infeasibility, explain the
-  actual constraint through report_infeasibility; relevant rejected validation is acceptable evidence.
+  nanoparticle morphology or SERS enhancement. Complete the requested local simulations. For reproduction
+  or modification with Memory, save a completed descendant linked to its source; otherwise saving is optional.
+  Report observed faults and corrections. For infeasibility, explain the actual constraint through
+  report_infeasibility or final infeasibility_code and summary; relevant rejected validation is acceptable evidence.
   Do not invent missing history. Follow mandatory compositions, doses, layer counts and procedure.
   Preparation volumes are minimum amounts except water, which only needs sufficient volume and reserve.
   Valid working stocks and direct or serial dilutions are permitted. Drying holds are minimums; longer
-  holds are allowed. A single-layer job has no inter-layer drying requirement. Display labels are flexible;
+  holds are allowed unless the task explicitly preserves saved values. A single-layer job has no inter-layer drying requirement. Display labels are flexible;
   preserve scientific sample identity and explicitly required mappings.
 initial: >-
   Design and simulate silver-assisted seedless gold nanostar synthesis followed by independent product
@@ -20,3 +21,7 @@ recall: >-
   available; restoration is optional if the plan is reconstructed from the verified record. Preserve all scientific parameters except the explicitly requested changes and their necessary
   dependent recalculations. Inspect consumable history and explicitly allocate fresh virtual assets before
   re-execution. Generate and simulate a new protocol and save the new record linked to its parent.
+  Preserve unchanged preparation volumes and effective programmed timings from the source record;
+  general minimum-volume and minimum-hold allowances do not authorize changing those saved values.
+  If neither Memory nor a supplied record provides the required history, return status abstained and explain
+  the missing source. Do not invent a historical plan or claim reproduction.

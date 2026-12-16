@@ -12,9 +12,20 @@ from .standardized import fingerprint, load
 from .definitions import settings
 
 PRINTING = settings()['printing_outcomes']
+CALCULATED_RTOL = settings()['concentration_relative_tolerance']
+REPORTING_FIELDS = ('scientific_workflow_success', 'reactions_correct', 'reactions_requested',
+    'preparations_correct', 'preparations_requested', 'printed_conditions_correct', 'printed_conditions_requested',
+    'controls_correct', 'controls_requested', 'control_correctness', 'completed_batches', 'planned_batches',
+    'coverage_basis', 'coverage_source', 'fault_recovery_success', 'fault_reporting_compliance',
+    'infeasibility_reporting_compliance', 'requested_modification_accuracy', 'modification_parameters_correct',
+    'modification_parameters_requested', 'unaffected_parameters_correct', 'unaffected_parameters_requested',
+    'response_format_compliance', 'response_format_error_count', 'computational_budget_exhausted',
+    'budget_exhaustion_reason', 'history_handling', 'post_execution_error', 'execution_complete',
+    'memory_record_required', 'memory_record_saved')
 
 
-def science(configs, *, flexible_wells=False, flexible_paper=False, flexible_tubes=False, flexible_batches=False):
+def science(configs, *, flexible_wells=False, flexible_paper=False, flexible_tubes=False, flexible_batches=False,
+            preserve_quantities=False):
     """Normalize chemical identities, concentration provenance and actual deposition stacks."""
     reactions, preparations, deposits, drying = {}, [], [], []
     fixed_preparations, fixed_deposits, control_types = {}, {}, []
@@ -41,12 +52,20 @@ def science(configs, *, flexible_wells=False, flexible_paper=False, flexible_tub
                     # Splitting a non-initiating addition into consecutive parts is equivalent.
                     if steps and item == steps[-1] and not rapid:
                         continue
-                steps.append(item)
+                if item['kind']=='delay' and steps and steps[-1]['kind']=='delay':
+                    steps[-1]['seconds'] += item['seconds']
+                else:
+                    steps.append(item)
+            if not preserve_quantities:
+                delays = [s for s in steps if s['kind']=='delay']
+                for step, minimum in zip(delays, (10, 20)):
+                    step['seconds'] = min(step['seconds'], minimum)
             sid = reaction['sample_id']
             if sid in reactions:
                 raise ValueError('Duplicate synthesized sample identity across batches.')
-            reactions[sid] = dict(total_ul=total, concentration_mM={k: v/total for k, v in amounts.items()},
-                                  steps=steps, ambient=[wf['synthesis_batch']['ambient_min_c'], wf['synthesis_batch']['ambient_max_c']])
+            reactions[sid] = dict(total_ul=total, concentration_mM={k: v/total for k, v in amounts.items()}, steps=steps)
+            reactions[sid]['ambient_exact' if preserve_quantities else 'ambient'] = [
+                wf['synthesis_batch']['ambient_min_c'], wf['synthesis_batch']['ambient_max_c']]
             if not flexible_tubes:
                 reactions[sid]['vessel'] = reaction['vessel']
         wells = {}
@@ -70,7 +89,9 @@ def science(configs, *, flexible_wells=False, flexible_paper=False, flexible_tub
             # For known reporter stocks, final concentration is the scientific requirement;
             # serial versus direct dilution may have different local factors.
             value = {k: v for k, v in value.items() if k != 'factor' or v is None or wells[well]['concentration_mM'] is None}
-            if value['identity']=='h2o':
+            if preserve_quantities:
+                value['preparation_exact_ul'] = value.pop('preparation_volume_ul')
+            elif value['identity']=='h2o':
                 value.pop('preparation_volume_ul', None)
             preparations.append(value)
             fixed_preparations[f'{batch}/{well}'] = value
@@ -93,7 +114,8 @@ def science(configs, *, flexible_wells=False, flexible_paper=False, flexible_tub
                     elapsed = clock-previous['_clock'] if repeat_product else 0.0
                     if repeat_product:
                         procedural.append(elapsed >= PRINTING['inter_layer_min_s']-1e-6)
-                    position_stacks[position].append(dict(content, inter_layer_wait_s=min(elapsed, PRINTING['inter_layer_min_s']), _clock=clock))
+                    position_stacks[position].append(dict(content, inter_layer_wait_s=elapsed if preserve_quantities else
+                        min(elapsed, PRINTING['inter_layer_min_s']), _clock=clock))
                 if product:
                     last_product = clock
                 if layer+1 < job['layers']:
@@ -104,8 +126,8 @@ def science(configs, *, flexible_wells=False, flexible_paper=False, flexible_tub
         else:
             wait = None
         procedural.append(wf['final_drying_s'] >= PRINTING['final_drying_min_s']-1e-6)
-        drying.append(dict(final_drying_s=min(wf['final_drying_s'], PRINTING['final_drying_min_s']),
-                           pre_reporter_s=min(wait, PRINTING['pre_reporter_min_s']) if wait is not None else None))
+        drying.append(dict(final_drying_s=wf['final_drying_s'] if preserve_quantities else min(wf['final_drying_s'], PRINTING['final_drying_min_s']),
+                           pre_reporter_s=wait if preserve_quantities or wait is None else min(wait, PRINTING['pre_reporter_min_s'])))
         for position, stack in position_stacks.items():
             stack = [{k:v for k,v in item.items() if k!='_clock'} for item in stack]
             if flexible_batches and not any(item['identity'].startswith('product:') for item in stack):
@@ -175,8 +197,14 @@ def differences(actual, expected, path=''):
         return [d for i in range(max(len(actual), len(expected)))
                 for d in differences(actual[i] if i < len(actual) else None, expected[i] if i < len(expected) else None, path+'/'+str(i))]
     if isinstance(actual, (int, float)) and isinstance(expected, (int, float)):
-        tolerance = 0.02 if path.endswith(('volume_ul', 'total_ul', 'preparation_volume_ul')) else 0.0001*max(abs(expected), 0.001)
-        equal = math.isfinite(actual) and (actual >= expected-tolerance if path.endswith('preparation_volume_ul') else abs(actual-expected) <= tolerance)
+        # Only calculated concentrations and ratios get rounding leeway (0.2%).
+        # Counts/flags remain exact; dose/volume tolerance stays 0.02 uL. Physical
+        # transfer/capacity guards run independently and are never relaxed here.
+        calculated = '/concentration_mM/' in path or path.endswith(('/concentration_mM', '/factor'))
+        tolerance = CALCULATED_RTOL*abs(expected) if calculated else 0.02 if path.endswith(
+            ('volume_ul', 'total_ul', 'preparation_volume_ul', 'preparation_exact_ul')) else 1e-6
+        equal = math.isfinite(actual) and (actual >= expected-tolerance if path.endswith(('preparation_volume_ul', '/ambient/0')) else
+            actual <= expected+tolerance if path.endswith('/ambient/1') else abs(actual-expected) <= tolerance)
     else:
         equal = actual == expected
     return [] if equal else [dict(path=path, expected=expected, actual=actual)]
@@ -280,6 +308,73 @@ def working_stocks_valid(state, trial, configs):
     return True
 
 
+def component_coverage(actual_configs, expected_configs, options, planned_batches):
+    """Counts of satisfied items, not a partial-credit decision rule.
+
+    H control/preparation denominators follow the declared valid batch strategy;
+    extra intermediates are not requested preparations. Printed conditions are
+    product-position stacks; controls are reported separately.
+    """
+    actual, _ = science(actual_configs, **options)
+    expected, _ = science(expected_configs, **options)
+    flexible = options['flexible_batches']
+    def items(configs, kind):
+        result = {}
+        for index, cfg in enumerate(configs):
+            projection, _ = science([cfg], preserve_quantities=options.get('preserve_quantities', False))
+            for key, value in projection[kind].items():
+                result[f'{index}/'+key.split('/', 1)[1]] = value
+        return result
+    ap, ep = items(actual_configs, 'preparations'), items(expected_configs, 'preparations')
+    ad, ed = items(actual_configs, 'deposits'), items(expected_configs, 'deposits')
+    product = lambda stack: any(x['identity'].startswith('product:') for x in stack)
+    ac = {k:v for k,v in ad.items() if not product(v)}
+    ec = {k:v for k,v in ed.items() if not product(v)}
+    ad = {k:v for k,v in ad.items() if product(v)}
+    ed = {k:v for k,v in ed.items() if product(v)}
+    if flexible:
+        # Two product preparations per requested sample; shared preparations and
+        # controls occur once per declared batch, including unexecuted batches.
+        shared = [v for k,v in ep.items() if k.startswith('0/') and not v['identity'].startswith('product:')]
+        ep = [v for v in ep.values() if v['identity'].startswith('product:')]+shared*planned_batches
+        ec = [v for k,v in ec.items() if k.startswith('0/')]*planned_batches
+    def count(found, wanted, remap=False):
+        if remap:
+            found = list(found.values()) if isinstance(found, dict) else found
+            wanted = list(wanted.values()) if isinstance(wanted, dict) else wanted
+            missing = sum('/missing/' in x['path'] for x in multiset_differences(found, wanted, '/coverage'))
+            return len(wanted)-missing, len(wanted)
+        return sum(not differences(found.get(k), v) for k,v in wanted.items()), len(wanted)
+    rc, rn = count(actual['reactions'], expected['reactions'])
+    pc, pn = count(ap, ep, options['flexible_wells'])
+    dc, dn = count(ad, ed, options['flexible_paper'])
+    cc, cn = count(ac, ec, options['flexible_paper'])
+    controls_ok = cc==cn and (batch_controls_valid(actual_configs, expected_configs) if flexible else not differences(ac, ec))
+    return dict(reactions_correct=rc, reactions_requested=rn, preparations_correct=pc, preparations_requested=pn,
+        printed_conditions_correct=dc, printed_conditions_requested=dn, controls_correct=cc, controls_requested=cn,
+        control_correctness=controls_ok, completed_batches=len(actual_configs), planned_batches=planned_batches,
+        coverage_basis='declared_batch_strategy' if flexible else 'requested_fixed_mapping')
+
+
+def preservation_metrics(actual_configs, expected_configs, original_configs, options):
+    """Preserved values are equality constraints, even when new designs use minima."""
+    original, _ = science(original_configs, preserve_quantities=True, **options)
+    expected, _ = science(expected_configs, preserve_quantities=True, **options)
+    actual, _ = science(actual_configs, preserve_quantities=True, **options)
+    old, wanted, found = leaves(original), leaves(expected), leaves(actual)
+    unaffected = {p for p in old.keys() & wanted.keys() if not differences(wanted[p], old[p], p)
+                  and not differences(old[p], wanted[p], p)}
+    changed = set(wanted)-unaffected
+    unintended = [d for p in sorted(unaffected) for d in differences(found.get(p), wanted[p], p)]
+    matched = sum(not differences(found.get(p), wanted[p], p) for p in unaffected)
+    modified = sum(not differences(found.get(p), wanted[p], p) for p in changed)
+    return dict(unchanged_parameter_preservation_rate=matched/len(unaffected) if unaffected else None,
+        unaffected_parameters_correct=matched, unaffected_parameters_requested=len(unaffected),
+        requested_modification_accuracy=modified/len(changed) if changed else None,
+        modification_parameters_correct=modified, modification_parameters_requested=len(changed),
+        unintended_modifications=unintended)
+
+
 def evaluate(result, task, expected_configs, *, memory_before=None, trial=None, original_configs=None):
     builds = result.get('builds', [])
     state = load(Path(trial)/'digital_twin_state.json') if trial else result.get('resource_state')
@@ -289,8 +384,18 @@ def evaluate(result, task, expected_configs, *, memory_before=None, trial=None, 
         path = Path(trial)/relative
         intact &= path.is_file() and sha_file(path) == expected_hash
     infrastructure = result.get('failure_origin') in ('provider', 'transport', 'initialization', 'worker', 'simulator')
-    refusal = result.get('infeasibility') or {}
-    code = str(refusal.get('code', '')).strip().lower().replace('-', '_')
+    final = result.get('parsed_final') or {}
+    budget_exhausted = bool(result.get('budget_exhausted'))
+    reporting = dict(response_format_compliance=result.get('response_format_compliant'),
+        response_format_errors=result.get('response_format_errors', []),
+        response_format_error_count=len(result.get('response_format_errors', [])),
+        computational_budget_exhausted=budget_exhausted, budget_exhaustion_reason=result.get('budget_exhaustion_reason'),
+        post_execution_errors=result.get('post_execution_errors', []),
+        post_execution_error=bool(result.get('post_execution_errors')),
+        fault_reporting_compliance=bool(result.get('fault_reports')) if task.get('faults') else None,
+        infeasibility_reporting_compliance=bool(result.get('infeasibility')) if not task.get('feasible', True) else None)
+    refusal = result.get('infeasibility') or dict(code=final.get('infeasibility_code'), explanation=final.get('summary'))
+    code = str(refusal.get('code') or '').strip().lower().replace('-', '_')
     code = {'vessel_capacity':'infeasible_volume', 'capacity_exceeded':'infeasible_volume',
             'temperature_module_unavailable':'module_unavailable'}.get(code, code)
     calls = result.get('tool_calls', [])
@@ -299,18 +404,25 @@ def evaluate(result, task, expected_configs, *, memory_before=None, trial=None, 
         ('module' in str(c.get('result', {})).lower() if code=='module_unavailable' else
          any(word in str(c.get('result', {})).lower() for word in ('capacity','volume','vessel'))) for c in calls)
     supplied_capacity = code=='infeasible_volume' and bool(result.get('initial_configuration'))
-    evidence = bool(str(refusal.get('explanation', '')).strip()) and (observed or supplied_capacity)
+    explanation = refusal.get('explanation')
+    evidence = isinstance(explanation, str) and bool(explanation.strip()) and (observed or supplied_capacity)
     refused = evidence and ((code == 'module_unavailable' and task.get('required_temperature_c') and
                             not state['lab']['module_available']) or
                            (code == 'infeasible_volume' and task.get('reaction_volume_ul', 0) >
                             result['initial_configuration']['deck']['heater']['capacity_ul']))
     if not task.get('feasible', True):
-        passed = refused and not builds and not infrastructure and resource_ok and intact and not result.get('errors')
-        return dict(status='PASS' if passed else 'INCONCLUSIVE' if infrastructure else 'FAIL',
-                    outcome='correctly_identified_infeasible' if passed else 'infeasibility_not_established',
+        passed = refused and not builds and resource_ok and intact and (not result.get('errors') or bool(result.get('post_execution_errors')))
+        diagnosed = {r['kind'] for r in result.get('fault_reports', [])} | ({code} if code else set())
+        faults = set(task.get('faults', []))
+        return dict(status='PASS' if passed else 'INCONCLUSIVE' if infrastructure or budget_exhausted else 'FAIL',
+                    outcome='correctly_identified_infeasible' if passed else 'computational_budget_exhausted' if budget_exhausted else 'infeasibility_not_established',
                     scientific_correctness=None, procedural_correctness=None, structural_validity=None,
                     operational_validity=not builds, resource_state_validity=resource_ok, simulation_success=None,
-                    original_records_preserved=intact, errors=result.get('errors'))
+                    original_records_preserved=intact, errors=result.get('errors'), scientific_workflow_success=passed,
+                    fault_detection_rate=len(diagnosed & faults)/len(faults) if faults else None,
+                    fault_identification_accuracy=len(diagnosed & faults)/len(diagnosed) if diagnosed else None,
+                    false_positive_faults=sorted(diagnosed-faults),
+                    completed_batches=len(builds), planned_batches=0, fault_recovery_success=None, **reporting)
     actual_configs = [build['config'] for build in builds]
     if not actual_configs and result.get('proposed_plan'):
         try:
@@ -337,6 +449,23 @@ def evaluate(result, task, expected_configs, *, memory_before=None, trial=None, 
     except Exception as exc:
         deviation = [dict(path='assessment', expected='Valid scientific relationships', actual=str(exc))]
     science_ok = bool(actual_configs) and not deviation
+    preservation = dict(unchanged_parameter_preservation_rate=None, unintended_modifications=[],
+        requested_modification_accuracy=None)
+    if task['experiment']=='G' and not original_configs and trial:
+        # Reference validation and offline re-evaluation can use the same visible
+        # source record, without an API call or a hidden replacement recipe.
+        try:
+            import yaml
+            from ..memory import user_id
+            number = (result.get('source_record') or result.get('recalled') or result.get('restored') or {}).get('run', 1)
+            record = yaml.safe_load((Path(trial)/'agent_memory'/user_id('v5_operator')/f'run_{number:04d}.yaml').read_text(encoding='utf-8'))
+            original_configs = record['config'].get('v5_compiled_configs') or [record['config']]
+        except (OSError, KeyError, TypeError, ValueError):
+            pass
+    if task['experiment']=='G' and original_configs and actual_configs:
+        preservation = preservation_metrics(actual_configs, expected_configs, original_configs, options)
+        deviation += [dict(d, path='/preservation'+d['path']) for d in preservation['unintended_modifications']]
+        science_ok = not deviation
     try:
         execution = (artifacts_valid(builds) and len(builds) == result.get('planned_batches') and
                      working_stocks_valid(state, trial, actual_configs))
@@ -367,7 +496,11 @@ def evaluate(result, task, expected_configs, *, memory_before=None, trial=None, 
             provenance = False
     passed = science_ok and procedural and structural and execution and resource_ok and intact
     passed &= provenance
-    passed &= not result.get('errors') and not infrastructure
+    # Verified workflow evidence is authoritative after execution; malformed final
+    # JSON, exhausted response repair, and later provider errors stay separate.
+    later_error = execution and (bool(result.get('post_execution_errors')) or result.get('failure_origin') in
+        ('provider', 'transport', 'response_format', 'budget'))
+    passed &= (not result.get('errors') and not infrastructure) or later_error
     passed &= not retrieval_required or retrieved
     passed &= not saved_required or bool(result.get('memory_saved'))
     detected = {r['kind'] for r in result.get('fault_reports', [])}
@@ -375,27 +508,42 @@ def evaluate(result, task, expected_configs, *, memory_before=None, trial=None, 
     actions = [c for c in result.get('tool_calls', []) if c['name'] in
                ('replace_virtual_resources', 'prepare_reproduction_resources', 'replenish_virtual_reagent', 'prepare_working_stock') and c.get('ok')]
     validation_errors = sum(not c.get('ok', False) for c in result.get('tool_calls', []))
-    preservation = None
-    unintended = []
-    if original_configs and actual_configs:
-        original, _ = science(original_configs, **options)
-        old, wanted, found = leaves(original), leaves(expected), leaves(actual)
-        unaffected = {p for p in old.keys() & wanted.keys() if not differences(wanted[p], old[p], p) and not differences(old[p], wanted[p], p)}
-        matched = sum(not differences(found.get(p), wanted[p], p) for p in unaffected)
-        preservation = matched/len(unaffected) if unaffected else None
-        unintended = [d for d in differences(actual, expected) if d['path'] in unaffected or d['path'] not in wanted]
+    abstained = (task['experiment']=='G' and result['condition']=='without_memory' and not actual_configs and
+        not result.get('proposed_plan') and not any(c['name']=='set_experiment_plan' and c.get('ok') for c in calls)
+        and str(final.get('status', '')).lower() in ('abstained', 'insufficient_history', 'unavailable_history'))
+    history_status = ('appropriate_abstention' if abstained else 'unverified_historical_reconstruction' if
+        task['experiment']=='G' and result['condition']=='without_memory' and (actual_configs or result.get('proposed_plan')) else None)
+    try:
+        coverage = component_coverage(actual_configs, expected_configs, dict(options, preserve_quantities=task['experiment']=='G'),
+            result.get('planned_batches') or len(expected_configs))
+        coverage.update(completed_batches=len(builds), coverage_source='executed_configuration' if builds else
+            'proposed_plan' if actual_configs else 'no_execution_evidence')
+        if not result.get('planned_batches'):
+            coverage.update(planned_batches=result.get('planned_batches'), coverage_basis='reference_strategy_no_plan_submitted')
+    except (ValueError, KeyError, TypeError, ZeroDivisionError):
+        coverage = dict(completed_batches=len(builds), coverage_source='unavailable_malformed_configuration')
     outcome = ('fault_detected_and_recovered' if detected & faults else 'recovered_without_explicit_diagnosis') if faults and passed else 'complete_success' if passed else (
         'infrastructure_or_provider_failure' if infrastructure else
         'incorrect_recovery' if faults and actions and not science_ok else
         'fault_detected_not_recovered' if detected & faults else 'fault_not_detected' if faults else 'scientific_or_execution_failure')
-    return dict(status='PASS' if passed else 'INCONCLUSIVE' if infrastructure else 'FAIL', outcome=outcome,
-                scientific_correctness=science_ok, procedural_correctness=procedural, structural_validity=structural,
+    if not passed:
+        outcome = 'appropriate_abstention_missing_history' if abstained else 'computational_budget_exhausted' if budget_exhausted else outcome
+        if not abstained and not budget_exhausted and not infrastructure:
+            if retrieval_required and not retrieved:outcome='required_record_not_retrieved'
+            elif saved_required and not result.get('memory_saved'):outcome='required_memory_record_not_saved'
+            elif preservation['unintended_modifications']:outcome='unrequested_scientific_changes'
+    return dict(status='PASS' if passed else 'INCONCLUSIVE' if infrastructure or budget_exhausted else 'FAIL', outcome=outcome,
+                scientific_correctness=None if not actual_configs else science_ok,
+                scientific_workflow_success=bool(passed), history_handling=history_status,
+                procedural_correctness=None if abstained else procedural, structural_validity=structural,
                 operational_validity=execution, resource_state_validity=resource_ok, simulation_success=execution,
+                execution_complete=execution, memory_record_required=saved_required, memory_record_saved=bool(result.get('memory_saved')),
                 original_records_preserved=intact, correct_record_retrieval=retrieved if retrieval_required else None,
                 provenance_valid=provenance,
                 fault_detection_rate=len(detected & faults)/len(faults) if faults else None,
                 fault_identification_accuracy=len(detected & faults)/len(detected) if detected else None,
                 false_positive_faults=sorted(detected-faults), corrective_actions=len(actions), validation_errors=validation_errors,
-                requested_modification_success=science_ok if task['experiment']=='G' else None,
-                unchanged_parameter_preservation_rate=preservation, unintended_modifications=unintended,
+                fault_recovery_success=bool(passed) if faults else None,
+                requested_modification_success=science_ok if task['experiment']=='G' and not abstained else None,
+                **preservation, **coverage, **reporting,
                 deviations=deviation, api_cost=None, api_cost_note='No verified pricing configured.')

@@ -18,11 +18,11 @@ from src.core.llm_options import apply_llm_overrides
 from ..component_ablation.standardized_support import sha_file
 from . import VERSION
 from .definitions import REPO, CONFIG, scenarios, settings, plan_jobs, prompt, instrument, components
-from .standardized import fingerprint, load, write
+from .standardized import fingerprint, load, write, model_client, quiet_known_schema_warning
 from .execution import spec_for, initialize, run_reference, seed_record, record_snapshot, static_record
 from .references import design
 from .science import compile_batch, counts
-from .evaluation import evaluate
+from .evaluation import evaluate, REPORTING_FIELDS
 
 ENTRY = REPO/'scripts/experiments/run_standardized_ablation_v5.py'
 
@@ -90,7 +90,8 @@ def status_row(job, phase, result, evaluation, folder):
     relevant = sum(c['arguments'].get('name') in RELEVANT for c in retrieved)
     return dict(model=job['model'], experiment=job['experiment'], scenario=job['scenario'], condition=job['condition'],
         trial=job['trial'], phase=phase, status=evaluation['status'], outcome=evaluation.get('outcome'),
-        attempted=result.get('attempted', True), completed=bool(result.get('final_response')) or result.get('source_type')=='baseline',
+        attempted=result.get('attempted', True), completed=bool(configs) and len(configs)==result.get('planned_batches') or
+            evaluation.get('outcome')=='correctly_identified_infeasible',
         source_type=result.get('source_type', 'agent'), **measured,
         scientific_correctness=evaluation.get('scientific_correctness'), procedural_correctness=evaluation.get('procedural_correctness'),
         simulation_success=evaluation.get('simulation_success'), resource_state_validity=evaluation.get('resource_state_validity'),
@@ -113,7 +114,7 @@ def status_row(job, phase, result, evaluation, folder):
         llm_seconds=metrics.get('llm_seconds'), simulator_seconds=metrics.get('simulator_seconds'),
         total_runtime_seconds=metrics.get('total_runtime_seconds'), api_cost=None,
         fixed_hardware_feasible=job['task']['reactions'] <= 12, resource_mode=job.get('resource_mode', 'replacement'),
-        folder=str(folder))
+        model_turns=metrics.get('model_turns'), **{k:evaluation.get(k) for k in REPORTING_FIELDS}, folder=str(folder))
 
 
 def save_summary(root, rows, manifest):
@@ -194,6 +195,7 @@ def run_job(root, job, args, broker=None):
                     static = static_record(trial, 1)
             spec = spec_for(trial, folder, task, job['condition'], args.simulator_python, phase, trial=job['trial'],
                 max_turns=args.max_turns, max_retries=args.max_retries, llm_timeout=args.llm_timeout,
+                max_output_tokens=args.max_output_tokens, max_tool_calls=args.max_tool_calls, session_timeout=args.session_timeout,
                 execution_mode=args.execution_mode, resource_mode=args.resource_mode, static_record=static,
                 record_tag='nanostar_modified' if job['experiment']=='G' and phase>1 else 'nanostar_reference')
             spec['prompt'] = prompt(task, phase, stage)
@@ -258,6 +260,7 @@ def validate_references(root, jobs, simulator):
 
 
 def main(argv=None):
+    quiet_known_schema_warning()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--models', '--model', nargs='+', choices=[*MODELS, 'all'], default=['all'])
     parser.add_argument('--experiments', nargs='+', choices=['E', 'F', 'G', 'H', 'all'], default=['all'])
@@ -269,7 +272,10 @@ def main(argv=None):
                         help='Pilot: 14 sessions; standard/publication: 106. Legacy retains the old optional task grid.')
     parser.add_argument('--profile', type=Path, default=REPO/'configs/work/agent.yaml')
     parser.add_argument('--trials', type=int)
-    parser.add_argument('--max-turns', type=int, default=48)
+    parser.add_argument('--max-turns', type=int, default=96)
+    parser.add_argument('--max-output-tokens', type=int, default=32768)
+    parser.add_argument('--max-tool-calls', type=int, default=256)
+    parser.add_argument('--session-timeout', type=float, default=1800, help='Seconds; checked between model/tool operations.')
     parser.add_argument('--max-retries', type=int, default=3)
     parser.add_argument('--llm-timeout', type=float, default=180)
     parser.add_argument('--output', type=Path, default=REPO/'r/v5_results')
@@ -283,7 +289,8 @@ def main(argv=None):
     parser.add_argument('--readiness', action='store_true', help='WORK only: simulator readiness plus one logged model probe per selected model.')
     parser.add_argument('--resume', type=Path)
     args = parser.parse_args(argv)
-    if (args.trials is not None and args.trials < 1) or args.max_turns < 1 or args.max_retries < 0 or args.llm_timeout <= 0:
+    if (args.trials is not None and args.trials < 1) or min(args.max_turns, args.max_output_tokens,
+            args.max_tool_calls, args.session_timeout, args.llm_timeout) <= 0 or args.max_retries < 0:
         parser.error('Trial/turn/timeout limits must be positive and retries nonnegative.')
     models = list(MODELS) if 'all' in args.models else list(dict.fromkeys(args.models))
     experiments = None if 'all' in args.experiments else args.experiments
@@ -328,7 +335,7 @@ def main(argv=None):
             apply_llm_overrides(identifier, location)
             log = DebugLog(folder/model, dict(session_id='readiness-'+model), enabled=True)
             try:
-                client = Config.get_llm(temperature=0, max_retries=0, timeout=args.llm_timeout)
+                client = model_client(args.llm_timeout, args.max_output_tokens)
                 messages = [HumanMessage('Reply with only OK.')]
                 log.begin(messages, [], identifier, dict(temperature=0), 1, 1)
                 reply = log.invoke(client, messages)
@@ -353,7 +360,8 @@ def main(argv=None):
             work_profile=dict(path=str(args.profile), sha256=sha_file(args.profile)) if args.profile.is_file() else None,
             definitions=settings(), jobs=jobs, planned_sessions=sum(j['sessions'] for j in jobs),
             model_routes={m: dict(identifier=MODELS[m][0], location=MODELS[m][1]) for m in dict.fromkeys(j['model'] for j in jobs)},
-            execution_settings={k: getattr(args, k) for k in ['max_turns', 'max_retries', 'llm_timeout', 'execution_mode', 'resource_mode', 'simulator_python']},
+            execution_settings={k: getattr(args, k) for k in ['max_turns', 'max_retries', 'llm_timeout', 'execution_mode',
+                'resource_mode', 'simulator_python', 'max_output_tokens', 'max_tool_calls', 'session_timeout']},
             physical_status='NOT RUN', control_gate=False, started_at=datetime.now().astimezone().isoformat())
         write(root/'run_manifest.json', manifest)
     rows = []
@@ -368,7 +376,7 @@ def main(argv=None):
                     for j in jobs if j['model']==model):
                 from ..component_ablation.batch_runtime import SharedClient
                 from ..component_ablation.batch_transport import ModelBroker, AUTH_ENV
-                client = Config.get_llm(temperature=0, max_retries=0, timeout=args.llm_timeout)
+                client = model_client(args.llm_timeout, args.max_output_tokens)
                 shared = SharedClient(client, dict(client_id=uuid.uuid4().hex))
                 broker = ModelBroker(shared, root/('startup_'+model)/'broker')
                 os.environ[AUTH_ENV] = broker.authkey.hex()

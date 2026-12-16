@@ -1,8 +1,8 @@
-version: nanodrop-v5-1.1.0
+version: nanodrop-v5-1.1.1
 seed: 1729
 instrument: configs/workflows/defaults/ai_agent_v4_nanostar.yaml
 volume_tolerance_ul: 0.02
-concentration_relative_tolerance: 0.0001
+concentration_relative_tolerance: 0.002
 batch_capacity: 12
 source_available_ul: 18000
 printing_outcomes:

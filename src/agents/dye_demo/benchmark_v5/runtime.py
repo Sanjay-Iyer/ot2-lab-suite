@@ -9,12 +9,16 @@ from langchain_core.messages import SystemMessage, HumanMessage, ToolMessage
 from .tools import Tools
 from .science import ScientificPlan, FinalAnswer
 from . import knowledge
-from .standardized import write, json_text, fingerprint
+from .standardized import write, json_text, fingerprint, model_client
 from ..component_ablation.standardized_support import Events, RequestPacer, provider_retry_delay, retryable_provider_error
 from ..component_ablation.performance_usage import normalized_usage, aggregate_usage
 from ..component_ablation.llm_debug import classify
 from src.core.config import Config
 from src.agents.dye_demo.llm import message_text
+
+
+class BudgetExhausted(RuntimeError):
+    pass
 
 
 def system_prompt(tools):
@@ -41,6 +45,8 @@ def system_prompt(tools):
         text += '\nSTATIC PROCEDURAL INFORMATION (same bodies as the dynamic library)\n'+knowledge.static_sop()
     if tools.spec.get('static_record'):
         text += '\nSTATIC COMPLETED EXPERIMENTAL RECORD\n'+json_text(tools.spec['static_record'])
+    text += '\nCOMPUTATIONAL LIMITS\n'+json_text({k:tools.spec.get(k) for k in
+        ('max_turns', 'max_tool_calls', 'max_output_tokens', 'session_timeout')})
     return text
 
 
@@ -58,6 +64,14 @@ def run_session(spec, client=None):
     errors, usage, final, parsed = [], [], '', None
     failure_origin = None
     requests = retries = 0
+    turn = 0
+    format_errors = []
+    format_compliant = None
+    budget_reason = None
+    post_execution_errors = []
+    def check_budget():
+        if time.perf_counter()-started >= spec.get('session_timeout', 1800):
+            raise BudgetExhausted('session_time_limit')
     llm_seconds = 0.0
     llm = client
     try:
@@ -66,7 +80,7 @@ def run_session(spec, client=None):
                 from ..component_ablation.batch_transport import RemoteClient
                 llm = RemoteClient(spec)
             else:
-                llm = Config.get_llm(temperature=spec['temperature'], max_retries=0, timeout=spec['llm_timeout'])
+                llm = model_client(spec['llm_timeout'], spec.get('max_output_tokens', 32768))
         bound = tools.bound()
         by_name = {t.name: t for t in bound}
         model = llm.bind_tools(bound) if bound else llm
@@ -83,6 +97,7 @@ def run_session(spec, client=None):
         messages = [SystemMessage(prompt), HumanMessage(spec['prompt'])]
         pacer = RequestPacer(spec.get('request_interval', 0))
         for turn in range(1, spec['max_turns']+1):
+            check_budget()
             reply = None
             for attempt in range(1, spec['max_retries']+2):
                 pacer.before_request(events)
@@ -94,6 +109,7 @@ def run_session(spec, client=None):
                     llm.debug_context = dict(directory=str(debug.folder.resolve()), session=debug.context, request=debug.request)
                 invocation = time.perf_counter()
                 try:
+                    check_budget()
                     reply = model.invoke(messages) if remote else debug.invoke(model, messages)
                     if remote:
                         debug.accept_trace(llm.debug_trace)
@@ -105,6 +121,10 @@ def run_session(spec, client=None):
                     observed = classify(debug.raw, reply, application_text=content, calls=calls)
                     events.emit('model_response', turn=turn, attempt=attempt, content=content, tool_calls=calls,
                                 classification=observed, usage=usage[-1])
+                    finishes = observed.get('evidence', {}).get('finish_reasons', [])+[str(
+                        (getattr(reply, 'response_metadata', {}) or {}).get('finish_reason', ''))]
+                    if observed['classification']=='output_token_limit' or any('MAX_TOKENS' in str(f) for f in finishes):
+                        raise BudgetExhausted('output_token_limit')
                     if observed['application_empty']:
                         kind = observed['classification']
                         if kind in ('safety_blocked_response', 'output_token_limit', 'invalid_function_call') or attempt > spec['max_retries']:
@@ -118,6 +138,8 @@ def run_session(spec, client=None):
                     if remote:
                         debug.accept_trace(getattr(llm, 'debug_trace', None))
                     debug.exception('model_request_error', exc)
+                    if isinstance(exc, BudgetExhausted):
+                        raise
                     if failure_origin == 'provider' or not retryable_provider_error(str(exc)) or attempt > spec['max_retries']:
                         failure_origin = failure_origin or 'transport'
                         raise
@@ -133,6 +155,9 @@ def run_session(spec, client=None):
             calls = list(getattr(reply, 'tool_calls', None) or [])
             if calls:
                 for call in calls:
+                    check_budget()
+                    if len(tools.calls) >= spec.get('max_tool_calls', 256):
+                        raise BudgetExhausted('tool_call_limit')
                     tools.trace_context = dict(model_turn=turn, model_invocation=requests)
                     output = tools.dispatch(by_name, call['name'], call.get('args', {}))
                     messages.append(ToolMessage(str(output), tool_call_id=call.get('id') or call['name']))
@@ -141,17 +166,36 @@ def run_session(spec, client=None):
             if spec['components']['schema']:
                 try:
                     parsed = FinalAnswer.model_validate_json(final.strip().removeprefix('```json').removesuffix('```').strip()).model_dump()
+                    format_compliant = True
                 except ValueError as exc:
+                    format_compliant = False
+                    format_errors.append(str(exc))
                     debug.exception('final_response_parsing_error', exc)
+                    # Retain the actual response and execution evidence. One
+                    # repair attempt is enough; formatting cannot consume the
+                    # entire scientific execution budget or invalidate a run.
+                    if len(format_errors)>=2:
+                        break
                     messages.append(HumanMessage('Return a final JSON object satisfying the supplied final schema. '+str(exc)))
-                    final = ''
                     continue
+            else:
+                try:
+                    parsed = json.loads(final.strip().removeprefix('```json').removesuffix('```').strip())
+                    if not isinstance(parsed, dict):parsed=None
+                except ValueError:
+                    pass
             break
-        if not final:
-            raise RuntimeError('No final answer within the configured turn budget.')
+        else:
+            raise BudgetExhausted('turn_limit')
     except Exception as exc:
         errors.append(str(exc))
-        failure_origin = failure_origin or ('initialization' if llm is None else 'agent')
+        if isinstance(exc, BudgetExhausted):
+            budget_reason = str(exc)
+            failure_origin = 'budget'
+        else:
+            failure_origin = failure_origin or ('initialization' if llm is None else 'agent')
+        if (tools.completed and len(tools.completed)==len(tools.document.get('batches', []))) or tools.infeasibility:
+            post_execution_errors.append(str(exc))
         debug.exception('session_error', exc)
     finally:
         if client is None and llm is not None and hasattr(llm, 'close'):
@@ -163,10 +207,13 @@ def run_session(spec, client=None):
         condition=spec['condition'], trial=spec['trial'], model=Config.get_gemini_model(), components=spec['components'],
         final_response=final, parsed_final=parsed, proposed_plan=(parsed or {}).get('proposed_plan'),
         errors=errors, failure_origin=failure_origin, tool_calls=tools.calls, configuration=tools.current,
+        response_format_compliant=format_compliant, response_format_errors=format_errors,
+        post_execution_errors=post_execution_errors, budget_exhausted=bool(budget_reason), budget_exhaustion_reason=budget_reason,
+        computational_limits={k:spec.get(k) for k in ('max_turns','max_tool_calls','max_output_tokens','session_timeout')},
         initial_configuration=tools.initial, builds=tools.completed, planned_batches=len(tools.document.get('batches', [])),
         recalled=tools.recalled, restored=tools.restored, source_record=tools.source_record, memory_saved=tools.saved,
         fault_reports=tools.fault_reports, infeasibility=tools.infeasibility, resource_state=tools.resources.read(),
-        physical_status='NOT RUN', metrics={**aggregate_usage(usage), 'provider_api_requests': requests, 'api_retries': retries,
+        physical_status='NOT RUN', metrics={**aggregate_usage(usage), 'provider_api_requests': requests, 'api_retries': retries, 'model_turns':turn,
             'llm_seconds': llm_seconds, 'total_runtime_seconds': time.perf_counter()-started,
             'recovery_seconds': time.time()-min(r['timestamp'] for r in tools.fault_reports) if tools.fault_reports else None,
             'simulator_seconds': sum(b.get('simulator_seconds', 0) for b in tools.completed)})

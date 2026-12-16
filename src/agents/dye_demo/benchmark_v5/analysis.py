@@ -70,6 +70,12 @@ def enrich(rows):
 
 GROUPS = ['experiment', 'scenario', 'model', 'condition', 'phase', 'resource_mode', 'source_type']
 METRICS = ['success', 'scientific_correctness', 'procedural_correctness', 'simulation_success',
+    'scientific_workflow_success', 'reactions_correct', 'reactions_requested', 'preparations_correct', 'preparations_requested',
+    'printed_conditions_correct', 'printed_conditions_requested', 'controls_correct', 'controls_requested', 'control_correctness',
+    'completed_batches', 'planned_batches', 'fault_recovery_success', 'fault_reporting_compliance',
+    'infeasibility_reporting_compliance', 'requested_modification_accuracy', 'unaffected_parameters_correct',
+    'unaffected_parameters_requested', 'modification_parameters_correct', 'modification_parameters_requested',
+    'response_format_compliance', 'response_format_error_count', 'computational_budget_exhausted', 'post_execution_error', 'model_turns',
     'fault_detection_rate', 'fault_identification_accuracy', 'corrective_actions', 'recovery_attempts', 'recovery_seconds',
     'false_positive_fault_count', 'requested_modification_success', 'unchanged_parameter_preservation_rate',
     'memory_retrieval_accuracy', 'unintended_modification_rate', 'relevant_skill_retrievals', 'irrelevant_skill_retrievals',

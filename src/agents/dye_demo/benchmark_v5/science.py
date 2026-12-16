@@ -3,12 +3,20 @@ from __future__ import annotations
 import copy
 import json
 from pydantic import BaseModel, Field, ConfigDict
-from ..component_ablation.v4_workflow import V4ScientificPlan, compile_v4_plan, apply_v4_plan_dict
+from ..component_ablation.v4_workflow import V4ScientificPlan, AmbientBatch, Reaction, compile_v4_plan, apply_v4_plan_dict
+
+
+class V5AmbientBatch(AmbientBatch):
+    reactions: list[Reaction] = Field(min_length=1, max_length=12)
+
+
+class V5BatchPlan(V4ScientificPlan):
+    synthesis_batch: V5AmbientBatch
 
 
 class ScientificPlan(BaseModel):
     model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
-    batches: list[V4ScientificPlan] = Field(min_length=1, max_length=4)
+    batches: list[V5BatchPlan] = Field(min_length=1, max_length=4)
 
 
 class FinalAnswer(BaseModel):

@@ -1,6 +1,6 @@
-# V5.1 benchmark: WORK execution
+# V5.1.1 benchmark: WORK execution
 
-V5.1 clarifies scientific outcomes and uses a deliberate reduced matrix. Previous
+V5.1.1 refines evaluation and reporting without changing the approved 14/106-session matrix. Previous
 results remain unchanged. A version/hash mismatch prevents resuming an older
 collection with the new evaluator. No V1–V4 source or Skills are changed.
 
@@ -15,7 +15,7 @@ git pull --ff-only origin 01_paper
 conda activate LLM
 $env:LLM_PROVIDER = "vertexai"
 python scripts\experiments\run_standardized_ablation_v5.py --mode pilot --dry-run
-python scripts\experiments\run_standardized_ablation_v5.py --mode pilot --execution-mode persistent --debug-llm --output C:\01_agents\v5_1_pilot
+python scripts\experiments\run_standardized_ablation_v5.py --mode pilot --execution-mode persistent --debug-llm --output C:\01_agents\v5_1_1_pilot
 ```
 
 Pilot: F0 full-agent controls for all six models (6 sessions), followed by E4,
@@ -76,13 +76,29 @@ ritual; the verified source, original preservation and parent linkage remain str
 Provider safety settings and raw debug capture are unchanged. No live LLM calls
 are made during HOME validation.
 
+Calculated concentrations and dilution factors allow 0.2% rounding; volumes/doses
+retain 0.02 uL tolerance. Identities, counts, standardized 5x/10x 15 uL mixes and
+physical guards remain strict. Synthesis pauses are 10/20-second minimums for new
+designs. G additionally enforces unchanged saved preparation volumes and effective
+timings. Completed workflow evidence is scored separately from final-response JSON
+and later provider errors. Without Memory abstention is recorded as missing-history
+non-completion, without calling it fabricated chemistry.
+
+Defaults: 96 turns, 256 tool calls, 32768 output tokens per response and 1800 seconds
+per session (wall budget checked between operations). Token/turn/tool/time exhaustion
+is recorded separately; provider/OS stalls can outlast cooperative checks. Component
+counts cover requested reactions, terminal preparations, product-position stacks and
+controls, without partial-credit pass thresholds. H shared-preparation/control
+denominators follow the submitted batch strategy. Only the known additionalProperties
+adapter warning is filtered; other warnings remain visible.
+
 ## Resume and analyze
 
 Use the timestamped collection printed by the pilot. For example, select the
 newest pilot directory:
 
 ```powershell
-$v5Run = (Get-ChildItem C:\01_agents\v5_1_pilot -Directory | Sort-Object Name -Descending | Select-Object -First 1).FullName
+$v5Run = (Get-ChildItem C:\01_agents\v5_1_1_pilot -Directory | Sort-Object Name -Descending | Select-Object -First 1).FullName
 python scripts\experiments\run_standardized_ablation_v5.py --resume "$v5Run"
 python scripts\experiments\analyze_benchmark_v5.py "$v5Run"
 ```
