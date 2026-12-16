@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "shake_incubate",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["duration_s"],
+  "properties": {
+    "rpm": {"type": "number", "default": 500, "x-provenance": "assumption",
+            "x-reason": "Moderate orbital shaking when the source gives no rate."},
+    "duration_s": {"type": "number", "minimum": 0},
+    "heater_c": {"anyOf": [{"type": "number"}, {"const": "off"}], "default": "off", "x-provenance": "assumption",
+                 "x-reason": "Ambient unless the method card gives a temperature."},
+    "stop_before_access": {"const": true, "default": true, "x-provenance": "assumption",
+                           "x-reason": "Hardware rule: the shaker stops before every pipette access."}
+  }
+}

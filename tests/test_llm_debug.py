@@ -253,6 +253,18 @@ def test_model_sweep_propagates_debug_flag_without_other_setting_changes(capsys)
     assert 'gemini-4-carbon' in output and '--location us' in output
 
 
+def test_model_sweep_routes_each_study(capsys):
+    from scripts.experiments.run_synthesis_ablation_v4_models import main
+    assert main(['--dry-run']) == 0
+    assert capsys.readouterr().out.count('--experiments D') == 6
+    assert main(['--dry-run','--experiments','A','C','D','--sweep-models','all']) == 0
+    output = capsys.readouterr().out
+    assert output.count('run_synthesis_ablation_v3.py --experiments A C') == 9
+    assert output.count('run_synthesis_ablation_v4.py --experiments D') == 9
+    assert 'gemini-2.5-flash-lite --location us-central1' in output
+    assert 'gemini-3.5-flash-lite --location us ' in output
+
+
 def test_transport_exception_is_logged_and_reraised_without_retry(tmp_path):
     model=FakeVertex({});calls=[]
     def broken(*args,**kwargs):calls.append(1);raise requests.ConnectionError('Connection reset')

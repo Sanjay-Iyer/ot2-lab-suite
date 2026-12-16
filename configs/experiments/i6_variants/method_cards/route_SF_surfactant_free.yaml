@@ -1,0 +1,165 @@
+# Method card (data only). Published recipe, reference amounts and provenance. Skills scale it; nothing here is code.
+# Provenance values: source_method, adaptation (with reason), assumption, verify. A bare value means source_method.
+id: route_SF_surfactant_free
+title: Surfactant-free Au@Ag star-like nanoparticles (adapted)
+source:
+  citation: Differences between surfactant-free Au@Ag and CTAB-stabilized Au@Ag star-like nanoparticles (PMC10563836).
+  url: https://pmc.ncbi.nlm.nih.gov/articles/PMC10563836/
+used_by: [I6-B]
+purification_in_source: The source filters the seed (~0.22 um), describes no washing before coating, and centrifuges (6000 rpm) and rinses twice after its CTAB coating protocol.
+scope_limits:
+  - {item: substrate, source: adaptation, reason: Deposition onto paper in the custom holder is not part of the source.}
+  - {item: scale, source: adaptation, reason: Milliliter-scale steps are reduced to microliters.}
+  - {item: mixing, source: adaptation, reason: Magnetic stirring is replaced by orbital shaking on the Heater-Shaker or by pipette mixing on the Temperature Module.}
+  - {item: reporter, source: adaptation, reason: The existing I6 reporter dilution and paper deposition design is used.}
+omitted_steps:
+  - {item: seed filtration (~0.22 um membrane), stage: seed, source: adaptation, reason: "Left out on purpose in I6-B (fully automated, no purification)."}
+  - {item: post-coating centrifugation (6000 rpm) and two rinses, stage: coating, source: adaptation, reason: "Left out on purpose in I6-B (fully automated, no purification)."}
+stages:
+  seed:
+    label: Citrate gold seed
+    vessel: {value: heater_shaker, source: adaptation, reason: "Heated, stirred flask replaced by a Heater-Shaker well with gentle orbital shaking."}
+    steps:
+      - skill: reagent_addition
+        params:
+          stock: {value: haucl4_1mM, source: source_method, ref: 10 mL of 1.0 mM HAuCl4}
+          chemical: HAuCl4
+          concentration_label: 1.0 mM
+          ref_ul: {value: 10000, source: source_method}
+          mode: normal
+      - skill: reagent_addition
+        params:
+          stock: {value: citrate_1pct, source: source_method, ref: 1.5 mL of 1.0% w/v trisodium citrate}
+          chemical: trisodium citrate
+          concentration_label: 1.0% w/v
+          ref_ul: {value: 1500, source: source_method}
+          mode: normal
+      - skill: temperature_hold
+        params:
+          module: {value: heater_shaker, source: adaptation, reason: Heater-Shaker heating replaces the hotplate.}
+          setpoint_c: {value: 60, source: verify, ref: 'Source says "boiled at 60 C", which is ambiguous; confirm the intended temperature.'}
+          hold_s: {value: 0, source: assumption, reason: "Reach temperature, then shake for the timed step."}
+      - skill: shake_incubate
+        params:
+          rpm: {value: 300, source: assumption, reason: '"Gentle stirring" mapped to 300 rpm orbital shaking; no rate given.'}
+          duration_s: {value: 120, source: source_method, ref: gentle stirring for 2 min}
+          heater_c: {value: 60, source: verify, ref: '"boiled at 60 C" is ambiguous'}
+      - skill: temperature_hold
+        params:
+          module: {value: heater_shaker, source: assumption, reason: Heater off after the timed step; the Heater-Shaker cools passively.}
+          setpoint_c: {value: 'off', source: assumption, reason: Heater off.}
+          hold_s: {value: 0, source: assumption}
+      - skill: reagent_addition
+        params:
+          relocate: {value: cold_block, source: source_method, ref: The seed is stored at 4 C.}
+          mode: normal
+      - skill: temperature_hold
+        params:
+          module: {value: cold_block, source: source_method, ref: Store at 4 C.}
+          setpoint_c: {value: 4, source: source_method, ref: Store at 4 C.}
+          hold_s: {value: 300, source: assumption, reason: Storage duration before use not given; 5 min placeholder.}
+  growth:
+    label: Star-like gold core growth
+    vessel: {value: cold_plate, source: adaptation, reason: Sub-ambient steps need the Temperature Module (the Heater-Shaker cannot cool); a 12-well plate on the flat-bottom block holds the 5 mL reaction.}
+    steps:
+      - skill: temperature_hold
+        params:
+          module: {value: cold_plate, source: adaptation, reason: Temperature Module replaces the 4 C bath.}
+          setpoint_c: {value: 4, source: source_method, ref: Hold 10 mL of 0.25 mM HAuCl4 at 4 C}
+          hold_s: {value: 0, source: assumption, reason: Pre-chill the empty well.}
+      - skill: reagent_addition
+        params:
+          stock: {value: haucl4_0p25mM, source: source_method, ref: 10 mL of 0.25 mM HAuCl4}
+          chemical: HAuCl4
+          concentration_label: 0.25 mM
+          ref_ul: {value: 10000, source: source_method}
+          mode: normal
+      - skill: temperature_hold
+        params:
+          module: {value: cold_plate, source: adaptation, reason: Temperature Module replaces the 4 C bath.}
+          setpoint_c: {value: 4, source: source_method, ref: held at 4 C}
+          hold_s: {value: 300, source: assumption, reason: Equilibration time of the added HAuCl4 not given; 5 min placeholder.}
+      - skill: reagent_addition
+        params:
+          parent: {value: seed, source: source_method, ref: "100 uL seed (first, slowly)"}
+          ref_ul: {value: 100, source: source_method}
+          mode: normal
+          flow: {value: slow, source: source_method, ref: added slowly}
+      - skill: reagent_addition
+        params:
+          stock: {value: hcl_1M, source: source_method, ref: "10 uL of 1.0 M HCl (second, slowly)"}
+          chemical: HCl
+          concentration_label: 1.0 M
+          ref_ul: {value: 10, source: source_method}
+          mode: normal
+          flow: {value: slow, source: source_method, ref: added slowly}
+      - skill: reagent_addition
+        params:
+          stock: {value: agno3_10mM, source: source_method, ref: "30 uL of 0.01 M AgNO3 (third, slowly)"}
+          chemical: AgNO3
+          concentration_label: 10 mM
+          ref_ul: {value: 30, source: source_method}
+          mode: normal
+          flow: {value: slow, source: source_method, ref: added slowly}
+      - skill: temperature_hold
+        params:
+          module: {value: cold_plate, source: adaptation, reason: Temperature Module replaces the bath.}
+          setpoint_c: {value: 18, source: source_method, ref: brought to 18 C}
+          hold_s: {value: 0, source: assumption}
+          pipette_mix: {value: true, source: adaptation, reason: Stirring at 200 rpm is replaced by pipette mixing because the Temperature Module cannot shake and the Heater-Shaker cannot reach 4-18 C.}
+      - skill: reagent_addition
+        params:
+          stock: {value: aa_100mM, source: source_method, ref: 40 uL of 0.1 M ascorbic acid, rapidly}
+          chemical: L-ascorbic acid
+          concentration_label: 0.1 M
+          ref_ul: {value: 40, source: source_method}
+          mode: {value: rapid, source: source_method, ref: Rapid addition; a slow addition gives spherical particles in the source.}
+      - skill: temperature_hold
+        params:
+          module: {value: cold_plate, source: adaptation, reason: Temperature Module replaces the bath.}
+          setpoint_c: {value: 18, source: source_method}
+          hold_s: {value: 600, source: assumption, reason: Post-reduction hold not given; 10 min placeholder.}
+    observed_in_source: Transparent to dark blue (not simulated).
+    not_given: [washing before coating]
+  coating:
+    label: Silver coating (source Sec. 4.4, written for the CTAB colloid)
+    vessel: {value: heater_shaker, source: adaptation, reason: Stirred vessel replaced by a Heater-Shaker well (heat off).}
+    applicability: {value: CTAB coating protocol applied to surfactant-free cores, source: adaptation, reason: The source's only explicit coating protocol (Sec. 4.4) is written for its CTAB colloid.}
+    agitation:
+      rpm: {value: 500, source: source_method, ref: stir at 500 rpm}
+      between_additions_s: {value: 30, source: assumption, reason: Shake between pipette accesses; shaking stops for each access.}
+    steps:
+      - skill: reagent_addition
+        params:
+          parent: {value: growth, source: source_method, ref: 5.0 mL of colloid}
+          ref_ul: {value: 5000, source: source_method}
+          mode: normal
+      - skill: reagent_addition
+        params:
+          stock: {value: aa_10mM, source: source_method, ref: 275 uL of 10 mM ascorbic acid}
+          chemical: L-ascorbic acid
+          concentration_label: 10 mM
+          ref_ul: {value: 275, source: source_method}
+          mode: normal
+      - skill: shake_incubate
+        params:
+          rpm: {value: 500, source: source_method, ref: stir at 500 rpm}
+          duration_s: {value: 900, source: source_method, ref: for 15 min}
+          heater_c: {value: 'off', source: assumption, reason: Ambient.}
+      - skill: reagent_addition
+        params:
+          stock: {value: agno3_10mM, source: source_method, ref: 200 uL of 10 mM AgNO3 dropwise}
+          chemical: AgNO3
+          concentration_label: 10 mM
+          ref_ul: {value: 200, source: assumption, reason: The source tested 0-700 uL on surfactant-free cores without a clear best volume; 200 uL default.}
+          screen_range_ul: {value: [0, 700], source: source_method, ref: tested range on surfactant-free cores}
+          mode: {value: dropwise, source: source_method, ref: dropwise at 20 uL per 30 s}
+          ref_drop_ul: {value: 20, source: source_method, ref: 20 uL per 30 s}
+          drop_interval_s: {value: 30, source: source_method, ref: 20 uL per 30 s}
+      - skill: shake_incubate
+        params:
+          rpm: {value: 500, source: source_method, ref: stir at 500 rpm}
+          duration_s: {value: 1200, source: source_method, ref: then stir for 20 min}
+          heater_c: {value: 'off', source: assumption, reason: Ambient.}
+verify:
+  - {item: seed temperature, where: seed, note: '"boiled at 60 C" is ambiguous; confirm the intended seed temperature.'}

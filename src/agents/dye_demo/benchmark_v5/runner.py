@@ -13,7 +13,7 @@ import sys
 import time
 import uuid
 
-from scripts.experiments.run_synthesis_ablation_v4_models import MODELS
+from scripts.experiments.run_synthesis_ablation_v4_models import DEFAULT_MODELS, MODELS, selected_models
 from src.core.llm_options import apply_llm_overrides
 from ..component_ablation.standardized_support import sha_file
 from . import VERSION
@@ -262,7 +262,11 @@ def validate_references(root, jobs, simulator):
 def main(argv=None):
     quiet_known_schema_warning()
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--models', '--model', nargs='+', choices=[*MODELS, 'all'], default=['all'])
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument('--models', '--model', nargs='+', choices=[*MODELS, 'all'], default=['all'],
+                           help='Filter the existing matrix. Use --sweep-models to override its model assignments.')
+    selection.add_argument('--sweep-models', nargs='+', choices=[*MODELS, 'all'],
+                           help='Custom study. Run every matched task and condition with each named model or all nine.')
     parser.add_argument('--experiments', nargs='+', choices=['E', 'F', 'G', 'H', 'all'], default=['all'])
     parser.add_argument('--scenarios', '--sub-experiments', nargs='+', choices=list(scenarios()))
     parser.add_argument('--faults', '--fault-scenarios', nargs='+', choices=[f'F{i}' for i in range(11)])
@@ -292,18 +296,23 @@ def main(argv=None):
     if (args.trials is not None and args.trials < 1) or min(args.max_turns, args.max_output_tokens,
             args.max_tool_calls, args.session_timeout, args.llm_timeout) <= 0 or args.max_retries < 0:
         parser.error('Trial/turn/timeout limits must be positive and retries nonnegative.')
-    models = list(MODELS) if 'all' in args.models else list(dict.fromkeys(args.models))
+    sweep = args.sweep_models is not None
+    if sweep and args.resume:
+        parser.error('A resumed collection uses its saved models. Start a new sweep without --resume.')
+    models = selected_models(parser, args.sweep_models) if sweep else (
+        list(DEFAULT_MODELS) if 'all' in args.models else list(dict.fromkeys(args.models)))
     experiments = None if 'all' in args.experiments else args.experiments
     names = args.scenarios
     if args.faults or args.levels:
         names = [name for name, task in scenarios().items() if (not args.scenarios or name in args.scenarios)
                  and ((args.faults and name in args.faults) or (args.levels and name in {f'H{i}' for i in args.levels}))]
-    jobs = plan_jobs(models, experiments, names, args.conditions, args.mode, args.trials, args.baselines)
+    jobs = plan_jobs(models, experiments, names, args.conditions, args.mode, args.trials, args.baselines,
+                     sweep_models=sweep)
     if not jobs:
         parser.error('No jobs match the selected experiment-specific conditions and filters.')
     if args.dry_run:
         from collections import Counter
-        print(json.dumps(dict(mode=args.mode, models=list(dict.fromkeys(j['model'] for j in jobs)),
+        print(json.dumps(dict(mode=args.mode, custom_model_sweep=sweep, models=list(dict.fromkeys(j['model'] for j in jobs)),
             trials=args.trials if args.trials is not None else 'matrix defaults', jobs=len(jobs),
             planned_sessions=sum(j['sessions'] for j in jobs),
             sessions_by_experiment={e: sum(j['sessions'] for j in jobs if j['experiment']==e) for e in 'EFGH'},
@@ -359,6 +368,7 @@ def main(argv=None):
         manifest = dict(version=VERSION, environment=environment(), implementation_hash=implementation_hash(),
             work_profile=dict(path=str(args.profile), sha256=sha_file(args.profile)) if args.profile.is_file() else None,
             definitions=settings(), jobs=jobs, planned_sessions=sum(j['sessions'] for j in jobs),
+            custom_model_sweep=sweep,
             model_routes={m: dict(identifier=MODELS[m][0], location=MODELS[m][1]) for m in dict.fromkeys(j['model'] for j in jobs)},
             execution_settings={k: getattr(args, k) for k in ['max_turns', 'max_retries', 'llm_timeout', 'execution_mode',
                 'resource_mode', 'simulator_python', 'max_output_tokens', 'max_tool_calls', 'session_timeout']},

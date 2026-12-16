@@ -1,0 +1,22 @@
+# Seeded models for the simulated actors. SIMULATION ASSUMPTIONS ONLY; no value here is a measurement.
+provenance: assumption
+base_seed: 1729
+operator:
+  # Fraction of nanostars recovered per spin/wash cycle (applied once per cycle, incl. the first spin).
+  per_cycle_particle_recovery: {mean: 0.95, sd: 0.02}
+  # Fraction of the requested resuspension volume actually returned to the deck.
+  volume_recovery: {mean: 0.97, sd: 0.015}
+  latency_minutes:
+    setup: 8
+    per_cycle_overhead: 6       # decant, add medium, resuspend, balance, per cycle (plus the spin itself)
+    return: 4
+    spread: 0.15                 # lognormal sigma on the total
+  benign_deviation_probability: 0.2   # chance per task of a recorded, harmless procedural deviation
+  faults:
+    enabled: false               # fault injection is off by default; tests and --operator-fault turn it on
+    kind: null                   # low_volume | missing_field | partial
+    attempts: [1]                # which attempts are faulty
+    low_volume_fraction: 0.55
+plausibility:
+  min_volume_fraction: 0.70      # recovered volume below this fraction of the expected volume is flagged
+  max_volume_fraction: 1.05

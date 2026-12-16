@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "reagent_addition",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "stock": {"type": "string", "description": "Deck stock key (materials) to add."},
+    "chemical": {"type": "string"},
+    "concentration_label": {"type": ["string", "null"]},
+    "parent": {"type": "string", "description": "Upstream stage (seed, growth) or product id to add."},
+    "relocate": {"type": "string", "description": "Move the stage product to this deck zone."},
+    "ref_ul": {"type": "number", "exclusiveMinimum": 0, "description": "Method-card reference volume (before scaling)."},
+    "ul": {"type": "number", "exclusiveMinimum": 0, "description": "Scaled volume actually added."},
+    "screen_range_ul": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+    "equal_to": {"type": "string"},
+    "mode": {"enum": ["normal", "rapid", "dropwise"], "default": "normal", "x-provenance": "assumption",
+             "x-reason": "Normal dispense unless the method card says otherwise."},
+    "flow": {"enum": ["normal", "slow", "rapid"], "default": "normal", "x-provenance": "assumption",
+             "x-reason": "Normal flow rate unless the method card says slowly or rapidly."},
+    "mix_after": {"type": "boolean", "default": false, "x-provenance": "assumption",
+                  "x-reason": "No mixing after a normal addition unless the method card asks; rapid mode always mixes."},
+    "mix_reps": {"type": "integer", "minimum": 1, "maximum": 20, "default": 3, "x-provenance": "assumption",
+                 "x-reason": "Three pipette-mixing repetitions."},
+    "ref_drop_ul": {"type": "number", "exclusiveMinimum": 0},
+    "drop_interval_s": {"type": "number", "minimum": 0},
+    "drop_ul": {"type": "number", "exclusiveMinimum": 0},
+    "drops": {"type": "integer", "minimum": 2}
+  }
+}

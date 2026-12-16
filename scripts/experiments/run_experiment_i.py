@@ -9,6 +9,7 @@ from pathlib import Path
 import sys
 import time
 import uuid
+import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
@@ -17,24 +18,57 @@ from src.agents.dye_demo.benchmark_v5.analysis import write_csv
 from src.agents.dye_demo.benchmark_v5.runtime import system_prompt
 from src.agents.dye_demo.benchmark_v5.standardized import fingerprint, write, model_client, quiet_known_schema_warning
 from src.agents.dye_demo.component_ablation.standardized_support import Events
-from src.agents.dye_demo.experiment_i import VERSION, design
+from src.agents.dye_demo.experiment_i import VERSION, design, i6
 from src.agents.dye_demo.experiment_i.evaluation import assess, observations
 from src.agents.dye_demo.experiment_i.operations import summarize
+from src.agents.dye_demo.experiment_i import variants as i6v
+from src.agents.dye_demo.experiment_i.variants import config as i6v_config, task as i6v_task
+
+# The previous I6 (OT-2, CTAB route) stays runnable as I6_legacy on its original simulator (this interpreter).
+# I6-A..I6-D are the Flex variant family; "I6" selects all four. Their offline runs are labelled reference_driver.
+LEGACY = 'I6_legacy'
+VARIANTS = i6v.VARIANT_NAMES
+REFERENCE_DRIVER = 'reference_driver'
 
 
-def jobs(models, tasks, trials):
-    return [dict(experiment='I', scenario=name, model=model, condition='full', trial=n, sessions=1,
-                 task=design.objective(name)) for model in dict.fromkeys(models)
-            for name in dict.fromkeys(tasks) for n in range(1, trials+1)]
+def objective(name):
+    if name in VARIANTS:
+        return i6v_task.objective(name)
+    if name==LEGACY:
+        return dict(i6.objective(), scenario=LEGACY)
+    return design.objective(name)
+
+
+def jobs(models, tasks, trials, reference=False):
+    """Variant reference runs repeat per trial (seeded actors) under the reference_driver label; others unchanged."""
+    selected = []
+    for name in dict.fromkeys(tasks):
+        variant = name in VARIANTS
+        labels = [REFERENCE_DRIVER] if reference and variant else ['offline_reference'] if reference else models
+        count = trials if variant or not reference else 1
+        selected += [dict(experiment='I', scenario=name, model=model, condition='full', trial=n, sessions=1,
+                          task=objective(name)) for model in dict.fromkeys(labels) for n in range(1, count+1)]
+    return selected
 
 
 def version_hash():
     files = [Path(__file__).resolve(), *Path(design.__file__).parent.glob('*.py'),
-             v5.REPO/v5.settings()['instrument'], v5.ENTRY]
-    return fingerprint([v5.implementation_hash(), {p.name:v5.sha_file(p) for p in files}])
+             v5.REPO/v5.settings()['instrument'], v5.ENTRY, *i6.SKILLS.values(),
+             *Path(i6v.__file__).parent.glob('*.py'), *i6v_config.files()]
+    return fingerprint([v5.implementation_hash(), {str(p.relative_to(v5.REPO)) if p.is_relative_to(v5.REPO) else p.name:
+                                                   v5.sha_file(p) for p in files}])
 
 
-def design_artifacts(root):
+def variant_artifacts(root, names):
+    """Frozen inputs of the selected I6 variants: objectives, prompts and every data and skill file."""
+    objectives = [i6v_task.objective(n) for n in names]
+    write(root/'i6_variants_objectives.json', objectives)
+    write(root/'i6_variants_requests.json', {t['scenario']:i6v_task.prompt(t) for t in objectives})
+    write(root/'i6_variants_frozen.json', {str(p.relative_to(v5.REPO)):p.read_text(encoding='utf-8')
+                                           for p in i6v_config.files()})
+
+
+def design_artifacts(root, include_i6=False):
     space = design.design_space()
     write(root/'design_space.json', space)
     (root/'design_space.md').write_text(
@@ -46,8 +80,13 @@ def design_artifacts(root):
         'Six objectives illustrate workflow changes. Only I4 is a member of this restricted space. '
         'No exhaustive execution or human performance comparison was performed.\n', encoding='utf-8')
     tasks = [design.objective(t) for t in design.TASKS]
-    write(root/'objectives.json', tasks)
-    write(root/'requests.json', {t['scenario']:design.prompt(t) for t in tasks})
+    objectives = tasks + ([objective(LEGACY)] if include_i6 else [])
+    write(root/'objectives.json', objectives)
+    write(root/'requests.json', {t['scenario']:(i6 if t['scenario']==LEGACY else design).prompt(t) for t in objectives})
+    if include_i6:
+        write(root/'i6_design_space.json',i6.design_space())
+        write(root/'i6_frozen.json',dict(objective=objectives[-1],instrument=i6.hardware(),
+            skills={k:p.read_text(encoding='utf-8') for k,p in i6.SKILLS.items()}))
     comparator = []
     for t in tasks:
         c = design.compile_reference(t)
@@ -76,7 +115,10 @@ def design_artifacts(root):
         'Only completed simulations supply scientific outcomes. '
         'Explicit validations exclude internal checks. Corrections count plan resubmissions. '
         'No-intervention completions require verified execution by the unassisted runner with unchanged source hashes. '
-        'Unobserved outside work and the intervention needed to repair failures are unknown.\n', encoding='utf-8')
+        'Unobserved outside work and the intervention needed to repair failures are unknown.\n'
+        + ('I6 is independent. Its operation count includes transfer groups, individual drops, mixes, programmed waits, '
+           'rack exchanges and abstract processing. Stage submission times measure planning tools, not chemistry. '
+           'Only simulated coverage represents completed work.\n' if include_i6 else ''), encoding='utf-8')
 
 
 @contextmanager
@@ -103,11 +145,20 @@ def offline_reference(spec, task):
     """Use the same public tools and simulator. No calls to a model."""
     start = time.perf_counter()
     folder = Path(spec['folder'])
-    tools = execution.Tools(spec, folder, Events(folder, spec['session_id']))
+    if spec.get('multistage'):
+        from src.agents.dye_demo.experiment_i.stage_tools import StageTools
+        from src.agents.dye_demo.experiment_i.i6_reference import reference
+        tools = StageTools(spec,folder,Events(folder,spec['session_id']))
+        prompt = tools.system_prompt()
+        documents = reference(task,tools.initial)
+    else:
+        tools = execution.Tools(spec, folder, Events(folder, spec['session_id']))
+        prompt = system_prompt(tools)
+        documents = [design.reference(task)[0]]
     tools.bound()
-    write(folder/'prompts.json', dict(system=system_prompt(tools), user=spec['prompt'], delivered_to_model=False))
-    document, _ = design.reference(task)
-    for method, args in [('set_experiment_plan', {'plan':json.dumps(document)}),
+    write(folder/'prompts.json', dict(system=prompt, user=spec['prompt'], delivered_to_model=False))
+    submissions = [('set_experiment_plan', {'plan':json.dumps(doc)}) for doc in documents]
+    for method, args in submissions+[
                          ('validate_current_configuration', {}), ('generate_protocol', {}),
                          ('simulate_protocol', {}), ('save_completed_experiment', {})]:
         answer = tools.invoke(method, getattr(tools, method), args)
@@ -118,8 +169,37 @@ def offline_reference(spec, task):
     return result
 
 
+def reference_driver(spec, task):
+    """I6 variants: the scripted reference driver on the public tools and pinned simulator. Tests and smoke runs only;
+    its numbers are not agent results."""
+    from src.agents.dye_demo.experiment_i.variants.tools import VariantTools
+    from src.agents.dye_demo.experiment_i.variants.reference import run as drive
+    start = time.perf_counter()
+    folder = Path(spec['folder'])
+    tools = VariantTools(spec, folder, Events(folder, spec['session_id']))
+    tools.bound()
+    write(folder/'prompts.json', dict(system=tools.system_prompt(), user=spec['prompt'], delivered_to_model=False))
+    drive(tools, task)
+    result = execution.tool_result(tools, spec, source=REFERENCE_DRIVER)
+    result.update(model=REFERENCE_DRIVER, flex_simulator=tools.simulator_record)
+    result['metrics']['total_runtime_seconds'] = time.perf_counter()-start
+    return result
+
+
+def variant_row(folder, job, result, checks, metrics_):
+    row = dict(model=job['model'], experiment='I', scenario=job['scenario'], condition=job['condition'], trial=job['trial'],
+               phase=1, status=checks['status'], outcome=checks.get('outcome'), source_type=result.get('source_type', 'agent'),
+               attempted=result.get('attempted', True))
+    row.update({k:v for k, v in metrics_.items() if not isinstance(v, (dict, list))})
+    row.update({f'ops_{k}':v for k, v in (metrics_.get('ops_by_actor') or {}).items()})
+    row.update(provenance_coverage=(metrics_.get('provenance') or {}).get('coverage'),
+               failure_origin=result.get('failure_origin'), errors=len(checks.get('errors', [])), folder=str(folder))
+    return row
+
+
 def metrics(folder, job, result, checks, workflow, frozen):
-    row = v5.status_row(job, 1, result, checks, folder)
+    legacy = job['scenario'] not in ('I6', LEGACY)
+    row = v5.status_row(job, 1, result if legacy else dict(result,builds=[]), checks, folder)
     calls = result.get('tool_calls', [])
     log = folder/'events.jsonl'
     generated = None
@@ -134,6 +214,17 @@ def metrics(folder, job, result, checks, workflow, frozen):
     result_metrics = {k:v for k,v in checks.items() if not isinstance(v,(list,dict))}
     row.update(result_metrics)
     row.update(workflow)
+    if not legacy:
+        keys = []
+        times = {}
+        for c in calls:
+            if c['name']=='set_experiment_plan' and c['ok']:
+                key = json.loads(c['arguments']['plan'])['key']
+                keys.append(key)
+                times[key] = times.get(key,0)+c['seconds']
+        row['correction_attempts'] = sum(c['name']=='set_experiment_plan' for c in calls)-len(set(keys))
+        row['segment_count'] = len(set(keys))
+        write(folder/'segment_submission_seconds.json',times)
     if not result.get('builds'):
         row['reactions'] = None
     row.update(workflow_generation_seconds=generated, validation_attempts=sum(c['name']=='validate_current_configuration' for c in calls),
@@ -168,16 +259,75 @@ def workflow_summary(folder, task, result, graph):
     return dict(operations_basis=basis, **summarize(task,cfg,graph))
 
 
-def collect(root, job, manifest, broker=None, init_error=None):
-    task = job['task']
-    name, model = task['scenario'], job['model']
+def collect_variant(root, job, manifest, broker=None, init_error=None):
+    """One I6-A..D session on the pinned Flex simulator; the actual opentrons version and apiLevel go in every record."""
+    from src.agents.dye_demo.experiment_i.variants.evaluation import assess as assess_variant
+    task, name, model = job['task'], job['scenario'], job['model']
     trial = root/'experiment_I'/model/'full'/name/f"trial_{job['trial']:03d}"
     folder = trial/'session_1'
     trial.mkdir(parents=True)
-    lab = execution.initialize(trial,task)
+    cfg = i6v_config.hardware(name)
+    (trial/'initial_instrument.yaml').write_text(yaml.safe_dump(cfg, sort_keys=False), encoding='utf-8')
+    lab = execution.Laboratory(trial, Events(trial, 'initialization'), cfg)
     write(trial/'initial_state.json', lab.read())
-    spec = execution.spec_for(trial,folder,task,trial=job['trial'],prompt=design.prompt(task),
+    flex = manifest['flex_simulator']
+    source = REFERENCE_DRIVER if model==REFERENCE_DRIVER else 'agent'
+    spec = execution.spec_for(trial, folder, task, simulator=flex['python'], trial=job['trial'], prompt=i6v_task.prompt(task),
         experiment_id=f"I/{model}/{name}/{job['trial']}", execution_mode='persistent' if broker else 'cold')
+    spec.update(i6_variant=name, operator_fault=manifest.get('operator_fault'), source_type=source, flex_simulator=flex)
+    write(folder/'session_started.json', dict(timestamp=datetime.now().astimezone().isoformat(), flex_simulator=flex))
+    result = None
+    try:
+        if init_error:
+            raise RuntimeError(init_error)
+        write(folder/'session_spec.json', spec)
+        if model==REFERENCE_DRIVER:
+            result = reference_driver(spec, task)
+        else:
+            spec['broker_address'] = broker.address
+            result = v5.launch(spec)
+        result.update(source_type=source, flex_simulator=flex)
+        write(folder/'results.json', result)
+        checks, measured = assess_variant(result, task, folder)
+        write(folder/'variant_metrics.json', dict(measured, flex_simulator=flex, source_type=source))
+        row = variant_row(folder, job, result, checks, measured)
+    except Exception as exc:
+        reason = 'initialization' if init_error else 'assessment' if result else 'worker'
+        errors = [f'{type(exc).__name__}: {exc}']
+        checks = dict(status='INCONCLUSIVE', outcome=reason+'_error', errors=errors)
+        if result is None:
+            result = dict(attempted=not init_error, metrics={}, errors=errors, failure_origin=reason, source_type=source,
+                          flex_simulator=flex)
+            write(folder/'results.json', result)
+        row = variant_row(folder, job, result, checks, {})
+        row['provider_error'] = bool(init_error)
+    row.update(opentrons_version=flex['opentrons_version'], api_level=flex['api_level'])
+    write(folder/'evaluation.json', dict(checks, flex_simulator=flex, source_type=source))
+    write(trial/'trial_outcome.json', dict(rows=[row], complete=True))
+    print(f"{model} {name} trial {job['trial']}  {row['status']} ({row['outcome']})", flush=True)
+    return row
+
+
+def collect(root, job, manifest, broker=None, init_error=None):
+    task = job['task']
+    name, model = task['scenario'], job['model']
+    if name in VARIANTS:
+        return collect_variant(root, job, manifest, broker, init_error)
+    trial = root/'experiment_I'/model/'full'/name/f"trial_{job['trial']:03d}"
+    folder = trial/'session_1'
+    trial.mkdir(parents=True)
+    multi = name==LEGACY
+    if multi:
+        cfg = i6.hardware()
+        (trial/'initial_instrument.yaml').write_text(yaml.safe_dump(cfg),encoding='utf-8')
+        lab = execution.Laboratory(trial,Events(trial,'initialization'),cfg)
+    else:
+        lab = execution.initialize(trial,task)
+    write(trial/'initial_state.json', lab.read())
+    spec = execution.spec_for(trial,folder,task,trial=job['trial'],prompt=(i6 if multi else design).prompt(task),
+        experiment_id=f"I/{model}/{name}/{job['trial']}", execution_mode='persistent' if broker else 'cold')
+    if multi:
+        spec['multistage'] = True
     write(folder/'session_started.json', dict(timestamp=datetime.now().astimezone().isoformat()))
     result = None
     try:
@@ -190,8 +340,15 @@ def collect(root, job, manifest, broker=None, init_error=None):
             spec['broker_address'] = broker.address
             result = v5.launch(spec)
         write(folder/'results.json',result)
-        checks, graph = assess(result, task, trial)
-        workflow = workflow_summary(folder,task,result,graph)
+        if multi:
+            from src.agents.dye_demo.experiment_i.i6_evaluation import assess as assess_stages
+            checks,graph,workflow = assess_stages(result,task,trial)
+            for key in ('products','processes','edges','paper'):
+                write(folder/(key+'.json'),graph[key])
+            write(folder/'stages.json',checks['stages'])
+        else:
+            checks, graph = assess(result, task, trial)
+            workflow = workflow_summary(folder,task,result,graph)
         write(folder/'workflow.json', dict(graph=graph, counts=workflow))
         row = metrics(folder, job, result, checks, workflow, manifest['implementation_hash'])
     except Exception as exc:
@@ -203,7 +360,7 @@ def collect(root, job, manifest, broker=None, init_error=None):
             result = dict(attempted=not init_error, metrics={}, errors=errors, failure_origin=reason,
                           source_type='offline_reference' if model=='offline_reference' else 'agent')
             write(folder/'results.json',result)
-        row = v5.status_row(job,1,result,checks,folder)
+        row = v5.status_row(job,1,dict(result,builds=[]) if multi else result,checks,folder)
         row['provider_error'] = bool(init_error)
     write(folder/'evaluation.json', checks)
     write(trial/'trial_outcome.json', dict(rows=[row],complete=True))
@@ -214,23 +371,51 @@ def collect(root, job, manifest, broker=None, init_error=None):
 def main(argv=None):
     quiet_known_schema_warning()
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--models', nargs='+', choices=list(v5.MODELS), default=design.MODELS)
-    parser.add_argument('--tasks', nargs='+', choices=design.TASKS, default=design.TASKS)
-    parser.add_argument('--trials', type=int, default=1)
+    parser.add_argument('--models', '--sweep-models', nargs='+', choices=[*v5.MODELS, 'all'], default=design.MODELS,
+                        help='Run named models or all nine. Defaults to Hydrogen and Gemini 3.8 Flash.')
+    parser.add_argument('--tasks', nargs='+', choices=[*design.TASKS,'I6',*VARIANTS,LEGACY,'all'], default=design.TASKS,
+                        help='Default I0-I5. I6 selects the Flex variants I6-A..I6-D; I6_legacy is the previous OT-2 I6; '
+                             'all runs I0-I5, I6_legacy and I6-A..I6-D.')
+    parser.add_argument('--trials', type=int, default=1,
+                        help='Agent trials per task. I6 variant reference_driver runs also repeat per trial (seeded actors).')
     parser.add_argument('--output', type=Path, default=v5.REPO/'r/experiment_i')
+    parser.add_argument('--flex-simulator-python', type=Path,
+                        help=f"opentrons {i6v_config.registry()['simulator']['opentrons_version']} interpreter for I6-A..I6-D "
+                             f"(default: ${i6v_config.registry()['simulator']['env_var']}, else conda env "
+                             f"{i6v_config.registry()['simulator']['conda_env']!r}). I6_legacy keeps this interpreter.")
+    parser.add_argument('--operator-fault', choices=['low_volume', 'missing_field', 'partial'],
+                        help='Testing only: inject one simulated-operator fault into the first I6-D hand-off.')
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument('--dry-run', action='store_true')
     modes.add_argument('--validate-references', action='store_true')
     args = parser.parse_args(argv)
+    args.models = v5.selected_models(parser, args.models)
+    if 'all' in args.tasks:
+        if len(args.tasks)!=1:
+            parser.error("Use --tasks all alone.")
+        args.tasks = (*design.TASKS, LEGACY, *VARIANTS)
+    args.tasks = tuple(dict.fromkeys(n for t in args.tasks for n in (VARIANTS if t=='I6' else (t,))))
+    include_i6 = LEGACY in args.tasks
+    variant_tasks = [t for t in args.tasks if t in VARIANTS]
+    others = len(variant_tasks) < len(args.tasks)
+    version = '+'.join(([i6.VERSION if include_i6 else VERSION] if others else []) + ([i6v.VERSION] if variant_tasks else []))
     if args.trials<1:
         parser.error('At least one trial required.')
     reference = args.validate_references
-    selected = jobs(['offline_reference'] if reference else args.models, args.tasks, 1 if reference else args.trials)
+    selected = jobs(args.models, args.tasks, args.trials, reference)
+    pin = i6v_config.registry()['simulator']
     if args.dry_run:
-        print(json.dumps(dict(version=VERSION, planned_sessions=len(selected), condition='full', trials=args.trials,
-            models=list(dict.fromkeys(args.models)), tasks=list(dict.fromkeys(args.tasks)), execution_mode='persistent',
-            llm_calls=0, physical_status='NOT RUN'), indent=2))
+        print(json.dumps(dict(version=version, planned_sessions=len(selected), condition='full', trials=args.trials,
+            models=list(dict.fromkeys(j['model'] for j in selected)), tasks=list(args.tasks), execution_mode='persistent',
+            flex_simulator_pin=dict(opentrons_version=pin['opentrons_version'], api_level=str(i6v_config.deck()['api_level']))
+            if variant_tasks else None, llm_calls=0, physical_status='NOT RUN'), indent=2))
         return 0
+    flex = None
+    if variant_tasks:
+        try:
+            flex = i6v_config.flex_simulator(str(args.flex_simulator_python) if args.flex_simulator_python else None)
+        except i6v_config.SimulatorMismatch as exc:
+            parser.error(str(exc))
     if not reference:
         from src.core.config import Config
         if Config.get_llm_provider()!='vertexai':
@@ -238,12 +423,20 @@ def main(argv=None):
     root = args.output.resolve()/datetime.now().strftime('%Y%m%d_%H%M%S_%f')
     root.mkdir(parents=True)
     print('Collection:',root,flush=True)
-    manifest = dict(version=VERSION,environment=v5.environment(),implementation_hash=version_hash(),
+    if flex:
+        print(f"I6 variants simulator: opentrons {flex['opentrons_version']}, apiLevel {flex['api_level']} ({flex['python']})",
+              flush=True)
+    manifest = dict(version=version,environment=v5.environment(),implementation_hash=version_hash(),
         mode='offline_reference' if reference else 'agent', jobs=selected, planned_sessions=len(selected),
         model_routes={m:list(v5.MODELS[m][:2]) for m in args.models} if not reference else {},
+        flex_simulator=flex, operator_fault=args.operator_fault,
+        source_types=sorted({REFERENCE_DRIVER if j['model']==REFERENCE_DRIVER else 'offline_reference'
+                             if j['model']=='offline_reference' else 'agent' for j in selected}),
         physical_status='NOT RUN', started_at=datetime.now().astimezone().isoformat())
     write(root/'run_manifest.json',manifest)
-    design_artifacts(root)
+    design_artifacts(root,include_i6)
+    if variant_tasks:
+        variant_artifacts(root, variant_tasks)
     rows = []
     for model in dict.fromkeys(j['model'] for j in selected):
         with ExitStack() as stack:

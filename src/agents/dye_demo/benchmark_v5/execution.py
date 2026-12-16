@@ -55,7 +55,7 @@ def tool_result(tools, spec, *, source='reference'):
         fault_reports=tools.fault_reports, resource_state=tools.resources.read(), physical_status='NOT RUN',
         metrics=dict(provider_api_requests=0, input_tokens=0, output_tokens=0, reasoning_tokens=0, cached_tokens=0,
                      total_tokens=0, llm_seconds=0, simulator_seconds=sum(b.get('simulator_seconds', 0) for b in tools.completed),
-                     total_runtime_seconds=0), counts=counts(configs))
+                     total_runtime_seconds=0), counts={} if spec.get('multistage') or spec.get('i6_variant') else counts(configs))
 
 
 def repair_state(tools, document, task):

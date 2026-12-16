@@ -1,0 +1,65 @@
+# Membrane catalogue for the simulated Flex Vacuum Module (I6-C). SIMULATION ASSUMPTIONS ONLY.
+# Every retention, adsorption-loss, passage and recovery number is a labelled simulation placeholder, not a
+# literature or vendor value. All plates share the 96-well footprint of the deck stand-in in slot A3.
+provenance: assumption
+note: Placeholder model parameters chosen to make the planning trade-offs visible; not measured, not literature.
+filter_plates:
+  uf_10kDa_96:
+    label: 96-well ultrafiltration plate, 10 kDa MWCO
+    kind: ultrafiltration
+    cutoff: 10 kDa
+    max_load_ul: 800
+    holdup_ul: 60
+    particle_retention_per_pass: {mean: 0.990, sd: 0.004}
+    adsorption_loss: {mean: 0.06, sd: 0.015}
+    reagent_passage_per_pass: {mean: 0.80, sd: 0.04}
+    volume_recovery: {mean: 0.93, sd: 0.03}
+    seconds_per_pass: 420
+  uf_30kDa_96:
+    label: 96-well ultrafiltration plate, 30 kDa MWCO
+    kind: ultrafiltration
+    cutoff: 30 kDa
+    max_load_ul: 800
+    holdup_ul: 60
+    particle_retention_per_pass: {mean: 0.985, sd: 0.005}
+    adsorption_loss: {mean: 0.05, sd: 0.015}
+    reagent_passage_per_pass: {mean: 0.88, sd: 0.03}
+    volume_recovery: {mean: 0.93, sd: 0.03}
+    seconds_per_pass: 300
+  uf_100kDa_96:
+    label: 96-well ultrafiltration plate, 100 kDa MWCO
+    kind: ultrafiltration
+    cutoff: 100 kDa
+    max_load_ul: 800
+    holdup_ul: 50
+    particle_retention_per_pass: {mean: 0.965, sd: 0.010}
+    adsorption_loss: {mean: 0.04, sd: 0.010}
+    reagent_passage_per_pass: {mean: 0.93, sd: 0.02}
+    volume_recovery: {mean: 0.94, sd: 0.03}
+    seconds_per_pass: 200
+  uf_30kDa_96_shallow:
+    label: 96-well ultrafiltration plate, 30 kDa MWCO, low-volume wells
+    kind: ultrafiltration
+    cutoff: 30 kDa
+    max_load_ul: 350
+    holdup_ul: 30
+    particle_retention_per_pass: {mean: 0.985, sd: 0.005}
+    adsorption_loss: {mean: 0.07, sd: 0.02}
+    reagent_passage_per_pass: {mean: 0.88, sd: 0.03}
+    volume_recovery: {mean: 0.90, sd: 0.04}
+    seconds_per_pass: 240
+  mf_0p22um_96:
+    label: 96-well microfiltration plate, 0.22 um
+    kind: microfiltration
+    cutoff: 0.22 um
+    max_load_ul: 1000
+    holdup_ul: 40
+    particle_retention_per_pass: {mean: 0.35, sd: 0.08}
+    adsorption_loss: {mean: 0.03, sd: 0.01}
+    reagent_passage_per_pass: {mean: 0.97, sd: 0.01}
+    volume_recovery: {mean: 0.95, sd: 0.02}
+    seconds_per_pass: 90
+    warning: Many individual nanostars can pass a 0.22 um membrane; expect low nanostar retention (model).
+thresholds:
+  min_particle_retention: 0.70
+  min_reagent_removal: 0.90

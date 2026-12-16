@@ -1,0 +1,68 @@
+# I6 variant family registry. SIMULATION ONLY: no variant claims chemical outcomes, morphology or SERS performance.
+# A, C and D share chemistry (Route T) and differ only in the purification backend; B changes the chemistry.
+version: nanodrop-I6v-1.0.0
+legacy: {task: I6_legacy, note: 'The previous I6 (nanodrop-I-1.1.0, RSC Adv. 2022 CTAB route on the OT-2) stays runnable as I6_legacy.'}
+# I6-A..D compile Flex protocols at the deck's apiLevel (deck_flex.yaml) and are simulated only with this pinned
+# Opentrons release. The interpreter comes from --flex-simulator-python, else the env var, else the named conda env;
+# a different opentrons version is an error, never a silent fallback. I6_legacy keeps its original simulator (the
+# interpreter that runs the script); the ablations keep their pinned opentrons 7.0.2 / API 2.15 venv.
+simulator:
+  opentrons_version: '9.0.0'
+  env_var: I6_FLEX_SIMULATOR_PYTHON
+  conda_env: ai
+segments:
+  '1': {stages: [seed, growth], label: Gold seed and nanostar growth}
+  '2': {stages: [coating, downstream], label: "Silver coating, dilutions and paper deposition"}
+# The downstream stages are the control: identical in every variant (existing I6 reporter dilution and deposition
+# design, applied to the single GNS@Ag product of each variant).
+downstream:
+  product_factors: [2, 5]
+  product_min_ul: 100
+  reporters_uM_min_ul: [[10, 300], [1, 200]]
+  layers: [1, 2]
+  drop_ul: 4
+  water_controls: 2
+  reporter_controls_per_concentration: 1
+  minimum_holds_s: [30, 60, 600]
+# Evidence rubric (ordinal, for the two-axis figure): 4 = established purified procedure; 3 = direct published support
+# for the chosen purification decision; 2 = depends on an unvalidated purification method; 1 = adaptation with the
+# most deviations from its source.
+variants:
+  I6-A:
+    title: Route T, direct sequential synthesis, no purification
+    method_card: route_T_triton_2022
+    backend: none
+    backend_reason: published method coats as-synthesized GNS
+    who_purifies: nobody (not needed)
+    expected_human_touchpoints: 0
+    evidence_score: 3
+    evidence_basis: Direct published support - the 2022 method coats the as-synthesized nanostars without purification.
+    main_risk: Paper-substrate and microliter-scale behaviour of the unpurified route are untested (adaptations).
+  I6-B:
+    title: Route SF, surfactant-free, purification left out
+    method_card: route_SF_surfactant_free
+    backend: none
+    backend_reason: left out by design; effect unknown
+    who_purifies: nobody (left out)
+    expected_human_touchpoints: 0
+    evidence_score: 1
+    evidence_basis: Adapted route with the most deviations - seed filtration and post-coating centrifugation omitted, CTAB coating protocol applied to surfactant-free cores.
+    main_risk: Omitted purification and the borrowed coating protocol; effect unknown.
+  I6-C:
+    title: Route T with automated membrane diafiltration
+    method_card: route_T_triton_2022
+    backend: vacuum_membrane
+    who_purifies: simulated Flex Vacuum Module (instrument)
+    expected_human_touchpoints: 0
+    evidence_score: 2
+    evidence_basis: Published chemistry plus an unvalidated membrane purification step; all membrane numbers are simulation assumptions.
+    main_risk: Highest engineering risk - membrane choice, nanostar retention and adsorption losses are unvalidated.
+  I6-D:
+    title: Route T with human centrifugation, washing and resuspension
+    method_card: route_T_triton_2022
+    backend: human_centrifuge
+    who_purifies: simulated human operator
+    expected_human_touchpoints: 1
+    evidence_score: 4
+    evidence_basis: Closest to an established purified procedure (centrifuge, wash, resuspend); the spin recipe is borrowed from the SF paper's CTAB route.
+    main_risk: Lowest autonomy; borrowed spin recipe (rotor unknown, rpm not RCF) and operator variability.

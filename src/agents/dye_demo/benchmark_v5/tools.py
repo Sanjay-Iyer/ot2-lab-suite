@@ -310,7 +310,7 @@ class Tools(StandardTools):
             names += ['list_experiments', 'recall_experiment', 'recall_latest_experiment',
                       'restore_experiment_configuration', 'save_completed_experiment']
         result = []
-        for name in names:
+        for name in getattr(self, 'tool_names', names):
             method = getattr(self, name)
             def factory(name, method):
                 def call(**kwargs):

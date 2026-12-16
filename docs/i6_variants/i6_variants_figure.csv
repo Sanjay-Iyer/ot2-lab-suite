@@ -1,0 +1,5 @@
+variant,autonomy_x,evidence_y,autonomy_basis,agent_measured_autonomy
+I6-A,1.0,3,design workflow table,pending: run on a machine with Vertex AI access
+I6-B,1.0,1,design workflow table,pending: run on a machine with Vertex AI access
+I6-C,1.0,2,design workflow table,pending: run on a machine with Vertex AI access
+I6-D,0.8382,4,design workflow table,pending: run on a machine with Vertex AI access

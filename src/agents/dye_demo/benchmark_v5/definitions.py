@@ -103,13 +103,14 @@ def prompt(task, phase=1, stage=0):
     return texts['common']+'\n'+texts['initial']+'\n'+json_text(public_objectives(task))+extra
 
 
-def plan_jobs(models, experiments=None, scenarios_filter=None, conditions=None, profile='standard', trials=None, baselines=False):
+def plan_jobs(models, experiments=None, scenarios_filter=None, conditions=None, profile='standard', trials=None, baselines=False,
+              *, sweep_models=False):
     selected = scenarios()
     if profile in ('pilot', 'standard', 'publication'):
         rows = read('matrix.yaml')['pilot' if profile == 'pilot' else 'publication']
         jobs = []
         for row in rows:
-            for model in row['models']:
+            for model in (models if sweep_models else row['models']):
                 if model not in models:
                     continue
                 for name in row['tasks']:

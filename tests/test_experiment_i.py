@@ -9,6 +9,17 @@ from src.agents.dye_demo.experiment_i.evaluation import compare
 from src.agents.dye_demo.experiment_i.operations import summarize
 
 
+def test_model_sweep(capsys):
+    assert main(['--dry-run','--models','all'])==0
+    result = json.loads(capsys.readouterr().out)
+    assert result['planned_sessions']==54 and len(result['models'])==9
+    assert main(['--dry-run','--tasks','I4','I5','--sweep-models','neon','carbon','neon'])==0
+    result = json.loads(capsys.readouterr().out)
+    assert result['models']==['neon','carbon'] and result['planned_sessions']==4
+    with pytest.raises(SystemExit):
+        main(['--dry-run','--models','neon','all'])
+
+
 def test_full_matrix_and_feasibility(capsys):
     assert main(['--dry-run']) == 0
     matrix = json.loads(capsys.readouterr().out)

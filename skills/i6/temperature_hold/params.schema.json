@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "temperature_hold",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["module", "setpoint_c"],
+  "properties": {
+    "module": {"enum": ["cold_block", "cold_plate", "heater_shaker"]},
+    "setpoint_c": {"anyOf": [{"type": "number"}, {"const": "off"}]},
+    "hold_s": {"type": "number", "minimum": 0, "default": 0, "x-provenance": "assumption",
+               "x-reason": "No extra hold beyond reaching the setpoint unless the method card gives one."},
+    "pipette_mix": {"type": "boolean", "default": false, "x-provenance": "assumption",
+                    "x-reason": "No pipette mixing unless stirring must be substituted."},
+    "pipette_mix_reps": {"type": "integer", "minimum": 1, "maximum": 20, "default": 5, "x-provenance": "assumption",
+                         "x-reason": "Five pipette-mixing repetitions stand in for stirring."}
+  }
+}

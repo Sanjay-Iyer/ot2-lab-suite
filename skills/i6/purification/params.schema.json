@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "purification",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["backend"],
+  "properties": {
+    "backend": {"enum": ["none", "vacuum_membrane", "human_centrifuge"]},
+    "reason": {"type": "string"},
+    "source": {"type": "string", "description": "Product to purify (default: the growth product)."},
+    "vacuum": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "filter_plate": {"type": "string", "description": "Membrane catalogue key. No default: the agent must choose."},
+        "wells": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+        "load_volume_ul": {"type": "number", "exclusiveMinimum": 0},
+        "wash_medium": {"type": "string", "default": "DI water", "x-provenance": "assumption",
+                        "x-reason": "DI water as diafiltration medium."},
+        "wash_volume_ul": {"type": "number", "exclusiveMinimum": 0, "default": 500, "x-provenance": "assumption",
+                           "x-reason": "Wash volume per well per cycle."},
+        "wash_cycles": {"type": "integer", "minimum": 0, "maximum": 10, "default": 3, "x-provenance": "assumption",
+                        "x-reason": "Three diafiltration cycles."},
+        "recover_volume_ul": {"type": "number", "exclusiveMinimum": 0, "default": 500, "x-provenance": "assumption",
+                              "x-reason": "Recovery volume per well before pooling."},
+        "pool_into": {"type": "object", "properties": {"zone": {"type": "string"}, "well": {"type": "string"}}}
+      }
+    },
+    "human": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "samples": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+        "rpm": {"type": "number", "default": 6000, "x-provenance": "adaptation",
+                "x-reason": "Borrowed from the SF paper's CTAB-route purification (6000 rpm, repeated 3x there)."},
+        "spin_minutes": {"type": "number", "default": 10, "x-provenance": "adaptation",
+                         "x-reason": "Borrowed spin time; 10 min per spin."},
+        "wash_cycles": {"type": "integer", "minimum": 1, "maximum": 5, "default": 2, "x-provenance": "assumption",
+                        "x-reason": "Two wash cycles; a parameter."},
+        "resuspension_medium": {"type": "string", "default": "DI water", "x-provenance": "assumption",
+                                "x-reason": "DI water; Triton-stabilized stars may need dilute Triton instead."},
+        "resuspend_to": {"type": "string", "default": "original volume", "x-provenance": "assumption",
+                         "x-reason": "Resuspend to the original sample volume."},
+        "rotor": {"type": "string", "default": "unknown", "x-provenance": "assumption",
+                  "x-reason": "Rotor unknown, so the speed is stated in rpm, not RCF."},
+        "return_to": {"type": "object", "properties": {"zone": {"type": "string"}, "well": {"type": "string"}}}
+      }
+    }
+  }
+}

@@ -50,9 +50,10 @@ def test_each_scenario_has_compilable_or_explicitly_infeasible_reference(name):
 
 
 def test_model_registry_profiles_filters_and_turn_limits(capsys):
-    assert set(runner.MODELS)=={'carbon','neon','hydrogen','gemini-3.8-flash','gemini-2.5-pro','gemini-2.5-flash'}
+    assert set(runner.DEFAULT_MODELS)=={'carbon','neon','hydrogen','gemini-3.8-flash','gemini-2.5-pro','gemini-2.5-flash'}
+    assert set(runner.MODELS)-set(runner.DEFAULT_MODELS)=={'gemini-3.5-flash','gemini-3.5-flash-lite','gemini-2.5-flash-lite'}
     for mode, trials, total in [('pilot',None,14), ('standard',None,106), ('publication',None,106), ('smoke',1,36), ('legacy',1,984)]:
-        jobs = d.plan_jobs(list(runner.MODELS), profile=mode, trials=trials)
+        jobs = d.plan_jobs(list(runner.DEFAULT_MODELS), profile=mode, trials=trials)
         assert sum(j['sessions'] for j in jobs)==total
     assert runner.main(['--dry-run','--mode','legacy','--models','carbon','--faults','F1','--conditions','full'])==0
     result = json.loads(capsys.readouterr().out)
@@ -60,6 +61,19 @@ def test_model_registry_profiles_filters_and_turn_limits(capsys):
     for args in (['--trials','0'], ['--max-retries','-1'], ['--live']):
         with pytest.raises(SystemExit):
             runner.main(['--dry-run', *args])
+
+
+def test_custom_sweep_preserves_matrix_defaults(capsys):
+    def preview(*args):
+        assert runner.main(['--dry-run','--mode','publication',*args])==0
+        return json.loads(capsys.readouterr().out)
+    assert preview()['planned_sessions']==preview('--models','all')['planned_sessions']==106
+    assert preview('--experiments','E','--sweep-models','neon','carbon','neon')['planned_sessions']==26
+    result = preview('--sweep-models','all')
+    assert len(result['models'])==9 and result['planned_sessions']==477
+    assert result['custom_model_sweep'] and result['llm_calls']==0
+    with pytest.raises(SystemExit):
+        preview('--models','neon','--sweep-models','all')
 
 
 def test_static_dynamic_knowledge_equivalence_and_no_scenario_answers():

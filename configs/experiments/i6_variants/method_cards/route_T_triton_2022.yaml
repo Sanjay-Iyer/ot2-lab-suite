@@ -1,0 +1,149 @@
+# Method card (data only). Published recipe, reference amounts and provenance. Skills scale it; nothing here is code.
+# Provenance values: source_method (from the paper), adaptation (changed, with reason), assumption (simulation
+# placeholder), verify (must be confirmed before finalizing). A bare value means source_method.
+id: route_T_triton_2022
+title: Triton X-100 route to silver-coated gold nanostars (GNS@Ag)
+source:
+  citation: Surface-Enhanced Raman Spectroscopy Chips Based on Silver Coated Gold Nanostars. Nanomaterials 2022, 12, 3609.
+  doi: 10.3390/nano12203609
+  url: https://doi.org/10.3390/nano12203609
+used_by: [I6-A, I6-C, I6-D]
+purification_in_source: The paper describes no centrifugation, washing or purification between or after these stages.
+scope_limits:
+  - {item: substrate, source: adaptation, reason: "The paper made glass/APTES chips; deposition onto paper in the custom holder is an adaptation, not validated by the paper."}
+  - {item: scale, source: adaptation, reason: The paper worked at the 10-100 mL scale; this workflow scales every stage to microliters.}
+  - {item: mixing, source: adaptation, reason: Magnetic stirring is replaced by orbital shaking on the Heater-Shaker or by pipette mixing.}
+  - {item: reporter, source: adaptation, reason: "The paper mixed 1e-5 M R6G 1:1 with colloid (610 cm-1 band, 632.8 nm); the existing I6 reporter dilution and paper deposition design is kept instead."}
+stages:
+  seed:
+    label: Gold seed (Sec. 2.3)
+    vessel: {value: cold_block, source: adaptation, reason: Ice bath replaced by the Temperature Module GEN2 aluminium block.}
+    lifetime_s: {value: 10800, source: source_method, ref: 'Sec. 2.3: hold in an ice bath and use within 3 h'}
+    steps:
+      - skill: temperature_hold
+        params:
+          module: {value: cold_block, source: adaptation, reason: Ice bath replaced by the Temperature Module.}
+          setpoint_c: {value: 4, source: adaptation, reason: "Ice-bath hold approximated as 4 C, the module minimum."}
+          hold_s: {value: 0, source: assumption, reason: Pre-chill only; the paper gives no pre-hold.}
+      - skill: reagent_addition
+        params:
+          stock: {value: triton_0p2M, source: source_method, ref: 5.00 mL of 0.2 M Triton X-100}
+          chemical: Triton X-100
+          concentration_label: 0.2 M
+          ref_ul: {value: 5000, source: source_method, ref: Sec. 2.3}
+          mode: normal
+      - skill: reagent_addition
+        params:
+          stock: {value: haucl4_0p45mM, source: source_method, ref: 5.00 mL of 0.45 mM HAuCl4}
+          chemical: HAuCl4
+          concentration_label: 0.45 mM
+          ref_ul: {value: 5000, source: source_method, ref: Sec. 2.3}
+          mode: normal
+          mix_after: {value: true, source: source_method, ref: 'Mix 0.2 M Triton X-100 with 0.45 mM HAuCl4'}
+      - skill: reagent_addition
+        params:
+          stock: {value: nabh4_10mM, source: source_method, ref: 600 uL of ice-cold 0.01 M NaBH4}
+          chemical: NaBH4
+          concentration_label: 0.01 M
+          ref_ul: {value: 600, source: source_method, ref: Sec. 2.3}
+          mode: {value: rapid, source: source_method, ref: Quickly add the NaBH4}
+      - skill: temperature_hold
+        params:
+          module: {value: cold_block, source: adaptation, reason: Ice bath replaced by the Temperature Module.}
+          setpoint_c: {value: 4, source: adaptation, reason: Ice-bath hold approximated as 4 C.}
+          hold_s: {value: 300, source: assumption, reason: The paper gives no seed hold before use; 5 min placeholder inside the 3 h window.}
+    observed_in_source: The solution turns brown-orange (not simulated).
+    not_given: [stirring rate]
+  growth:
+    label: Gold nanostar growth (Sec. 2.3)
+    vessel: {value: heater_shaker, source: adaptation, reason: Stirred beaker replaced by a 10.4 mL well on the Heater-Shaker (heat off).}
+    agitation:
+      rpm: {value: 500, source: assumption, reason: Moderate orbital shaking replaces stirring; the paper gives no rate.}
+      between_additions_s: {value: 30, source: assumption, reason: Short shake after each addition; shaking stops before every pipette access.}
+    temperature: {value: ambient, source: assumption, reason: The paper gives no growth temperature; treated as ambient (heater off).}
+    steps:
+      - skill: reagent_addition
+        params:
+          stock: {value: triton_0p2M, source: source_method, ref: Stir 50 mL of 0.2 M Triton X-100}
+          chemical: Triton X-100
+          concentration_label: 0.2 M
+          ref_ul: {value: 50000, source: source_method, ref: Sec. 2.3}
+          mode: normal
+      - skill: reagent_addition
+        params:
+          stock: {value: agno3_4mM, source: source_method, ref: 2.5 mL of 4 mM AgNO3 (first)}
+          chemical: AgNO3
+          concentration_label: 4 mM
+          ref_ul: {value: 2500, source: source_method, ref: Sec. 2.3}
+          mode: normal
+      - skill: reagent_addition
+        params:
+          stock: {value: haucl4_0p45mM, source: source_method, ref: 50 mL of 0.45 mM HAuCl4 (second)}
+          chemical: HAuCl4
+          concentration_label: 0.45 mM
+          ref_ul: {value: 50000, source: source_method, ref: Sec. 2.3}
+          mode: normal
+      - skill: reagent_addition
+        params:
+          stock: {value: aa_78p8mM, source: source_method, ref: 1.7 mL of 78.8 mM L-ascorbic acid (third)}
+          chemical: L-ascorbic acid
+          concentration_label: 78.8 mM
+          ref_ul: {value: 1700, source: source_method, ref: Sec. 2.3}
+          mode: normal
+      - skill: reagent_addition
+        params:
+          parent: {value: seed, source: source_method, ref: 120 uL of seed (fourth)}
+          ref_ul: {value: 120, source: source_method, ref: Sec. 2.3}
+          mode: normal
+      - skill: shake_incubate
+        params:
+          rpm: {value: 500, source: assumption, reason: Moderate orbital shaking replaces stirring.}
+          duration_s: {value: 900, source: assumption, reason: Stand-in for the pink-purple-blue-grey endpoint; the paper gives no hold time and colour is not simulated.}
+          heater_c: {value: 'off', source: assumption, reason: No temperature given; ambient.}
+    observed_in_source: Colour goes pink, purple, blue, grey; mixing stops at grey (not simulated).
+    not_given: [temperature, hold time, purification]
+  coating:
+    label: Silver coating GNS@Ag (Sec. 2.4, adapted by the authors from Vo-Dinh et al.)
+    vessel: {value: heater_shaker, source: adaptation, reason: Stirred vessel replaced by a 10.4 mL well on the Heater-Shaker (heat off).}
+    agitation:
+      rpm: {value: 500, source: assumption, reason: Orbital shaking replaces stirring; the paper gives no rate.}
+      between_additions_s: {value: 30, source: assumption, reason: Short shake after each addition; shaking stops before every pipette access.}
+    product_flags: [ammoniacal_silver]
+    steps:
+      - skill: reagent_addition
+        params:
+          parent: {value: growth, source: source_method, ref: Stir 30 mL of GNS}
+          ref_ul: {value: 30000, source: source_method, ref: Sec. 2.4}
+          mode: normal
+      - skill: reagent_addition
+        tag: silver
+        params:
+          stock: {value: agno3_100mM, source: source_method, ref: 0.1 M AgNO3}
+          chemical: AgNO3
+          concentration_label: 0.1 M
+          ref_ul: {value: 300, source: source_method, ref: 'Sec. 2.4: 300 uL default (GNS@Ag300 gave the strongest SERS signal in the paper)'}
+          screen_range_ul: {value: [75, 600], source: source_method, ref: Sec. 2.4 tested 75-600 uL}
+          mode: normal
+      - skill: reagent_addition
+        params:
+          stock: {value: aa_100mM, source: source_method, ref: an equal volume of 0.1 M ascorbic acid}
+          chemical: L-ascorbic acid
+          concentration_label: 0.1 M
+          ref_ul: {value: 300, source: source_method, ref: equal to the AgNO3 volume}
+          equal_to: silver
+          mode: normal
+      - skill: reagent_addition
+        params:
+          stock: {value: nh4oh, source: source_method, ref: 60 uL of NH4OH starts the reduction}
+          chemical: NH4OH
+          concentration_label: {value: null, source: verify, ref: Confirm the NH4OH concentration from the paper or its ref. 24 before finalizing.}
+          ref_ul: {value: 60, source: source_method, ref: Sec. 2.4}
+          mode: normal
+      - skill: shake_incubate
+        params:
+          rpm: {value: 500, source: assumption, reason: Orbital shaking replaces stirring.}
+          duration_s: {value: 600, source: assumption, reason: Coating time placeholder; the paper reports a grey-to-brown change within minutes (not simulated).}
+          heater_c: {value: 'off', source: assumption, reason: No temperature given; ambient.}
+    observed_in_source: Grey to brown within minutes (not simulated).
+verify:
+  - {item: NH4OH concentration, where: coating, note: Confirm from the paper or its ref. 24 before finalizing.}

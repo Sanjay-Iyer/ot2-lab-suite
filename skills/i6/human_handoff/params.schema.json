@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "human_handoff",
+  "$defs": {
+    "sample": {
+      "type": "object",
+      "required": ["sample_id", "labware", "well", "volume_uL", "contents"],
+      "properties": {
+        "sample_id": {"type": "string"}, "labware": {"type": "string"}, "well": {"type": "string"},
+        "volume_uL": {"type": "number", "exclusiveMinimum": 0}, "contents": {"type": "string"}
+      }
+    },
+    "HumanTask": {
+      "type": "object",
+      "required": ["task_id", "variant", "stage", "instructions_markdown", "samples", "procedure_params",
+                   "safety_notes", "required_return_fields"],
+      "properties": {
+        "task_id": {"type": "string"}, "variant": {"type": "string"}, "stage": {"type": "string"},
+        "instructions_markdown": {"type": "string", "minLength": 20},
+        "samples": {"type": "array", "items": {"$ref": "#/$defs/sample"}, "minItems": 1},
+        "procedure_params": {"type": "object"},
+        "safety_notes": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+        "required_return_fields": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+        "attempt": {"type": "integer", "minimum": 1, "default": 1, "x-provenance": "assumption",
+                    "x-reason": "First request unless re-issued."}
+      }
+    },
+    "HumanTaskResult": {
+      "type": "object",
+      "properties": {
+        "task_id": {"type": "string"},
+        "status": {"enum": ["completed", "partial", "failed"]},
+        "performed_by": {"const": "simulated_operator"},
+        "started_at_s": {"type": "number"}, "finished_at_s": {"type": "number"},
+        "recovered": {"type": "array", "items": {"type": "object", "properties": {
+          "sample_id": {"type": "string"}, "labware": {"type": "string"}, "well": {"type": "string"},
+          "volume_uL": {"type": "number"}}}},
+        "deviations": {"type": "array", "items": {"type": "string"}},
+        "notes": {"type": "string"}
+      }
+    }
+  },
+  "default_required_return_fields": ["task_id", "status", "performed_by", "started_at_s", "finished_at_s",
+                                     "recovered", "deviations", "notes"]
+}

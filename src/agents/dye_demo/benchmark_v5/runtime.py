@@ -55,9 +55,18 @@ def run_session(spec, client=None):
     folder.mkdir(parents=True, exist_ok=True)
     started = time.perf_counter()
     events = Events(folder, spec['session_id'])
-    tools = Tools(spec, folder, events)
+    if spec.get('i6_variant'):
+        from ..experiment_i.variants.tools import VariantTools
+        tools = VariantTools(spec, folder, events)
+        prompt = tools.system_prompt()
+    elif spec.get('multistage'):
+        from ..experiment_i.stage_tools import StageTools
+        tools = StageTools(spec, folder, events)
+        prompt = tools.system_prompt()
+    else:
+        tools = Tools(spec, folder, events)
+        prompt = system_prompt(tools)
     debug = tools.debug
-    prompt = system_prompt(tools)
     write(folder/'initial_configuration.json', tools.initial)
     write(folder/'prompts.json', dict(system=prompt, user=spec['prompt']))
     events.emit('session_started', phase=spec['phase'], condition=spec['condition'], physical_status='NOT RUN')

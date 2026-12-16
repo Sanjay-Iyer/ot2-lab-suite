@@ -1,0 +1,183 @@
+# Shared Opentrons Flex lab config for the I6 variant family (I6-A..I6-D). SIMULATION ONLY.
+# One deck for all four variants so their results can be compared. Verified against opentrons 9.0.0
+# (conda env `ai`) on 2026-12-16: every module, adapter and labware below loads and simulates on Flex.
+# The Flex Vacuum Module (vacuumModuleMilliporeV1) is NOT loaded: in opentrons 9.0.0 its context exposes
+# no vacuum control (serial_number needs API 2.29 > max 2.28) and loading it breaks later labware loads
+# ("'vacuumModule' is not a valid AreaType"). Vacuum filtration is therefore a simulated instrument tool
+# outside the protocol, and slot A3 holds a deep-well plate as a geometric stand-in for the filter plate.
+robot_type: Flex
+api_level: '2.28'
+simulation_only: true
+ambient_c: 25
+trash_slot: D3
+
+deck:
+  cold_block:
+    grid: [4, 6]
+    slot: A1
+    module: temperature module gen2
+    labware: opentrons_24_aluminumblock_nest_2ml_snapcap
+    role: cold reagents and seed tubes (ice-bath substitute)
+    capacity_ul: 2000
+    working_ul: 1800
+    dead_volume_ul: 100
+    aspirate_mm: 2.0
+    dispense_mm: 3.0
+    min_c: 4
+    max_c: 95
+    can_shake: false
+  cold_plate:
+    grid: [3, 4]
+    slot: B1
+    module: temperature module gen2
+    adapter: opentrons_aluminum_flat_bottom_plate
+    labware: corning_12_wellplate_6.9ml_flat
+    role: sub-ambient reaction vessel (Route SF growth at 4 C then 18 C)
+    capacity_ul: 6900
+    working_ul: 6200
+    dead_volume_ul: 200
+    aspirate_mm: 1.0
+    dispense_mm: 3.0
+    min_c: 4
+    max_c: 95
+    can_shake: false
+    note: Thermal equilibration of a 12-well plate on the flat-bottom block is a simulation assumption.
+  heater_shaker:
+    grid: [4, 6]
+    slot: C1
+    module: heaterShakerModuleV1
+    adapter: opentrons_universal_flat_adapter
+    labware: nest_24_wellplate_10.4ml
+    role: ambient or heated reactions with orbital shaking
+    capacity_ul: 10400
+    working_ul: 9000
+    shaking_fill_fraction: 0.6
+    dead_volume_ul: 200
+    aspirate_mm: 1.0
+    dispense_mm: 3.0
+    min_c: 37
+    max_c: 95
+    min_rpm: 200
+    max_rpm: 3000
+    can_shake: true
+    can_cool: false
+  stocks_1:
+    slot: D1
+    labware: opentrons_10_tuberack_falcon_4x50ml_6x15ml_conical
+    role: Route T stocks
+    aspirate_mm: 3.0
+  tips_50:
+    slot: A2
+    labware: opentrons_flex_96_tiprack_50ul
+  tips_1000:
+    slot: B2
+    labware: opentrons_flex_96_tiprack_1000ul
+  plate:
+    grid: [8, 12]
+    slot: C2
+    labware: corning_96_wellplate_360ul_custom
+    namespace: custom_beta
+    version: 1
+    role: downstream dilution plate (unchanged I6 design)
+    aspirate_mm: 0.3
+    dispense_mm: 0.3
+  paper:
+    grid: [8, 12]
+    slot: D2
+    labware: paper_print_96_flat
+    namespace: custom_beta
+    version: 1
+    role: custom paper holder (unchanged I6 design)
+  filter_plate:
+    grid: [8, 12]
+    slot: A3
+    labware: nest_96_wellplate_2ml_deep
+    role: stand-in geometry for a 96-well filter plate seated on the Flex Vacuum Module (simulated instrument)
+    capacity_ul: 2000
+    aspirate_mm: 1.0
+    dispense_mm: 5.0
+  stocks_2:
+    slot: B3
+    labware: opentrons_10_tuberack_falcon_4x50ml_6x15ml_conical
+    role: Route SF stocks and reporter
+    aspirate_mm: 3.0
+  water:
+    slot: C3
+    labware: nest_1_reservoir_195ml
+    role: DI water (balancing, washes, recovery, dilutions)
+    aspirate_mm: 1.0
+
+pipettes:
+  p50:
+    name: flex_1channel_50
+    mount: left
+    tiprack: tips_50
+    min_ul: 5
+    max_ul: 50
+    low_volume_min_ul: 1
+    low_volume_max_ul: 30
+    flow_ul_s: {normal: 10, slow: 3, rapid: 57}
+  p1000:
+    name: flex_1channel_1000
+    mount: right
+    tiprack: tips_1000
+    min_ul: 5
+    max_ul: 1000
+    flow_ul_s: {normal: 160, slow: 50, rapid: 716}
+
+constraints:
+  min_transfer_ul: 5            # configurable default; no synthesis or dilution transfer may fall below it
+  fresh_tip_per_reaction_addition: true
+  stop_shaking_before_access: true
+  tip_racks_per_pipette: 1
+  provenance_note: Pipette limits are the installed API values; the rapid flow equals the API default maximum.
+
+mixing:
+  reps: 3
+  max_fraction_of_volume: 0.5   # assumption: mix volume <= half of the vessel contents
+  default_ul: {p50: 15, p1000: 400}
+
+deposition:                     # existing I6 droplet-print design, rebound from the OT-2 P20 to the Flex P50
+  pipette: p50
+  low_volume_mode: true         # 4 uL drops need P50 low-volume mode (configure_for_volume); min 1 uL configured
+  drop_ul: 4
+  air_gap_ul: 1.5
+  z_mm: 1.1
+  push_out_ul: 3.0
+  post_dispense_delay_s: 2.0
+  preparation_mix: {reps: 3, ul: 15}
+  plate_dead_volume_ul: 20
+  max_well_fill_ul: 340
+
+timing:                         # assumption: protocol-time estimates for the planning clock, not measurements
+  tip_s: 6
+  chunk_s: 12
+  mix_rep_s: 2
+  drop_s: 8
+  shake_start_stop_s: 8
+  tm_ramp_s_per_c: 12
+  hs_heat_s_per_c: 8
+
+materials:
+  water: {label: DI water, chemical: water, concentration_label: DI, role: solvent, zone: water, vial: A1, concentration_mM: null, virtual_available_ul: 60000, dead_volume_ul: 5000, aspirate_height_mm: 1.0}
+  triton_0p2M: {label: Triton X-100 0.2 M, chemical: Triton X-100, concentration_label: 0.2 M, role: reagent, zone: stocks_1, vial: A3, concentration_mM: 200, virtual_available_ul: 20000, dead_volume_ul: 3000, aspirate_height_mm: 3.0}
+  haucl4_0p45mM: {label: HAuCl4 0.45 mM, chemical: HAuCl4, concentration_label: 0.45 mM, role: reagent, zone: stocks_1, vial: A1, concentration_mM: 0.45, virtual_available_ul: 10000, dead_volume_ul: 1000, aspirate_height_mm: 3.0}
+  agno3_4mM: {label: AgNO3 4 mM, chemical: AgNO3, concentration_label: 4 mM, role: reagent, zone: stocks_1, vial: B1, concentration_mM: 4, virtual_available_ul: 5000, dead_volume_ul: 1000, aspirate_height_mm: 3.0}
+  aa_78p8mM: {label: L-ascorbic acid 78.8 mM, chemical: L-ascorbic acid, concentration_label: 78.8 mM, role: reagent, zone: stocks_1, vial: C1, concentration_mM: 78.8, virtual_available_ul: 5000, dead_volume_ul: 1000, aspirate_height_mm: 3.0}
+  agno3_100mM: {label: AgNO3 0.1 M, chemical: AgNO3, concentration_label: 0.1 M, role: reagent, zone: stocks_1, vial: A2, concentration_mM: 100, virtual_available_ul: 5000, dead_volume_ul: 1000, aspirate_height_mm: 3.0}
+  aa_100mM: {label: L-ascorbic acid 0.1 M, chemical: L-ascorbic acid, concentration_label: 0.1 M, role: reagent, zone: stocks_1, vial: B2, concentration_mM: 100, virtual_available_ul: 5000, dead_volume_ul: 1000, aspirate_height_mm: 3.0}
+  nh4oh: {label: NH4OH (concentration to verify), chemical: NH4OH, concentration_label: VERIFY, role: reagent, zone: stocks_1, vial: C2, concentration_mM: null, virtual_available_ul: 5000, dead_volume_ul: 1000, aspirate_height_mm: 3.0}
+  haucl4_1mM: {label: HAuCl4 1.0 mM, chemical: HAuCl4, concentration_label: 1.0 mM, role: reagent, zone: stocks_2, vial: A1, concentration_mM: 1.0, virtual_available_ul: 5000, dead_volume_ul: 1000, aspirate_height_mm: 3.0}
+  citrate_1pct: {label: Trisodium citrate 1.0% w/v, chemical: trisodium citrate, concentration_label: 1.0% w/v, role: reagent, zone: stocks_2, vial: B1, concentration_mM: null, virtual_available_ul: 5000, dead_volume_ul: 1000, aspirate_height_mm: 3.0}
+  haucl4_0p25mM: {label: HAuCl4 0.25 mM, chemical: HAuCl4, concentration_label: 0.25 mM, role: reagent, zone: stocks_2, vial: A3, concentration_mM: 0.25, virtual_available_ul: 15000, dead_volume_ul: 3000, aspirate_height_mm: 3.0}
+  hcl_1M: {label: HCl 1.0 M, chemical: HCl, concentration_label: 1.0 M, role: reagent, zone: stocks_2, vial: C1, concentration_mM: 1000, virtual_available_ul: 5000, dead_volume_ul: 1000, aspirate_height_mm: 3.0}
+  agno3_10mM: {label: AgNO3 10 mM, chemical: AgNO3, concentration_label: 10 mM, role: reagent, zone: stocks_2, vial: A2, concentration_mM: 10, virtual_available_ul: 5000, dead_volume_ul: 1000, aspirate_height_mm: 3.0}
+  aa_10mM: {label: L-ascorbic acid 10 mM, chemical: L-ascorbic acid, concentration_label: 10 mM, role: reagent, zone: stocks_2, vial: B2, concentration_mM: 10, virtual_available_ul: 5000, dead_volume_ul: 1000, aspirate_height_mm: 3.0}
+  reporter: {label: Rhodamine 6G 0.1 mM, chemical: Rhodamine 6G, concentration_label: 0.1 mM, role: sample, zone: stocks_2, vial: C2, concentration_mM: 0.1, virtual_available_ul: 5000, dead_volume_ul: 1000, aspirate_height_mm: 3.0}
+  nabh4_10mM: {label: "NaBH4 0.01 M (fresh, ice-cold)", chemical: NaBH4, concentration_label: 0.01 M, role: reagent, zone: cold_block, vial: A1, concentration_mM: 10, virtual_available_ul: 1500, dead_volume_ul: 100, aspirate_height_mm: 2.0, cold: true}
+
+safety_notes:
+  - Prepare NaBH4 fresh and keep it ice-cold; it releases hydrogen.
+  - HAuCl4 and AgNO3 are corrosive and stain skin and surfaces.
+  - Never store ammoniacal silver (AgNO3 + NH4OH) solutions or residues and never let them dry; they can form explosive silver compounds. Quench and dispose of them the same day.
+  - Collect metal-containing waste separately.
