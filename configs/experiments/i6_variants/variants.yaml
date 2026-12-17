@@ -3,13 +3,12 @@
 version: nanodrop-I6v-1.0.0
 legacy: {task: I6_legacy, note: 'The previous I6 (nanodrop-I-1.1.0, RSC Adv. 2022 CTAB route on the OT-2) stays runnable as I6_legacy.'}
 # I6-A..D compile Flex protocols at the deck's apiLevel (deck_flex.yaml) and are simulated only with this pinned
-# Opentrons release. The interpreter comes from --flex-simulator-python, else the env var, else the named conda env;
-# a different opentrons version is an error, never a silent fallback. I6_legacy keeps its original simulator (the
-# interpreter that runs the script); the ablations keep their pinned opentrons 7.0.2 / API 2.15 venv.
+# Opentrons release. CLI and environment overrides are strict. Otherwise try the active Python first.
+# I6_legacy and the ablations keep their original simulator selection.
 simulator:
   opentrons_version: '9.0.0'
   env_var: I6_FLEX_SIMULATOR_PYTHON
-  conda_env: ai
+  conda_env: ai  # Optional HOME fallback only when the active Python fails the version/API check.
 segments:
   '1': {stages: [seed, growth], label: Gold seed and nanostar growth}
   '2': {stages: [coating, downstream], label: "Silver coating, dilutions and paper deposition"}

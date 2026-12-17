@@ -161,6 +161,38 @@ def test_registration_and_reference_driver_label(capsys):
     assert [j['model'] for j in selected if j['scenario'] == LEGACY] == ['offline_reference']
 
 
+def test_flex_prefers_active_python_and_honors_overrides(monkeypatch):
+    variable = config.registry()['simulator']['env_var']
+    monkeypatch.delenv(variable, raising=False)
+    monkeypatch.setattr(config, '_conda_candidates', lambda _: pytest.fail('Unexpected Conda search'))
+    monkeypatch.setattr(config, 'probe_simulator', lambda python: {'python': python})
+    assert config.flex_simulator()['python'] == sys.executable
+    monkeypatch.setenv(variable, 'configured-python')
+    assert config.flex_simulator()['python'] == 'configured-python'
+    assert config.flex_simulator('explicit-python')['python'] == 'explicit-python'
+
+
+def test_flex_falls_back_only_for_automatic_selection(monkeypatch):
+    variable = config.registry()['simulator']['env_var']
+    monkeypatch.delenv(variable, raising=False)
+    def probe(python):
+        if python == 'compatible-python':
+            return {'python': python}
+        raise config.SimulatorMismatch('incompatible simulator')
+    monkeypatch.setattr(config, 'probe_simulator', probe)
+    monkeypatch.setattr(config, '_conda_candidates', lambda _: 'compatible-python')
+    assert config.flex_simulator()['python'] == 'compatible-python'
+    with pytest.raises(config.SimulatorMismatch, match='incompatible simulator'):
+        config.flex_simulator('wrong-python')
+    monkeypatch.setenv(variable, 'wrong-python')
+    with pytest.raises(config.SimulatorMismatch, match='incompatible simulator'):
+        config.flex_simulator()
+    monkeypatch.delenv(variable)
+    monkeypatch.setattr(config, '_conda_candidates', lambda _: None)
+    with pytest.raises(config.SimulatorMismatch, match='--flex-simulator-python'):
+        config.flex_simulator()
+
+
 def test_simulator_pin_rejects_a_different_opentrons(monkeypatch):
     config.probe_simulator.cache_clear()
     fake = subprocess.CompletedProcess([], 0, stdout='{"version": "7.0.2", "max_api": "2.15"}\n', stderr='')

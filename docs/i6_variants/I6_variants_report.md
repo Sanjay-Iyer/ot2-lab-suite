@@ -236,7 +236,7 @@ Agent metrics are pending: run on a machine with Vertex AI access. This simulati
 | I6-C | 0 | pending: run on a machine with Vertex AI access | - | - | - | - | - | - | - | - | - | - | - | - |
 | I6-D | 0 | pending: run on a machine with Vertex AI access | - | - | - | - | - | - | - | - | - | - | - | - |
 
-Command for the agent trials (work laptop with Vertex AI: `.env` has `LLM_PROVIDER=vertexai`, `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION`; an opentrons 9.0.0 interpreter is found through `--flex-simulator-python`, `I6_FLEX_SIMULATOR_PYTHON` or conda env `ai`). Same models and temperature 0 for every variant, 3 trials each:
+Command for the agent trials (work laptop with Vertex AI: `.env` has `LLM_PROVIDER=vertexai`, `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION`). The runner checks the active Python before the optional Conda fallback. Override with `--flex-simulator-python` or `I6_FLEX_SIMULATOR_PYTHON`. Same models and temperature 0 for every variant, 3 trials each:
 
 ```powershell
 conda activate llm

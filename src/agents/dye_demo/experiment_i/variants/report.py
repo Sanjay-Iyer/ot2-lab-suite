@@ -242,11 +242,16 @@ def verify_items():
 
 
 # ---- results ------------------------------------------------------------------------------------------------
+def report_root(root):
+    root = Path(root)
+    return root/'paper' if (root/'paper'/'run_manifest.json').is_file() else root
+
+
 def sessions(root, source_type):
     out = defaultdict(list)
     if not root:
         return out
-    for path in Path(root).glob('experiment_I/*/full/I6-*/trial_*/session_1/variant_metrics.json'):
+    for path in report_root(root).glob('experiment_I/*/full/I6-*/trial_*/session_1/variant_metrics.json'):
         data = json.loads(path.read_text(encoding='utf-8'))
         if data.get('source_type') == source_type:
             evaluation = json.loads((path.parent/'evaluation.json').read_text(encoding='utf-8'))
@@ -431,8 +436,8 @@ def write_report(out=OUT, agent=None, reference=None):
            (f'Source: `{agent}`, agent sessions only.' if has_agent else
             f'Agent metrics are {PENDING}. This simulation laptop has no Vertex AI route, so no agent trial ran here.'), '',
            table, '', 'Command for the agent trials (work laptop with Vertex AI: `.env` has `LLM_PROVIDER=vertexai`, '
-           '`GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION`; an opentrons 9.0.0 interpreter is found through '
-           f'`--flex-simulator-python`, `{pin["env_var"]}` or conda env `{pin["conda_env"]}`). Same models and temperature 0 '
+           '`GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION`). The runner checks the active Python before the optional '
+           f'Conda fallback. Override with `--flex-simulator-python` or `{pin["env_var"]}`. Same models and temperature 0 '
            'for every variant, 3 trials each:', '', '```powershell', AGENT_COMMAND, '```', '',
            '### Pipeline verification (reference_driver, not agent results)', '',
            'A scripted reference driver exercised the same tools, simulator and ledger offline for tests and smoke runs. '
@@ -470,9 +475,12 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--agent', type=Path, help='Experiment I collection with agent sessions')
     parser.add_argument('--reference', type=Path, help='Experiment I collection with reference_driver sessions')
-    parser.add_argument('--output', type=Path, default=OUT)
+    parser.add_argument('--output', type=Path, help='Defaults to paper/analysis for organized collections.')
     args = parser.parse_args(argv)
-    print(write_report(args.output, args.agent, args.reference))
+    folder = args.agent or args.reference
+    root = report_root(folder) if folder else None
+    default = root/'analysis' if root and root.name == 'paper' else OUT
+    print(write_report(args.output or default, args.agent, args.reference))
 
 
 if __name__ == '__main__':

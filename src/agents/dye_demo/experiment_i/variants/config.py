@@ -129,17 +129,26 @@ def probe_simulator(python):
 
 
 def flex_simulator(explicit=None):
-    """Pinned I6-A..D simulator: explicit path, else the env var, else the configured conda env. Never sys.executable
-    by default; the chosen interpreter must have the pinned opentrons release."""
+    """Honor overrides, then probe the runner's Python before any optional Conda fallback."""
     pin = registry()['simulator']
     if explicit:
-        python, chosen = explicit, '--flex-simulator-python'
-    elif os.environ.get(pin['env_var']):
-        python, chosen = os.environ[pin['env_var']], pin['env_var']
-    else:
-        python, chosen = _conda_candidates(pin['conda_env']), f"conda env {pin['conda_env']!r}"
-    if not python:
-        raise SimulatorMismatch(
-            f"No opentrons {pin['opentrons_version']} interpreter found for I6-A..D. Pass --flex-simulator-python "
-            f"or set {pin['env_var']} (expected conda env {pin['conda_env']!r}).")
-    return dict(probe_simulator(str(python)), selected_by=chosen)
+        return dict(probe_simulator(str(explicit)), selected_by='--flex-simulator-python')
+    override = os.environ.get(pin['env_var'])
+    if override:
+        return dict(probe_simulator(override), selected_by=pin['env_var'])
+
+    try:
+        return dict(probe_simulator(sys.executable), selected_by='sys.executable')
+    except SimulatorMismatch as exc:
+        errors = [str(exc)]
+    env = pin.get('conda_env')
+    fallback = _conda_candidates(env) if env else None
+    if fallback and Path(fallback) != Path(sys.executable):
+        try:
+            return dict(probe_simulator(fallback), selected_by=f'conda env {env!r}')
+        except SimulatorMismatch as exc:
+            errors.append(str(exc))
+    raise SimulatorMismatch(
+        f"No compatible Flex simulator found. {' '.join(errors)} "
+        f"Pass --flex-simulator-python or set {pin['env_var']} to a Python executable "
+        f"with opentrons {pin['opentrons_version']} and API {deck()['api_level']} support.")

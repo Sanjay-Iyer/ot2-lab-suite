@@ -13,6 +13,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from scripts.experiments.organize_experiment_i import export_paper
 from src.agents.dye_demo.benchmark_v5 import runner as v5, execution
 from src.agents.dye_demo.benchmark_v5.analysis import write_csv
 from src.agents.dye_demo.benchmark_v5.runtime import system_prompt
@@ -381,8 +382,8 @@ def main(argv=None):
     parser.add_argument('--output', type=Path, default=v5.REPO/'r/experiment_i')
     parser.add_argument('--flex-simulator-python', type=Path,
                         help=f"opentrons {i6v_config.registry()['simulator']['opentrons_version']} interpreter for I6-A..I6-D "
-                             f"(default: ${i6v_config.registry()['simulator']['env_var']}, else conda env "
-                             f"{i6v_config.registry()['simulator']['conda_env']!r}). I6_legacy keeps this interpreter.")
+                             f"(overrides ${i6v_config.registry()['simulator']['env_var']}). "
+                             "Otherwise use the active Python, then the configured Conda fallback.")
     parser.add_argument('--operator-fault', choices=['low_volume', 'missing_field', 'partial'],
                         help='Testing only: inject one simulated-operator fault into the first I6-D hand-off.')
     modes = parser.add_mutually_exclusive_group()
@@ -420,9 +421,11 @@ def main(argv=None):
         from src.core.config import Config
         if Config.get_llm_provider()!='vertexai':
             parser.error('Use WORK Vertex AI for agent runs or --validate-references for offline simulation.')
-    root = args.output.resolve()/datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+    collection = args.output.resolve()/datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+    root = collection/'debug'
     root.mkdir(parents=True)
-    print('Collection:',root,flush=True)
+    print('Collection:', collection, flush=True)
+    print('Debug and live progress:', root, flush=True)
     if flex:
         print(f"I6 variants simulator: opentrons {flex['opentrons_version']}, apiLevel {flex['api_level']} ({flex['python']})",
               flush=True)
@@ -456,7 +459,14 @@ def main(argv=None):
                 write(root/'run_manifest.json',manifest)
     manifest['finished_at'] = datetime.now().astimezone().isoformat()
     write(root/'run_manifest.json',manifest)
-    print('Experiment I saved:',root)
+    print('Experiment I saved:', root)
+    try:
+        export_paper(root, collection/'paper')
+    except (OSError, ValueError, KeyError) as exc:
+        print(f'Paper export failed: {exc}. Retry with python scripts/experiments/organize_experiment_i.py "{collection}"',
+              file=sys.stderr)
+        return 1
+    print('Paper data:', collection/'paper')
     return int(any(r['status']!='PASS' for r in rows))
 
 

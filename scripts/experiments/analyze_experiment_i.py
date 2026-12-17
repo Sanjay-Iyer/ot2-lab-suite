@@ -214,10 +214,13 @@ def main():
     args = parser.parse_args()
     root = args.collection.resolve()
     if args.latest:
-        manifests = sorted(root.glob('*/run_manifest.json'))
-        if not manifests:
+        collections = sorted(p for p in root.iterdir()
+                             if (p/'paper'/'run_manifest.json').is_file() or (p/'run_manifest.json').is_file())
+        if not collections:
             parser.error('No collections here.')
-        root = manifests[-1].parent
+        root = collections[-1]
+    if (root/'paper'/'run_manifest.json').is_file():
+        root = root/'paper'
     def read(name):
         return json.loads((root/name).read_text(encoding='utf-8'))
     manifest = read('run_manifest.json')
